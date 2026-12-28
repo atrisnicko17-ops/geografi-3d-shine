@@ -27,7 +27,6 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [showPins, setShowPins] = useState<boolean>(true);
-  const [imageLoaded, setImageLoaded] = useState<boolean>(false);
   const [imageError, setImageError] = useState<boolean>(false);
   const [activeCalloutId, setActiveCalloutId] = useState<string | null>(
     visual.callouts[0]?.id ?? null
@@ -36,7 +35,6 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setImageLoaded(false);
     setImageError(false);
     setActiveCalloutId(visual.callouts[0]?.id ?? null);
   }, [visual.imageUrl, visual.callouts]);
@@ -171,21 +169,19 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
         >
           {!imageError ? (
             <img
+              key={visual.imageUrl}
               src={visual.imageUrl}
               alt={visual.caption}
               width={960}
               height={600}
               decoding="async"
-              loading={priority ? 'eager' : 'lazy'}
+              loading="eager"
               ref={(el) => {
                 if (el) el.setAttribute('fetchpriority', priority ? 'high' : 'low');
               }}
               draggable={false}
-              onLoad={() => setImageLoaded(true)}
               onError={() => setImageError(true)}
-              className={`h-full w-full object-cover transition-opacity duration-200 ${
-                imageLoaded ? 'opacity-100' : 'opacity-0'
-              }`}
+              className="h-full w-full object-cover"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs text-[#F7F4EE]">

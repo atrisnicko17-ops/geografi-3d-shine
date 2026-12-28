@@ -219,6 +219,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
           {activeSphere === 'overview' && (
             <OverviewEarthScene
               showLabels={showLabels}
+              isRotating={autoRotate}
               onSelectSphere={onSelectSphereFromOverview}
             />
           )}
@@ -256,6 +257,51 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
           )}
         </Canvas>
       </div>
+
+      {/* Compact Color Legend Strip for 3D Cutaway Strata (Litosfer & Hidrosfer) */}
+      {(activeSphere === 'litosfer' || activeSphere === 'hidrosfer') && (
+        <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#1F1B16]/10 bg-[#FFFFFF] px-3 py-1.5 text-[11px] text-[#5A5248]">
+          {activeSphere === 'litosfer' ? (
+            <>
+              <span className="font-semibold text-[#1F1B16]">Lapisan:</span>
+              {[
+                { label: 'Kerak benua (Sial)', color: '#78624D' },
+                { label: 'Kerak samudra (Sima)', color: '#334155' },
+                { label: 'Mantel / Astenosfer', color: '#EA580C' },
+                { label: 'Inti luar cair', color: '#F59E0B' },
+                { label: 'Inti dalam padat', color: '#FEF08A' },
+              ].map((l) => (
+                <span key={l.label} className="inline-flex items-center gap-1.5">
+                  <span
+                    style={{ backgroundColor: l.color }}
+                    className="h-2.5 w-2.5 rounded-sm border border-[#1F1B16]/20 shrink-0"
+                  />
+                  <span>{l.label}</span>
+                </span>
+              ))}
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-[#1F1B16]">Lapisan tanah:</span>
+              {[
+                { label: 'Topsoil (infiltrasi)', color: '#785C44' },
+                { label: 'Air tanah freatik', color: '#38BDF8' },
+                { label: 'Lempung kedap air', color: '#334155' },
+                { label: 'Akuifer artesis', color: '#06B6D4' },
+                { label: 'Batuan dasar (bedrock)', color: '#1E293B' },
+              ].map((l) => (
+                <span key={l.label} className="inline-flex items-center gap-1.5">
+                  <span
+                    style={{ backgroundColor: l.color }}
+                    className="h-2.5 w-2.5 rounded-sm border border-[#1F1B16]/20 shrink-0"
+                  />
+                  <span>{l.label}</span>
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Dedicated Control Bar BELOW the 3D Canvas — ZERO overlap with 3D pins on any screen size */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F1B16]/10 bg-[#EFECE5] px-3 py-2 text-[#1F1B16]">

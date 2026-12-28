@@ -535,11 +535,13 @@ const OverviewGatewayPin: React.FC<GatewayPinProps> = ({ gateway, showLabels, on
 
 export interface OverviewEarthSceneProps {
   showLabels: boolean;
+  isRotating?: boolean;
   onSelectSphere?: (sphere: Exclude<SphereId, 'overview'>) => void;
 }
 
 export const OverviewEarthScene: React.FC<OverviewEarthSceneProps> = ({
   showLabels,
+  isRotating = true,
   onSelectSphere,
 }) => {
   const textures = useEarthTextures();
@@ -584,12 +586,12 @@ export const OverviewEarthScene: React.FC<OverviewEarthSceneProps> = ({
   );
 
   useFrame((_, delta) => {
+    if (!isRotating) return;
     if (planetGroupRef.current) {
-      // Gentle real-time planetary rotation; gateway pins are children so they move 1:1
+      // Gentle real-time planetary rotation; pauses immediately when user clicks Stop/Putar
       planetGroupRef.current.rotation.y += delta * 0.045;
     }
     if (cloudsMeshRef.current) {
-      // Clouds drift slightly faster over the surface due to atmospheric circulation
       cloudsMeshRef.current.rotation.y += delta * 0.016;
     }
   });

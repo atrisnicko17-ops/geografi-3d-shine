@@ -48,6 +48,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
   subMode = 'timeline',
 }) => {
   const [selectedEraIndex, setSelectedEraIndex] = useState<number>(3);
+  const [expandedFactId, setExpandedFactId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -57,11 +58,15 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
 
   const activeEra = EARTH_HISTORY_TIMELINE[selectedEraIndex] ?? EARTH_HISTORY_TIMELINE[0];
 
-  // Reset zoom & pan whenever user picks a different era
+  // Reset zoom, pan & accordion whenever user switches sub-menu or era
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }, [selectedEraIndex]);
+
+  useEffect(() => {
+    setExpandedFactId(null);
+  }, [subMode]);
 
   const clampPan = (nx: number, ny: number, z: number) => {
     const el = viewportRef.current;
@@ -79,14 +84,14 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
     });
   };
 
-  // STRICT SUB-MENU SEPARATION: Facts views ONLY render their own facts!
+  // STRICT SUB-MENU SEPARATION: Facts views ONLY render collapsible accordion titles!
   if (subMode === 'litosfer' || subMode === 'atmosfer' || subMode === 'hidrosfer') {
     const style = SPHERE_STYLE[subMode];
     const facts = SCIENTIFIC_FACTS.filter((f) => f.sphere === subMode);
 
     return (
       <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div key={subMode} className="animate-panel-in mx-auto max-w-[1200px] space-y-5 pb-8">
+        <div key={subMode} className="animate-panel-in mx-auto max-w-[1000px] space-y-5 pb-8">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#1F1B16]/10 pb-4">
             <div>
               <span
@@ -99,50 +104,94 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
               <h2 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
                 {facts.length} Fakta Ilmiah {style.label}
               </h2>
-              <p className="mt-1 text-sm text-[#5A5248]">{style.desc}</p>
+              <p className="mt-1 text-sm text-[#5A5248]">
+                Klik salah satu judul fakta di bawah untuk membuka penjelasan lengkap, keterkaitannya di Indonesia, dan tautan sumber resmi.
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {facts.map((item) => (
-              <article
-                key={item.id}
-                className="interactive-card flex flex-col justify-between gap-3 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      style={{ color: style.color, backgroundColor: style.bg }}
-                      className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
-                    >
-                      {style.label}
-                    </span>
-                    <span
-                      style={{ color: style.color }}
-                      className="font-mono-data text-xs font-semibold"
-                    >
-                      {item.metric}
-                    </span>
-                  </div>
-                  <h3 className="mt-2.5 text-[14px] font-semibold leading-snug text-[#1F1B16]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#5A5248]">
-                    {item.fact}
-                  </p>
-                </div>
-                <a
-                  href={item.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: style.color }}
-                  className="inline-flex items-center justify-between gap-2 border-t border-[#1F1B16]/8 pt-2.5 text-[11px] font-semibold hover:underline"
+          <div className="space-y-2.5">
+            {facts.map((item, idx) => {
+              const isOpen = expandedFactId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  style={isOpen ? { borderColor: `${style.color}55` } : undefined}
+                  className="rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] overflow-hidden transition-colors"
                 >
-                  <span className="truncate">Sumber: {item.source}</span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                </a>
-              </article>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedFactId((prev) => (prev === item.id ? null : item.id))}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#F6F7F2]/80 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        style={{
+                          backgroundColor: isOpen ? style.color : style.bg,
+                          color: isOpen ? '#FFFFFF' : style.color,
+                        }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono-data text-xs font-semibold transition-colors"
+                      >
+                        {idx + 1}
+                      </span>
+                      <span className="text-sm sm:text-[15px] font-semibold text-[#1F1B16] leading-snug">
+                        {item.title}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span
+                        style={{ color: style.color }}
+                        className="hidden sm:inline font-mono-data text-xs font-semibold"
+                      >
+                        {item.metric}
+                      </span>
+                      <ChevronRight
+                        className={`h-4 w-4 text-[#6E655A] transition-transform duration-200 ${
+                          isOpen ? 'rotate-90 text-[#1F1B16]' : ''
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="animate-panel-in border-t border-[#1F1B16]/10 bg-[#F6F7F2]/60 px-4 sm:px-5 py-4 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          style={{ color: style.color, backgroundColor: style.bg }}
+                          className="rounded-md px-2 py-0.5 font-mono-data text-xs font-semibold"
+                        >
+                          Angka kunci: {item.metric}
+                        </span>
+                        <span className="text-xs text-[#6E655A]">
+                          Kategori: {style.label} · Geografi Kelas 10 (Fase E)
+                        </span>
+                      </div>
+
+                      <p className="text-sm leading-relaxed text-[#1F1B16]">
+                        {item.fact}
+                      </p>
+
+                      <p className="text-xs leading-relaxed text-[#5A5248] rounded-xl border border-[#1F1B16]/8 bg-[#FFFFFF] p-3">
+                        <strong>Mengapa penting dipelajari?</strong> Data ini membantu siswa memahami bagaimana skala fisis {style.label.toLowerCase()} memengaruhi cuaca harian, mitigasi bencana, dan kelestarian ruang hidup di Indonesia.
+                      </p>
+
+                      <a
+                        href={item.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: style.color }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold hover:bg-[#ECEEE8] transition-colors"
+                      >
+                        <span>Baca sumber lengkap: {item.source}</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

@@ -19,6 +19,7 @@ import {
   InstitutionsView,
   type InstitutionSubTab,
 } from './components/views/InstitutionsView';
+import { SphereStudyView } from './components/views/SphereStudyView';
 import { StudentTaskSection } from './components/tasks/StudentTaskSection';
 import { AdminControlModal } from './components/tasks/AdminControlModal';
 
@@ -201,12 +202,12 @@ export default function App() {
           </div>
         </header>
 
-        {/* Active View Content */}
+        {/* Active View Content — Strict 3D vs Reading Separation! */}
         <main className="flex-1 min-h-0 lg:overflow-hidden">
-          {is3DView && (
+          {is3DView && (activeSphere === 'overview' || inspectorTab === 'nyata') && (
             <div className="flex h-full flex-col lg:grid lg:grid-cols-12 gap-4 p-3 sm:p-4 lg:p-5 lg:overflow-hidden">
               <div
-                className={`min-h-[360px] sm:min-h-[440px] lg:min-h-0 lg:h-full ${
+                className={`min-h-[380px] sm:min-h-[450px] lg:min-h-0 lg:h-full ${
                   activeSphere === 'overview'
                     ? 'lg:col-span-8 xl:col-span-9'
                     : 'lg:col-span-7 xl:col-span-8'
@@ -240,6 +241,13 @@ export default function App() {
                 />
               </div>
             </div>
+          )}
+
+          {is3DView && activeModule && inspectorTab !== 'nyata' && (
+            <SphereStudyView
+              module={activeModule}
+              mode={inspectorTab}
+            />
           )}
 
           {activeView === 'sejarah' && (
