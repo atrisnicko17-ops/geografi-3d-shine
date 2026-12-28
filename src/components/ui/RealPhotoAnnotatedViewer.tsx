@@ -243,7 +243,11 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
               height={600}
               decoding="async"
               loading={priority ? 'eager' : 'lazy'}
-              fetchPriority={priority ? 'high' : 'low'}
+              ref={(el) => {
+                if (el) {
+                  el.setAttribute('fetchpriority', priority ? 'high' : 'low');
+                }
+              }}
               draggable={false}
               onLoad={() => setImageLoaded(true)}
               onError={() => setImageError(true)}

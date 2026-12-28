@@ -212,7 +212,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
       className="relative h-full min-h-[480px] sm:min-h-[560px] lg:min-h-[620px] w-full overflow-hidden rounded-2xl border border-[#1D334A] bg-[#071018] shadow-2xl"
     >
       {/* Subtle Top-Left Observatory Instrument Header */}
-      <div className="pointer-events-none absolute left-3.5 top-3.5 z-10 flex flex-col gap-1 max-w-[calc(100%-28px)] sm:max-w-md">
+      <div className="pointer-events-none absolute left-3.5 top-3.5 z-30 flex flex-col gap-1 max-w-[calc(100%-28px)] sm:max-w-md">
         <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#1D334A] bg-[#0E1A26]/88 px-3 py-1 backdrop-blur-md">
           <span
             style={{ backgroundColor: meta.accent }}
@@ -302,7 +302,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
-        className="absolute inset-x-3 bottom-3 z-10 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between pointer-events-none"
+        className="absolute inset-x-3 bottom-3 z-30 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between pointer-events-none"
       >
         {/* Contextual Domain Simulation Controls (Left / Top row on mobile) */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
@@ -343,6 +343,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                 </label>
                 <input
                   id="litosfer-cutaway-slider"
+                  name="litosfer-cutaway"
                   type="range"
                   min={0}
                   max={1}
@@ -358,11 +359,12 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
 
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
                   setLitosferSubMode((prev) =>
                     prev === 'globe-cutaway' ? 'terrain-tectonic' : 'globe-cutaway'
-                  )
-                }
+                  );
+                  handleResetCamera();
+                }}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1D334A] bg-[#132334] px-3 py-2 text-xs font-medium text-[#EEF5FA] hover:border-[#E06D3B]/60 transition-colors cursor-pointer"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#E06D3B]" />
@@ -415,6 +417,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                 </label>
                 <input
                   id="hidrosfer-water-slider"
+                  name="hidrosfer-water-opacity"
                   type="range"
                   min={0.15}
                   max={0.92}
