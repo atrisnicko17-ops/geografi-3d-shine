@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-abyss: #071018;
+    --bg-panel: #0E1A26;
+    --bg-elevated: #132334;
+    --border-stratum: #1D334A;
+    --text-primary: #EEF5FA;
+    --text-secondary: #9EB5C9;
+    --accent-litosfer: #E06D3B;
+    --accent-atmosfer: #38BDF8;
+    --accent-hidrosfer: #14B8A6;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-abyss);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Custom subtle scrollbars for inspector panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #071018;
+}
+::-webkit-scrollbar-thumb {
+  background: #1D334A;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2C4C6E;
+}
