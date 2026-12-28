@@ -131,7 +131,9 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
   onSelectLayer,
   onSelectSphereFromOverview,
 }) => {
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
   const [autoRotate, setAutoRotate] = useState(activeSphere === 'overview');
   const [resetSignal, setResetSignal] = useState(0);
 

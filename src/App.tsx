@@ -13,23 +13,29 @@ import {
 } from './components/layout/ObservatorySidebar';
 import { GeosferCanvasStage } from './components/three/GeosferCanvasStage';
 import { LayerInspectorDrawer } from './components/ui/LayerInspectorDrawer';
-import { HistoryFactsView } from './components/views/HistoryFactsView';
-import { ReferencesView } from './components/views/ReferencesView';
+import { HistoryFactsView, type FactFilter } from './components/views/HistoryFactsView';
+import { ReferencesView, type CategoryFilter } from './components/views/ReferencesView';
+import {
+  InstitutionsView,
+  type InstitutionSubTab,
+} from './components/views/InstitutionsView';
 import { StudentTaskSection } from './components/tasks/StudentTaskSection';
 import { AdminControlModal } from './components/tasks/AdminControlModal';
 
 const VIEW_TITLE: Record<AppViewId, { title: string; subtitle: string }> = {
   overview: { title: 'Bumi Utuh', subtitle: 'Atlas 3D sistem geosfer' },
   litosfer: { title: 'Litosfer', subtitle: 'Bab 4 · Struktur batuan, tektonik & vulkanisme' },
-  atmosfer: { title: 'Atmosfer', subtitle: 'Bab 5 · Lapisan udara, cuaca, iklim & ozon' },
+  atmosfer: { title: 'Atmosfer', subtitle: 'Bab 5 · Lapisan udara, cuaca, iklim & garis Kármán' },
   hidrosfer: { title: 'Hidrosfer', subtitle: 'Bab 6 · Siklus air, DAS, akuifer & laut' },
-  sejarah: { title: 'Sejarah & Fakta', subtitle: 'Pembentukan Bumi, Pangea & fakta ilmiah' },
-  referensi: { title: 'Referensi', subtitle: 'Tautan belajar resmi tanpa PDF' },
+  sejarah: { title: 'Sejarah & Fakta', subtitle: 'Citra evolusi Bumi, Pangea & 24 fakta ilmiah' },
+  regulasi: { title: 'Regulasi & Lembaga RI', subtitle: 'Struktur kementerian, UU & tautan resmi' },
+  referensi: { title: 'Referensi Web', subtitle: '36 tautan belajar resmi (9 per kategori, tanpa PDF)' },
   tugas: { title: 'Misi & Tugas', subtitle: 'Portal evaluasi terkunci oleh guru' },
 };
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppViewId>('overview');
+  const [activeSubId, setActiveSubId] = useState<string>('nyata');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
@@ -77,13 +83,29 @@ export default function App() {
     return activeModule.layers.find((l) => l.id === id) ?? activeModule.layers[0] ?? null;
   }, [activeModule, activeSphere, selectedLayerBySphere]);
 
-  // Close mobile drawer on Escape
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const handleSelectRoute = useCallback((view: AppViewId, subId?: string) => {
+    setActiveView(view);
+    if (subId) {
+      setActiveSubId(subId);
+      return;
+    }
+    if (view === 'litosfer' || view === 'atmosfer' || view === 'hidrosfer') {
+      setActiveSubId('nyata');
+    } else if (view === 'sejarah') {
+      setActiveSubId('semua');
+    } else if (view === 'regulasi') {
+      setActiveSubId('struktur');
+    } else if (view === 'referensi') {
+      setActiveSubId('terpadu');
+    }
   }, []);
 
   const handleSelectLayer = useCallback((layer: GeosferSubLayer) => {
@@ -96,16 +118,23 @@ export default function App() {
 
   const handleSelectSphere = useCallback((sphere: Exclude<SphereId, 'overview'>) => {
     setActiveView(sphere);
+    setActiveSubId('nyata');
   }, []);
 
   const headerInfo = VIEW_TITLE[activeView];
 
+  const inspectorTab =
+    activeSubId === 'teori' || activeSubId === 'data' || activeSubId === 'topik'
+      ? activeSubId
+      : 'nyata';
+
   return (
-    <div className="min-h-screen lg:h-screen w-full bg-[#F7F4EE] text-[#1F1B16] flex">
-      {/* Collapsible Left Navigation Sidebar */}
+    <div className="min-h-screen lg:h-screen w-full text-[#1F1B16] flex">
+      {/* Collapsible Left Navigation Sidebar with Nested Sub-Menus */}
       <ObservatorySidebar
         activeView={activeView}
-        onSelectView={setActiveView}
+        activeSubId={activeSubId}
+        onSelectRoute={handleSelectRoute}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         mobileOpen={mobileMenuOpen}
@@ -118,13 +147,13 @@ export default function App() {
       {/* Fluid Main Workspace */}
       <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
         {/* Clean Compact Top Bar (56px) */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#F7F4EE]/95 px-4 sm:px-6 backdrop-blur-sm">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#F6F7F2]/92 px-4 sm:px-6 backdrop-blur-sm">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu navigasi"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] lg:hidden cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8] lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -142,11 +171,11 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveView('tugas')}
+              onClick={() => handleSelectRoute('tugas')}
               className={`hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
                 portalLiveBadge.hasAccessibleTask
-                  ? 'border-[#0F766E]/30 bg-[#0F766E]/10 text-[#0F766E]'
-                  : 'border-[#1F1B16]/12 bg-[#EFECE5] text-[#5A5248] hover:text-[#1F1B16]'
+                  ? 'border-[#0D7A6F]/30 bg-[#E9F7F5] text-[#0D7A6F]'
+                  : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16]'
               }`}
             >
               {portalLiveBadge.hasAccessibleTask ? (
@@ -164,7 +193,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsAdminModalOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#1F1B16] px-3 text-xs font-medium text-[#F7F4EE] hover:bg-[#332D26] transition-colors cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#1F1B16] px-3 text-xs font-medium text-[#F6F7F2] hover:bg-[#332D26] transition-colors cursor-pointer"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Panel guru</span>
@@ -172,14 +201,15 @@ export default function App() {
           </div>
         </header>
 
-        {/* Active View Content — Strictly Focused, Zero Endless Vertical Bloat */}
+        {/* Active View Content */}
         <main className="flex-1 min-h-0 lg:overflow-hidden">
           {is3DView && (
             <div className="flex h-full flex-col lg:grid lg:grid-cols-12 gap-4 p-3 sm:p-4 lg:p-5 lg:overflow-hidden">
-              {/* Focused 3D Stage */}
               <div
-                className={`min-h-[390px] sm:min-h-[460px] lg:min-h-0 lg:h-full ${
-                  activeSphere === 'overview' ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-7 xl:col-span-8'
+                className={`min-h-[360px] sm:min-h-[440px] lg:min-h-0 lg:h-full ${
+                  activeSphere === 'overview'
+                    ? 'lg:col-span-8 xl:col-span-9'
+                    : 'lg:col-span-7 xl:col-span-8'
                 }`}
               >
                 <GeosferCanvasStage
@@ -191,10 +221,11 @@ export default function App() {
                 />
               </div>
 
-              {/* Clean Warm Paper Side Inspector */}
               <div
                 className={`lg:min-h-0 lg:h-full ${
-                  activeSphere === 'overview' ? 'lg:col-span-4 xl:col-span-3' : 'lg:col-span-5 xl:col-span-4'
+                  activeSphere === 'overview'
+                    ? 'lg:col-span-4 xl:col-span-3'
+                    : 'lg:col-span-5 xl:col-span-4'
                 }`}
               >
                 <LayerInspectorDrawer
@@ -203,15 +234,25 @@ export default function App() {
                   onSelectLayer={handleSelectLayer}
                   activeSphere={activeSphere}
                   module={activeModule}
+                  externalTab={inspectorTab}
+                  onTabChange={(t) => setActiveSubId(t)}
                   onSelectSphere={handleSelectSphere}
                 />
               </div>
             </div>
           )}
 
-          {activeView === 'sejarah' && <HistoryFactsView />}
+          {activeView === 'sejarah' && (
+            <HistoryFactsView initialFilter={(activeSubId as FactFilter) || 'semua'} />
+          )}
 
-          {activeView === 'referensi' && <ReferencesView />}
+          {activeView === 'regulasi' && (
+            <InstitutionsView initialTab={(activeSubId as InstitutionSubTab) || 'struktur'} />
+          )}
+
+          {activeView === 'referensi' && (
+            <ReferencesView initialCategory={(activeSubId as CategoryFilter) || 'semua'} />
+          )}
 
           {activeView === 'tugas' && (
             <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -229,7 +270,6 @@ export default function App() {
         </main>
       </div>
 
-      {/* Admin Control Modal */}
       <AdminControlModal
         isOpen={isAdminModalOpen}
         onClose={() => setIsAdminModalOpen(false)}

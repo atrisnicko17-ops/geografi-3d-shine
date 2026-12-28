@@ -11,6 +11,9 @@ export interface EarthEraMilestone {
     hidrosfer: string;
   };
   continentConfig: 'magma' | 'rodinia' | 'pangaea' | 'split-laurasia-gondwana' | 'cretaceous' | 'ice-age' | 'modern';
+  imageUrl: string;
+  imageCaption: string;
+  imageCredit: string;
   accentColor: string;
 }
 
@@ -38,7 +41,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Uap air mulai mengembun menjelang akhir Hadean saat suhu kerak turun di bawah 100 °C.',
     },
     continentConfig: 'magma',
-    accentColor: '#B84A27',
+    imageUrl: '/assets/history/era-1-hadean.webp',
+    imageCaption: 'Ilustrasi ilmiah Bumi muda era Hadean saat permukaan masih berupa samudra magma pijar dan kerap dihantam planetesimal.',
+    imageCredit: 'NASA / Wikimedia Commons (Public Domain)',
+    accentColor: '#C84B31',
   },
   {
     id: 'archean-oceans-gox',
@@ -54,7 +60,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Samudra global stabil menutupi hampir seluruh planet; sirkulasi hidrologi awal aktif.',
     },
     continentConfig: 'rodinia',
-    accentColor: '#0F766E',
+    imageUrl: '/assets/history/era-2-archean.webp',
+    imageCaption: 'Stromatolit nyata di Shark Bay, Australia Barat — bukti hidup koloni sianobakteri yang melepaskan oksigen pertama Bumi.',
+    imageCredit: 'Wikimedia Commons (CC BY-SA)',
+    accentColor: '#0D7A6F',
   },
   {
     id: 'rodinia-snowball',
@@ -70,7 +79,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Lembaran es laut meluas hingga dekat khatulistiwa sebelum mencair oleh letusan vulkanik.',
     },
     continentConfig: 'rodinia',
-    accentColor: '#1D6396',
+    imageUrl: '/assets/history/era-3-rodinia.webp',
+    imageCaption: 'Rekonstruksi paleogeografi superbenua Rodinia sekitar 900 juta tahun lalu sebelum terpecah memicu era glasiasi global.',
+    imageCredit: 'Wikimedia Commons (CC BY-SA)',
+    accentColor: '#0B6FA4',
   },
   {
     id: 'pangaea-assembly',
@@ -86,7 +98,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Satu samudra global raksasa (Panthalassa) dan Teluk Laut Tethys di sisi timur.',
     },
     continentConfig: 'pangaea',
-    accentColor: '#7C5A1E',
+    imageUrl: '/assets/history/era-4-pangaea.webp',
+    imageCaption: 'Peta rekonstruksi superbenua Pangea saat seluruh daratan Bumi menyatu di sekeliling Samudra Panthalassa.',
+    imageCredit: 'USGS / Wikimedia Commons (Public Domain)',
+    accentColor: '#B06B00',
   },
   {
     id: 'pangaea-breakup',
@@ -102,7 +117,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Terbukanya jalur laut baru (Atlantik & Hindia awal) mengubah arus laut global secara drastis.',
     },
     continentConfig: 'split-laurasia-gondwana',
-    accentColor: '#B84A27',
+    imageUrl: '/assets/history/era-5-laurasia-gondwana.webp',
+    imageCaption: 'Peta pemisahan Pangea sekitar 200 juta tahun lalu menjadi dua daratan besar: Laurasia di utara dan Gondwana di selatan.',
+    imageCredit: 'USGS / Wikimedia Commons (Public Domain)',
+    accentColor: '#C84B31',
   },
   {
     id: 'cretaceous-drift',
@@ -118,7 +136,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Permukaan laut global jauh lebih tinggi sehingga sebagian besar paparan benua tergenang.',
     },
     continentConfig: 'cretaceous',
-    accentColor: '#7C5A1E',
+    imageUrl: '/assets/history/era-6-cretaceous.webp',
+    imageCaption: 'Rekonstruksi ilmiah tumbukan asteroid Chicxulub sekitar 66 juta tahun lalu yang mengubah iklim dan mengakhiri era dinosaurus.',
+    imageCredit: 'NASA / Wikimedia Commons (Public Domain)',
+    accentColor: '#B06B00',
   },
   {
     id: 'indonesia-modern',
@@ -134,7 +155,10 @@ export const EARTH_HISTORY_TIMELINE: EarthEraMilestone[] = [
       hidrosfer: 'Mencairnya es menaikkan muka laut ±120 m, membentuk laut transgresi dangkal & jalur Arlindo.',
     },
     continentConfig: 'modern',
-    accentColor: '#0F766E',
+    imageUrl: '/assets/history/era-7-modern.webp',
+    imageCaption: 'Citra satelit NASA Blue Marble yang memperlihatkan wujud nyata benua dan samudra Bumi pada masa kini.',
+    imageCredit: 'NASA Earth Observatory (Public Domain)',
+    accentColor: '#0D7A6F',
   },
 ];
 

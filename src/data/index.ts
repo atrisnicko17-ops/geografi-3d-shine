@@ -18,6 +18,13 @@ export {
   type ExternalReferenceItem,
 } from './referencesData';
 export {
+  INDONESIAN_AGENCIES,
+  INDONESIAN_REGULATIONS,
+  type AgencySphere,
+  type GovernmentAgencyItem,
+  type GovernmentRegulationItem,
+} from './institutionsData';
+export {
   ASSIGNMENTS_SEED,
   type AssignmentQuestionSeed,
   type AssignmentSeedItem,

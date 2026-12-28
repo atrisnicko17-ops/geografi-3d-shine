@@ -19,6 +19,8 @@ export interface LayerInspectorDrawerProps {
   onSelectLayer: (layer: GeosferSubLayer) => void;
   activeSphere: SphereId;
   module?: SphereCurriculumModule | null;
+  externalTab?: 'nyata' | 'teori' | 'data' | 'topik';
+  onTabChange?: (tab: 'nyata' | 'teori' | 'data' | 'topik') => void;
   onSelectSphere?: (sphere: Exclude<SphereId, 'overview'>) => void;
 }
 
@@ -30,14 +32,24 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
   onSelectLayer,
   activeSphere,
   module,
+  externalTab,
+  onTabChange,
   onSelectSphere,
 }) => {
-  const [activeTab, setActiveTab] = useState<InspectorTabId>('nyata');
+  const [internalTab, setInternalTab] = useState<InspectorTabId>('nyata');
   const [quizChoices, setQuizChoices] = useState<Record<string, number>>({});
 
+  const activeTab = externalTab ?? internalTab;
+  const setActiveTab = (next: InspectorTabId) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
+
   useEffect(() => {
-    setActiveTab('nyata');
-  }, [activeSphere]);
+    if (!externalTab) {
+      setInternalTab('nyata');
+    }
+  }, [activeSphere, externalTab]);
 
   if (activeSphere === 'overview' || !selectedLayer) {
     return (
@@ -90,7 +102,7 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
                     <span className="block text-sm font-semibold text-[#1F1B16]">
                       {item.title}
                     </span>
-                    <span className="block text-xs text-[#6E655A] truncate">
+                    <span className="block text-xs text-[#6E655A] leading-snug">
                       {item.meta}
                     </span>
                   </div>

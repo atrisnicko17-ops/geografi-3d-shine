@@ -2,22 +2,23 @@
 
 @layer base {
   :root {
-    --bg-canvas: #F7F4EE;
-    --bg-sidebar: #EFECE5;
+    --bg-canvas: #F6F7F2;
+    --bg-sidebar: #ECEEE8;
     --bg-surface: #FFFFFF;
-    --bg-raised: #EAE6DC;
-    --border-hairline: rgba(31, 27, 22, 0.1);
+    --bg-raised: #E5E8E0;
+    --border-hairline: rgba(31, 27, 22, 0.10);
     --border-strong: rgba(31, 27, 22, 0.18);
     --text-primary: #1F1B16;
     --text-secondary: #5A5248;
     --text-muted: #6E655A;
 
-    /* Domain accents — earthy matte editorial palette (no neon, no navy slop) */
-    --accent-litosfer: #B84A27;
-    --accent-atmosfer: #1D6396;
-    --accent-hidrosfer: #0F766E;
-    --accent-sejarah: #7C5A1E;
-    --accent-referensi: #3F6212;
+    /* Expressive Cartographic Domain Accents (for SMA Kelas 10) */
+    --accent-litosfer: #C84B31;
+    --accent-atmosfer: #0B6FA4;
+    --accent-hidrosfer: #0D7A6F;
+    --accent-sejarah: #B06B00;
+    --accent-regulasi: #166534;
+    --accent-referensi: #4338CA;
   }
 
   html {
@@ -29,6 +30,8 @@
 
   body {
     background-color: var(--bg-canvas);
+    /* Subtle topographic contour pattern to give unmistakable Geography identity */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%231F1B16' stroke-opacity='0.045' stroke-width='1'%3E%3Cpath d='M0 40 C40 20, 120 60, 160 40'/%3E%3Cpath d='M0 80 C45 55, 115 105, 160 80'/%3E%3Cpath d='M0 120 C50 98, 110 142, 160 120'/%3E%3Ccircle cx='40' cy='40' r='16'/%3E%3Ccircle cx='120' cy='115' r='22'/%3E%3C/g%3E%3C/svg%3E");
     color: var(--text-primary);
     overflow-x: hidden;
   }
@@ -43,7 +46,6 @@
   }
 }
 
-/* Quiet thin scrollbars tuned to warm paper */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -52,11 +54,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(31, 27, 22, 0.18);
+  background: rgba(31, 27, 22, 0.20);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(31, 27, 22, 0.32);
+  background: rgba(31, 27, 22, 0.36);
 }
 
 @media (prefers-reduced-motion: reduce) {

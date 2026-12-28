@@ -1,16 +1,26 @@
-import React, { useMemo, useState } from 'react';
-import { ExternalLink, Search, Globe2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Search, Globe2, Star } from 'lucide-react';
 import {
   EXTERNAL_REFERENCES,
   REFERENCE_CATEGORIES,
   type ExternalReferenceItem,
 } from '../../data/referencesData';
 
-type CategoryFilter = 'semua' | ExternalReferenceItem['category'];
+export type CategoryFilter = 'semua' | ExternalReferenceItem['category'];
 
-export const ReferencesView: React.FC = () => {
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('semua');
+export interface ReferencesViewProps {
+  initialCategory?: CategoryFilter;
+}
+
+export const ReferencesView: React.FC<ReferencesViewProps> = ({
+  initialCategory = 'semua',
+}) => {
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialCategory);
   const [query, setQuery] = useState<string>('');
+
+  useEffect(() => {
+    setCategoryFilter(initialCategory);
+  }, [initialCategory]);
 
   const filteredByCategory = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -32,15 +42,15 @@ export const ReferencesView: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div className="mx-auto max-w-[1160px] space-y-6 pb-8">
+      <div className="mx-auto max-w-[1200px] space-y-6 pb-8">
         {/* Header & Search */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[#1F1B16]/10 pb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
-              Referensi Web Litosfer, Atmosfer &amp; Hidrosfer
+              Referensi Web Terkurasi ({EXTERNAL_REFERENCES.length} Tautan)
             </h2>
             <p className="mt-1 text-sm text-[#5A5248] max-w-2xl">
-              Seluruh rujukan berbentuk tautan web aktif (tanpa PDF) dari lembaga ilmiah internasional dan nasional untuk pendalaman mandiri.
+              Masing-masing kategori berisi 9 tautan web aktif (tanpa PDF) dari sumber internasional &amp; Indonesia termasuk Cambridge Deep Earth, Kármán Line 3D, IWMI Hydrological Cycle, dan Earth Nullschool.
             </p>
           </div>
 
@@ -52,8 +62,8 @@ export const ReferencesView: React.FC = () => {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari NASA, USGS, BMKG..."
-              className="h-10 w-full rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] pl-9 pr-3 text-sm text-[#1F1B16] placeholder:text-[#6E655A] focus:outline-none focus:ring-2 focus:ring-[#1F1B16]/25"
+              placeholder="Cari Cambridge, NASA, BMKG..."
+              className="h-10 w-full rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF] pl-9 pr-3 text-sm text-[#1F1B16] placeholder:text-[#6E655A] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/30"
             />
           </div>
         </div>
@@ -63,32 +73,40 @@ export const ReferencesView: React.FC = () => {
           <button
             type="button"
             onClick={() => setCategoryFilter('semua')}
-            className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`min-h-[36px] rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
               categoryFilter === 'semua'
-                ? 'bg-[#1F1B16] text-[#F7F4EE]'
-                : 'bg-[#EFECE5] text-[#5A5248] hover:bg-[#EAE6DC] hover:text-[#1F1B16]'
+                ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F6F7F2]'
+                : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:-translate-y-0.5 hover:text-[#1F1B16]'
             }`}
           >
-            Semua kategori
+            Semua ({EXTERNAL_REFERENCES.length})
           </button>
           {REFERENCE_CATEGORIES.map((cat) => {
             const isActive = categoryFilter === cat.id;
+            const count = EXTERNAL_REFERENCES.filter((i) => i.category === cat.id).length;
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategoryFilter(cat.id)}
-                className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                style={
                   isActive
-                    ? 'bg-[#1F1B16] text-[#F7F4EE]'
-                    : 'bg-[#EFECE5] text-[#5A5248] hover:bg-[#EAE6DC] hover:text-[#1F1B16]'
+                    ? { backgroundColor: cat.accentColor, borderColor: cat.accentColor, color: '#FFFFFF' }
+                    : undefined
+                }
+                className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                  isActive
+                    ? 'shadow-sm'
+                    : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:-translate-y-0.5 hover:text-[#1F1B16]'
                 }`}
               >
                 <span
-                  style={{ backgroundColor: cat.accentColor }}
+                  style={{ backgroundColor: isActive ? '#FFFFFF' : cat.accentColor }}
                   className="h-2 w-2 rounded-full"
                 />
-                <span>{cat.label}</span>
+                <span>
+                  {cat.label} ({count})
+                </span>
               </button>
             );
           })}
@@ -119,27 +137,34 @@ export const ReferencesView: React.FC = () => {
                   <p className="text-xs text-[#6E655A]">{group.subtitle}</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                   {group.items.map((ref) => (
                     <a
                       key={ref.id}
                       href={ref.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex flex-col justify-between gap-2.5 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 hover:border-[#1F1B16]/30 transition-colors"
+                      className="group flex flex-col justify-between gap-2.5 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1F1B16]/30 hover:shadow-md"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6E655A]">
-                            <span className="font-medium text-[#1F1B16]">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6E655A]">
+                            {ref.featured && (
+                              <span
+                                style={{ color: group.accentColor, backgroundColor: `${group.accentColor}14` }}
+                                className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-semibold"
+                              >
+                                <Star className="h-2.5 w-2.5 fill-current" />
+                                Unggulan
+                              </span>
+                            )}
+                            <span className="font-semibold text-[#1F1B16]">
                               {ref.sourceOrg}
                             </span>
                             <span>·</span>
                             <span>{ref.region}</span>
-                            <span>·</span>
-                            <span>{ref.type}</span>
                           </div>
-                          <h4 className="mt-1 text-sm font-semibold text-[#1F1B16] group-hover:underline">
+                          <h4 className="mt-1.5 text-sm font-semibold text-[#1F1B16] leading-snug group-hover:underline">
                             {ref.title}
                           </h4>
                         </div>
@@ -148,6 +173,9 @@ export const ReferencesView: React.FC = () => {
                       <p className="text-xs leading-relaxed text-[#5A5248]">
                         {ref.summary}
                       </p>
+                      <span className="text-[11px] font-mono-data text-[#6E655A]">
+                        Tipe: {ref.type}
+                      </span>
                     </a>
                   ))}
                 </div>
