@@ -685,6 +685,42 @@ export const AtmosferScene3D: React.FC<AtmosferScene3DProps> = ({
       )}
 
       {/* =====================================================================
+          GARIS KÁRMÁN (100 km) & SKALA KETINGGIAN VERTIKAL (Inspired by Space-3D)
+          ===================================================================== */}
+      <group>
+        {/* Subtle vertical altitude rail on left edge of column */}
+        <mesh position={[-1.78, 0.42, 0.1]}>
+          <cylinderGeometry args={[0.012, 0.012, 5.6, 8]} />
+          <meshBasicMaterial color="#e7e2d8" transparent opacity={0.32} />
+        </mesh>
+
+        {/* Glowing amber Kármán Line boundary plane (100 km — batas antariksa FAI) */}
+        <mesh position={[0, 1.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.55, 1.61, 64]} />
+          <meshBasicMaterial
+            color="#f59e0b"
+            transparent
+            opacity={0.62}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+
+        {/* Altitude tick rings matching key atmospheric boundaries */}
+        {[
+          { y: -1.42, color: '#38bdf8' }, // Tropopause 12 km
+          { y: -0.05, color: '#0ea5e9' }, // Stratopause 50 km
+          { y: 1.10, color: '#f59e0b' },  // Mesopause 85 km / Kármán 100 km
+          { y: 2.35, color: '#10b981' },  // Termosfer / ISS ~408 km
+        ].map((tick) => (
+          <mesh key={tick.y} position={[-1.78, tick.y, 0.1]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.22, 8]} />
+            <meshBasicMaterial color={tick.color} transparent opacity={0.85} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* =====================================================================
           SPATIAL 3D PINS LOCKED 1:1 TO ATMOSPHERIC COLUMN ANCHORS
           ===================================================================== */}
       {layers.map((layer, index) => (

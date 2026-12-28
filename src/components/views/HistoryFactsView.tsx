@@ -1,84 +1,205 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, Layers, Waves, Wind, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  Layers,
+  RotateCcw,
+  Sparkles,
+  Waves,
+  Wind,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { EARTH_HISTORY_TIMELINE, SCIENTIFIC_FACTS } from '../../data/historyAndFactsData';
 
-export type FactFilter = 'semua' | 'litosfer' | 'atmosfer' | 'hidrosfer';
+export type HistorySubMode = 'timeline' | 'litosfer' | 'atmosfer' | 'hidrosfer';
 
 export interface HistoryFactsViewProps {
-  initialFilter?: FactFilter;
+  subMode?: HistorySubMode;
 }
 
 const SPHERE_STYLE: Record<
   'litosfer' | 'atmosfer' | 'hidrosfer',
-  { label: string; color: string; bg: string }
+  { label: string; color: string; bg: string; desc: string }
 > = {
-  litosfer: { label: 'Litosfer', color: '#C84B31', bg: '#FDF1EE' },
-  atmosfer: { label: 'Atmosfer', color: '#0B6FA4', bg: '#EAF5FC' },
-  hidrosfer: { label: 'Hidrosfer', color: '#0D7A6F', bg: '#E9F7F5' },
+  litosfer: {
+    label: 'Litosfer',
+    color: '#C84B31',
+    bg: '#FDF1EE',
+    desc: 'Fakta ilmiah kerak bumi, lempeng tektonik, gunung api, batuan, dan tanah.',
+  },
+  atmosfer: {
+    label: 'Atmosfer',
+    color: '#0B6FA4',
+    bg: '#EAF5FC',
+    desc: 'Fakta ilmiah komposisi udara, troposfer, ozon, meteor, aurora, dan iklim.',
+  },
+  hidrosfer: {
+    label: 'Hidrosfer',
+    color: '#0D7A6F',
+    bg: '#E9F7F5',
+    desc: 'Fakta ilmiah siklus air, akuifer, arus laut, Arlindo, dan palung samudra.',
+  },
 };
 
 export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
-  initialFilter = 'semua',
+  subMode = 'timeline',
 }) => {
   const [selectedEraIndex, setSelectedEraIndex] = useState<number>(3);
-  const [factFilter, setFactFilter] = useState<FactFilter>(initialFilter);
+  const [zoom, setZoom] = useState<number>(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState<boolean>(false);
 
-  useEffect(() => {
-    setFactFilter(initialFilter);
-  }, [initialFilter]);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
   const activeEra = EARTH_HISTORY_TIMELINE[selectedEraIndex] ?? EARTH_HISTORY_TIMELINE[0];
 
-  const filteredFacts = useMemo(() => {
-    if (factFilter === 'semua') return SCIENTIFIC_FACTS;
-    return SCIENTIFIC_FACTS.filter((f) => f.sphere === factFilter);
-  }, [factFilter]);
+  // Reset zoom & pan whenever user picks a different era
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, [selectedEraIndex]);
 
-  return (
-    <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div className="mx-auto max-w-[1200px] space-y-8 pb-8">
-        {/* Timeline Header */}
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+  const clampPan = (nx: number, ny: number, z: number) => {
+    const el = viewportRef.current;
+    if (!el || z <= 1) return { x: 0, y: 0 };
+    const maxX = ((z - 1) * el.clientWidth) / 2;
+    const maxY = ((z - 1) * el.clientHeight) / 2;
+    return { x: Math.max(-maxX, Math.min(maxX, nx)), y: Math.max(-maxY, Math.min(maxY, ny)) };
+  };
+
+  const handleZoom = (delta: number) => {
+    setZoom((prev) => {
+      const next = Number(Math.max(1, Math.min(2.6, prev + delta)).toFixed(2));
+      setPan((curr) => clampPan(curr.x, curr.y, next));
+      return next;
+    });
+  };
+
+  // STRICT SUB-MENU SEPARATION: Facts views ONLY render their own facts!
+  if (subMode === 'litosfer' || subMode === 'atmosfer' || subMode === 'hidrosfer') {
+    const style = SPHERE_STYLE[subMode];
+    const facts = SCIENTIFIC_FACTS.filter((f) => f.sphere === subMode);
+
+    return (
+      <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div key={subMode} className="animate-panel-in mx-auto max-w-[1200px] space-y-5 pb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#1F1B16]/10 pb-4">
             <div>
-              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
-                Sejarah Perkembangan Bumi &amp; Pecahnya Benua
-              </h2>
-              <p className="mt-1 text-sm text-[#5A5248] max-w-2xl">
-                Pilih era geologi untuk melihat citra ilmiah &amp; rekonstruksi nyata dari samudra magma hingga lahirnya Kepulauan Nusantara.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedEraIndex((prev) => Math.max(0, prev - 1))}
-                disabled={selectedEraIndex === 0}
-                aria-label="Era sebelumnya"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#FDF5E6] hover:border-[#B06B00]/40 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              <span
+                style={{ color: style.color, backgroundColor: style.bg }}
+                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
               >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="font-mono-data text-xs font-medium text-[#5A5248] min-w-[52px] text-center">
-                {selectedEraIndex + 1} / {EARTH_HISTORY_TIMELINE.length}
+                <Sparkles className="h-3.5 w-3.5" />
+                Fakta {style.label}
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedEraIndex((prev) =>
-                    Math.min(EARTH_HISTORY_TIMELINE.length - 1, prev + 1)
-                  )
-                }
-                disabled={selectedEraIndex === EARTH_HISTORY_TIMELINE.length - 1}
-                aria-label="Era berikutnya"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#FDF5E6] hover:border-[#B06B00]/40 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              <h2 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
+                {facts.length} Fakta Ilmiah {style.label}
+              </h2>
+              <p className="mt-1 text-sm text-[#5A5248]">{style.desc}</p>
             </div>
           </div>
 
-          {/* Interactive Timeline Scrubber */}
-          <div className="flex gap-2 overflow-x-auto pb-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            {facts.map((item) => (
+              <article
+                key={item.id}
+                className="interactive-card flex flex-col justify-between gap-3 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      style={{ color: style.color, backgroundColor: style.bg }}
+                      className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                    >
+                      {style.label}
+                    </span>
+                    <span
+                      style={{ color: style.color }}
+                      className="font-mono-data text-xs font-semibold"
+                    >
+                      {item.metric}
+                    </span>
+                  </div>
+                  <h3 className="mt-2.5 text-[14px] font-semibold leading-snug text-[#1F1B16]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#5A5248]">
+                    {item.fact}
+                  </p>
+                </div>
+                <a
+                  href={item.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: style.color }}
+                  className="inline-flex items-center justify-between gap-2 border-t border-[#1F1B16]/8 pt-2.5 text-[11px] font-semibold hover:underline"
+                >
+                  <span className="truncate">Sumber: {item.source}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // TIMELINE MODE: ONLY renders the Earth History Timeline & Rich Era Card (NO facts dump below!)
+  return (
+    <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div key="timeline" className="animate-panel-in mx-auto max-w-[1220px] space-y-5 pb-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
+              Timeline Sejarah Perkembangan Bumi &amp; Pecahnya Benua
+            </h2>
+            <p className="mt-1 text-sm text-[#5A5248] max-w-2xl">
+              Klik titik era pada linimasa di bawah tanpa perlu menggeser layar; perbesar gambar untuk mengamati posisi benua lebih dekat.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelectedEraIndex((prev) => Math.max(0, prev - 1))}
+              disabled={selectedEraIndex === 0}
+              aria-label="Era sebelumnya"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#FDF5E6] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer active:scale-95"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="font-mono-data text-xs font-medium text-[#5A5248] min-w-[44px] text-center">
+              {selectedEraIndex + 1}/{EARTH_HISTORY_TIMELINE.length}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedEraIndex((prev) =>
+                  Math.min(EARTH_HISTORY_TIMELINE.length - 1, prev + 1)
+                )
+              }
+              disabled={selectedEraIndex === EARTH_HISTORY_TIMELINE.length - 1}
+              aria-label="Era berikutnya"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#FDF5E6] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer active:scale-95"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Connected 7-Node Responsive Timeline Grid — ZERO horizontal scrolling on desktop! */}
+        <div className="relative rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3 py-4">
+          {/* Desktop horizontal track line */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:block absolute left-10 right-10 top-[30px] h-[2px] bg-[#1F1B16]/12"
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
             {EARTH_HISTORY_TIMELINE.map((era, idx) => {
               const isSelected = idx === selectedEraIndex;
               return (
@@ -86,191 +207,225 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                   key={era.id}
                   type="button"
                   onClick={() => setSelectedEraIndex(idx)}
-                  style={
-                    isSelected
-                      ? { backgroundColor: era.accentColor, borderColor: era.accentColor }
-                      : undefined
-                  }
-                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer min-w-[168px] ${
-                    isSelected
-                      ? 'text-white shadow-sm -translate-y-0.5'
-                      : 'border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:-translate-y-0.5 hover:border-[#B06B00]/35 hover:bg-[#FDF5E6]/50'
-                  }`}
+                  className="group relative flex flex-col items-center rounded-xl px-2 py-1.5 text-center transition-all cursor-pointer active:scale-95"
                 >
                   <span
-                    className={`block font-mono-data text-[11px] ${
-                      isSelected ? 'text-white/85' : 'text-[#6E655A]'
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: era.accentColor,
+                            borderColor: era.accentColor,
+                            boxShadow: `0 0 0 4px ${era.accentColor}26`,
+                          }
+                        : { borderColor: 'rgba(31,27,22,0.22)' }
+                    }
+                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-mono-data font-semibold transition-all ${
+                      isSelected
+                        ? 'text-white scale-110'
+                        : 'bg-[#FFFFFF] text-[#5A5248] group-hover:scale-105 group-hover:text-[#1F1B16]'
                     }`}
                   >
-                    {era.ageLabel}
+                    {idx + 1}
                   </span>
-                  <span className="mt-0.5 block text-xs font-semibold truncate">
+                  <span
+                    style={isSelected ? { color: era.accentColor } : undefined}
+                    className="mt-2 font-mono-data text-[11px] font-semibold text-[#1F1B16]"
+                  >
+                    {era.shortAge}
+                  </span>
+                  <span
+                    className={`mt-0.5 text-[11px] leading-tight ${
+                      isSelected ? 'font-semibold text-[#1F1B16]' : 'text-[#6E655A]'
+                    }`}
+                  >
                     {era.eonOrPeriod}
                   </span>
                 </button>
               );
             })}
           </div>
+        </div>
 
-          {/* Active Era Detail Split Panel with REAL NASA / Wikimedia Image */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 sm:p-5 shadow-sm">
-            <div className="lg:col-span-5 flex flex-col gap-2.5">
-              <div className="overflow-hidden rounded-xl border border-[#1F1B16]/10 bg-[#1C1A18] aspect-[16/10] w-full">
-                <img
-                  key={activeEra.imageUrl}
-                  src={activeEra.imageUrl}
-                  alt={activeEra.imageCaption}
-                  width={960}
-                  height={600}
-                  decoding="async"
-                  loading="eager"
-                  className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
-                />
-              </div>
-              <div className="text-[11px] leading-relaxed text-[#6E655A]">
-                <p>{activeEra.imageCaption}</p>
-                <p className="mt-0.5 font-mono-data text-[10px]">
-                  Sumber: {activeEra.imageCredit}
-                </p>
+        {/* Dense, Full, Interactive Active Era Card */}
+        <div
+          key={activeEra.id}
+          className="animate-panel-in grid grid-cols-1 lg:grid-cols-12 gap-5 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 sm:p-5 shadow-sm"
+        >
+          {/* Left: Zoomable & Pannable Real Image */}
+          <div className="lg:col-span-5 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#1F1B16]/10 bg-[#ECEEE8]/75 px-3 py-1.5">
+              <span className="text-[11px] font-medium text-[#5A5248]">
+                Citra ilmiah · <span className="font-mono-data">{zoom.toFixed(1)}×</span>
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleZoom(-0.35)}
+                  disabled={zoom <= 1}
+                  aria-label="Perkecil gambar"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleZoom(0.35)}
+                  disabled={zoom >= 2.6}
+                  aria-label="Perbesar gambar"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  aria-label="Reset zoom"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
-            <div className="lg:col-span-7 flex flex-col justify-between gap-4">
-              <div>
-                <div
+            <div
+              ref={viewportRef}
+              onPointerDown={(e) => {
+                if (zoom <= 1) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setIsDragging(true);
+                dragStartRef.current = { x: e.clientX, y: e.clientY, ox: pan.x, oy: pan.y };
+              }}
+              onPointerMove={(e) => {
+                if (!isDragging || !dragStartRef.current) return;
+                setPan(
+                  clampPan(
+                    dragStartRef.current.ox + (e.clientX - dragStartRef.current.x),
+                    dragStartRef.current.oy + (e.clientY - dragStartRef.current.y),
+                    zoom
+                  )
+                );
+              }}
+              onPointerUp={() => {
+                setIsDragging(false);
+                dragStartRef.current = null;
+              }}
+              onPointerCancel={() => {
+                setIsDragging(false);
+                dragStartRef.current = null;
+              }}
+              className={`relative overflow-hidden rounded-xl border border-[#1F1B16]/10 bg-[#CEE4F0] aspect-[16/10] w-full select-none ${
+                zoom > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
+              }`}
+              onDoubleClick={() => handleZoom(zoom > 1 ? -2 : 0.7)}
+            >
+              <img
+                src={activeEra.imageUrl}
+                alt={activeEra.imageCaption}
+                width={960}
+                height={600}
+                decoding="async"
+                loading="eager"
+                draggable={false}
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                  transformOrigin: '50% 50%',
+                }}
+                className={`h-full w-full object-cover ${
+                  isDragging ? '' : 'transition-transform duration-150 ease-out'
+                }`}
+              />
+            </div>
+
+            <div className="flex items-start justify-between gap-2 text-[11px] leading-relaxed text-[#6E655A]">
+              <p>{activeEra.imageCaption}</p>
+            </div>
+            <a
+              href={activeEra.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: activeEra.accentColor }}
+              className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-[#1F1B16]/10 bg-[#F6F7F2] px-3 py-1.5 text-xs font-semibold hover:bg-[#ECEEE8] transition-colors"
+            >
+              <span>Buka sumber: {activeEra.imageCredit}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          {/* Right: Rich Dense Scientific Breakdown */}
+          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
                   style={{ color: activeEra.accentColor }}
-                  className="flex flex-wrap items-center gap-2 text-xs font-mono-data font-medium"
+                  className="inline-flex items-center gap-1.5 text-xs font-mono-data font-semibold"
                 >
                   <Clock className="h-3.5 w-3.5" />
-                  <span>{activeEra.ageLabel}</span>
-                  <span>·</span>
-                  <span>{activeEra.eonOrPeriod}</span>
-                </div>
-                <h3 className="mt-1.5 text-xl font-semibold text-[#1F1B16]">
-                  {activeEra.title}
-                </h3>
-                <p className="mt-2 text-sm text-[#5A5248] leading-relaxed">
-                  {activeEra.summary}
-                </p>
-                <p className="mt-3 rounded-lg bg-[#F6F7F2] border border-[#1F1B16]/8 px-3 py-2 text-xs text-[#1F1B16]">
-                  <strong>Kondisi benua:</strong> {activeEra.continentState}
-                </p>
+                  {activeEra.ageLabel} · {activeEra.eonOrPeriod}
+                </span>
+                <span className="rounded-md bg-[#ECEEE8] px-2.5 py-1 font-mono-data text-[11px] text-[#1F1B16]">
+                  {activeEra.environmentMetric}
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-[#1F1B16]/10">
-                <div className="rounded-xl bg-[#FDF1EE]/75 p-3 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C84B31]">
-                    <Layers className="h-3.5 w-3.5" />
-                    <span>Litosfer</span>
-                  </div>
-                  <p className="text-[11px] text-[#5A5248] leading-relaxed">
-                    {activeEra.sphereHighlights.litosfer}
-                  </p>
+              <h3 className="text-xl font-semibold text-[#1F1B16]">{activeEra.title}</h3>
+              <p className="text-sm text-[#5A5248] leading-relaxed">{activeEra.summary}</p>
+
+              <div className="rounded-xl border border-[#1F1B16]/8 bg-[#F6F7F2] p-3.5 space-y-2">
+                <p className="text-xs font-semibold text-[#1F1B16]">
+                  Peristiwa utama &amp; bukti geologi:
+                </p>
+                <ul className="space-y-1.5">
+                  {activeEra.keyEvents.map((ev, i) => (
+                    <li key={i} className="flex items-start gap-2 text-xs text-[#5A5248] leading-relaxed">
+                      <span
+                        style={{ backgroundColor: activeEra.accentColor }}
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                      />
+                      <span>{ev}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <p className="text-xs text-[#1F1B16] rounded-lg border border-[#1F1B16]/8 bg-[#FFFFFF] px-3 py-2">
+                <strong>Posisi benua:</strong> {activeEra.continentState}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#1F1B16]/10">
+              <div className="rounded-xl bg-[#FDF1EE] p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C84B31]">
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>Litosfer</span>
                 </div>
-                <div className="rounded-xl bg-[#EAF5FC]/75 p-3 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B6FA4]">
-                    <Wind className="h-3.5 w-3.5" />
-                    <span>Atmosfer</span>
-                  </div>
-                  <p className="text-[11px] text-[#5A5248] leading-relaxed">
-                    {activeEra.sphereHighlights.atmosfer}
-                  </p>
+                <p className="text-[11px] text-[#5A5248] leading-relaxed">
+                  {activeEra.sphereHighlights.litosfer}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#EAF5FC] p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B6FA4]">
+                  <Wind className="h-3.5 w-3.5" />
+                  <span>Atmosfer</span>
                 </div>
-                <div className="rounded-xl bg-[#E9F7F5]/75 p-3 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0D7A6F]">
-                    <Waves className="h-3.5 w-3.5" />
-                    <span>Hidrosfer</span>
-                  </div>
-                  <p className="text-[11px] text-[#5A5248] leading-relaxed">
-                    {activeEra.sphereHighlights.hidrosfer}
-                  </p>
+                <p className="text-[11px] text-[#5A5248] leading-relaxed">
+                  {activeEra.sphereHighlights.atmosfer}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#E9F7F5] p-3 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0D7A6F]">
+                  <Waves className="h-3.5 w-3.5" />
+                  <span>Hidrosfer</span>
                 </div>
+                <p className="text-[11px] text-[#5A5248] leading-relaxed">
+                  {activeEra.sphereHighlights.hidrosfer}
+                </p>
               </div>
             </div>
           </div>
-        </section>
-
-        {/* Verified Scientific Facts Deck */}
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#1F1B16]/10 pb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#B06B00]" />
-              <h2 className="text-lg font-semibold text-[#1F1B16]">
-                Kumpulan Fakta Ilmiah ({filteredFacts.length})
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'semua', label: 'Semua', color: '#1F1B16' },
-                  { id: 'litosfer', label: 'Litosfer', color: '#C84B31' },
-                  { id: 'atmosfer', label: 'Atmosfer', color: '#0B6FA4' },
-                  { id: 'hidrosfer', label: 'Hidrosfer', color: '#0D7A6F' },
-                ] as const
-              ).map((tab) => {
-                const isActive = factFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFactFilter(tab.id)}
-                    style={
-                      isActive
-                        ? { backgroundColor: tab.color, borderColor: tab.color, color: '#FFFFFF' }
-                        : undefined
-                    }
-                    className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
-                      isActive
-                        ? 'shadow-sm'
-                        : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:-translate-y-0.5 hover:text-[#1F1B16]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredFacts.map((item) => {
-              const style = SPHERE_STYLE[item.sphere];
-              return (
-                <article
-                  key={item.id}
-                  className="group flex flex-col justify-between gap-3 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-[#1F1B16]/25"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        style={{ color: style.color, backgroundColor: style.bg }}
-                        className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
-                      >
-                        {style.label}
-                      </span>
-                      <span
-                        style={{ color: style.color }}
-                        className="font-mono-data text-xs font-semibold"
-                      >
-                        {item.metric}
-                      </span>
-                    </div>
-                    <h3 className="mt-2.5 text-[14px] font-semibold leading-snug text-[#1F1B16]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#5A5248]">
-                      {item.fact}
-                    </p>
-                  </div>
-                  <p className="text-[11px] text-[#6E655A] border-t border-[#1F1B16]/8 pt-2">
-                    Sumber: {item.source}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+        </div>
       </div>
     </div>
   );

@@ -243,6 +243,34 @@ export const HidrosferScene3D: React.FC<HidrosferScene3DProps> = ({
   }, []);
 
   // 2. Solid Front & Back Geological Cutaway Cross-Section Walls (from terrain down to BLOCK_BASE_Y)
+  const { evapArcGeo, advectArcGeo } = useMemo(
+    () => ({
+      evapArcGeo: new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.65, 0.72, 0.35),
+          new THREE.Vector3(0.62, 1.35, 0.32),
+          new THREE.Vector3(0.35, 1.82, 0.28),
+        ]),
+        24,
+        0.018,
+        8,
+        false
+      ),
+      advectArcGeo: new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.25, 1.88, 0.25),
+          new THREE.Vector3(-0.75, 2.02, 0.22),
+          new THREE.Vector3(-1.72, 1.84, 0.22),
+        ]),
+        24,
+        0.018,
+        8,
+        false
+      ),
+    }),
+    []
+  );
+
   const { frontRockWallGeo, backRockWallGeo, frontWaterWallGeo, backWaterWallGeo } = useMemo(() => {
     const samples = 88;
 
@@ -736,6 +764,20 @@ export const HidrosferScene3D: React.FC<HidrosferScene3DProps> = ({
           depthWrite={false}
         />
       </mesh>
+
+      {/* =====================================================================
+          6B. HYDROLOGICAL CYCLE FLOW ARCS (Inspired by IWMI WASA Map)
+          ===================================================================== */}
+      {animateCycle && (
+        <group>
+          <mesh geometry={evapArcGeo}>
+            <meshBasicMaterial color="#7dd3fc" transparent opacity={0.48} />
+          </mesh>
+          <mesh geometry={advectArcGeo}>
+            <meshBasicMaterial color="#bae6fd" transparent opacity={0.5} />
+          </mesh>
+        </group>
+      )}
 
       {/* =====================================================================
           7. SPATIAL 3D PINS LOCKED 1:1 TO HYDROSPHERE FEATURES

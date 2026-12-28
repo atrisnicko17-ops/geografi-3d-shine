@@ -112,10 +112,10 @@ const KNOWLEDGE_ITEMS: NavGroupItem[] = [
     activeBg: '#FDF5E6',
     Icon: Clock,
     subItems: [
-      { id: 'semua', label: 'Timeline & semua fakta' },
-      { id: 'litosfer', label: 'Fakta litosfer' },
-      { id: 'atmosfer', label: 'Fakta atmosfer' },
-      { id: 'hidrosfer', label: 'Fakta hidrosfer' },
+      { id: 'timeline', label: 'Timeline Bumi' },
+      { id: 'litosfer', label: 'Fakta litosfer (8)' },
+      { id: 'atmosfer', label: 'Fakta atmosfer (8)' },
+      { id: 'hidrosfer', label: 'Fakta hidrosfer (8)' },
     ],
   },
   {

@@ -13,7 +13,7 @@ import {
 } from './components/layout/ObservatorySidebar';
 import { GeosferCanvasStage } from './components/three/GeosferCanvasStage';
 import { LayerInspectorDrawer } from './components/ui/LayerInspectorDrawer';
-import { HistoryFactsView, type FactFilter } from './components/views/HistoryFactsView';
+import { HistoryFactsView, type HistorySubMode } from './components/views/HistoryFactsView';
 import { ReferencesView, type CategoryFilter } from './components/views/ReferencesView';
 import {
   InstitutionsView,
@@ -100,7 +100,7 @@ export default function App() {
     if (view === 'litosfer' || view === 'atmosfer' || view === 'hidrosfer') {
       setActiveSubId('nyata');
     } else if (view === 'sejarah') {
-      setActiveSubId('semua');
+      setActiveSubId('timeline');
     } else if (view === 'regulasi') {
       setActiveSubId('struktur');
     } else if (view === 'referensi') {
@@ -243,7 +243,7 @@ export default function App() {
           )}
 
           {activeView === 'sejarah' && (
-            <HistoryFactsView initialFilter={(activeSubId as FactFilter) || 'semua'} />
+            <HistoryFactsView subMode={(activeSubId as HistorySubMode) || 'timeline'} />
           )}
 
           {activeView === 'regulasi' && (

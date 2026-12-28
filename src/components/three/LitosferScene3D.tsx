@@ -161,6 +161,24 @@ export const LitosferScene3D: React.FC<LitosferScene3DProps> = ({
   );
 
   // 1. Procedural 3D Displaced Continental Mountain Terrain (Granite Peaks + Highland Valleys)
+  const softSmokeTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(226, 232, 240, 0.92)');
+      grad.addColorStop(0.5, 'rgba(148, 163, 184, 0.42)');
+      grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
   const continentalTopGeo = useMemo(() => {
     const geom = new THREE.PlaneGeometry(2.35, 2.05, 44, 38);
     geom.rotateX(-Math.PI / 2);
@@ -528,13 +546,14 @@ export const LitosferScene3D: React.FC<LitosferScene3DProps> = ({
         {/* Crater Glow Light */}
         <pointLight position={[-0.6, 2.15, 0.62]} intensity={1.1} distance={2.2} color="#fb923c" />
 
-        {/* Rising Volcanic Smoke & Ash Plume */}
+        {/* Rising Volcanic Smoke & Ash Plume (Soft Billowing Sprite) */}
         <points ref={smokeParticlesRef} geometry={smokeData.geom} position={[-0.6, 2.08, 0.56]}>
           <pointsMaterial
-            color="#94a3b8"
-            size={0.09}
+            map={softSmokeTexture}
+            color="#cbd5e1"
+            size={0.34}
             transparent
-            opacity={0.55}
+            opacity={0.72}
             depthWrite={false}
           />
         </points>
