@@ -32,48 +32,17 @@ interface CameraPose {
 }
 
 const DEFAULT_SPHERE_CAMERA: Record<SphereId, CameraPose> = {
-  overview: {
-    position: [0, 1.4, 6.2],
-    target: [0, 0, 0],
-  },
-  litosfer: {
-    position: [0.2, 1.75, 5.9],
-    target: [0, 0.25, 0.25],
-  },
-  atmosfer: {
-    position: [0.15, 0.35, 6.8],
-    target: [0, 0.25, 0],
-  },
-  hidrosfer: {
-    position: [0.1, 1.65, 6.1],
-    target: [0.05, 0.1, 0.1],
-  },
+  overview: { position: [0, 1.1, 6.0], target: [0, 0, 0] },
+  litosfer: { position: [0.3, 1.85, 6.4], target: [0, 0.25, 0.2] },
+  atmosfer: { position: [0.2, 0.35, 7.6], target: [0, 0.35, 0] },
+  hidrosfer: { position: [0.1, 1.65, 6.5], target: [0.05, 0.1, 0.1] },
 };
 
-const SPHERE_META: Record<
-  SphereId,
-  { badge: string; title: string; accent: string }
-> = {
-  overview: {
-    badge: 'Observatorium Bumi Utuh',
-    title: 'Sistem Geosfer Terpadu',
-    accent: '#38BDF8',
-  },
-  litosfer: {
-    badge: 'Bab 4 · Litosfer',
-    title: 'Struktur Dalam Bumi, Tektonik & Vulkanisme',
-    accent: '#E06D3B',
-  },
-  atmosfer: {
-    badge: 'Bab 5 · Atmosfer',
-    title: 'Kolom Vertikal Lapisan Udara & Fenomena Cuaca-Antariksa',
-    accent: '#38BDF8',
-  },
-  hidrosfer: {
-    badge: 'Bab 6 · Hidrosfer',
-    title: 'Siklus Hidrologi, DAS, Akuifer & Morfologi Dasar Samudra',
-    accent: '#14B8A6',
-  },
+const SPHERE_LABEL: Record<SphereId, { label: string; accent: string }> = {
+  overview: { label: 'Bumi utuh · Putar 360°', accent: '#6E655A' },
+  litosfer: { label: 'Litosfer · Fokus struktur batuan & inti', accent: '#B84A27' },
+  atmosfer: { label: 'Atmosfer · Fokus kolom lapisan udara', accent: '#1D6396' },
+  hidrosfer: { label: 'Hidrosfer · Fokus siklus air & dasar laut', accent: '#0F766E' },
 };
 
 interface OrbitControlsHandle {
@@ -89,11 +58,6 @@ interface CameraRigProps {
   controlsRef: React.MutableRefObject<OrbitControlsHandle | null>;
 }
 
-/**
- * Smoothly flies camera & OrbitControls target via Vector3.lerp when `selectedLayer`, `activeSphere`,
- * or `resetSignal` changes, then releases the lock after ~0.9s (or immediately upon user drag/scroll)
- * so students have unrestricted 360° orbit and deep zoom freedom.
- */
 const CameraRig: React.FC<CameraRigProps> = ({
   activeSphere,
   selectedLayer,
@@ -102,13 +66,11 @@ const CameraRig: React.FC<CameraRigProps> = ({
   controlsRef,
 }) => {
   const { camera } = useThree();
-
-  const goalPosition = useMemo(() => new THREE.Vector3(0, 1.4, 6.2), []);
+  const goalPosition = useMemo(() => new THREE.Vector3(0, 1.1, 6.0), []);
   const goalTarget = useMemo(() => new THREE.Vector3(0, 0, 0), []);
   const isAnimatingRef = useRef(false);
   const elapsedRef = useRef(0);
 
-  // Trigger smooth camera glide whenever activeSphere or selectedLayer changes
   useEffect(() => {
     if (selectedLayer) {
       goalPosition.set(...selectedLayer.cameraFocus3D);
@@ -123,7 +85,6 @@ const CameraRig: React.FC<CameraRigProps> = ({
     isAnimatingRef.current = true;
   }, [activeSphere, selectedLayer, goalPosition, goalTarget, userInteractingRef]);
 
-  // Trigger explicit camera reset back to sphere overview pose
   useEffect(() => {
     if (resetSignal === 0) return;
     const fallback = DEFAULT_SPHERE_CAMERA[activeSphere];
@@ -136,8 +97,6 @@ const CameraRig: React.FC<CameraRigProps> = ({
 
   useFrame((_, delta) => {
     if (!isAnimatingRef.current) return;
-
-    // Immediately release lock if student begins dragging or scrolling
     if (userInteractingRef.current) {
       isAnimatingRef.current = false;
       return;
@@ -157,8 +116,6 @@ const CameraRig: React.FC<CameraRigProps> = ({
 
     const posDone = camera.position.distanceTo(goalPosition) < 0.025;
     const targetDone = controls ? controls.target.distanceTo(goalTarget) < 0.025 : true;
-
-    // Release animation lock after ~0.9s or upon arrival so OrbitControls stays completely free
     if (elapsedRef.current >= 0.92 || (posDone && targetDone)) {
       isAnimatingRef.current = false;
     }
@@ -175,27 +132,31 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
   onSelectSphereFromOverview,
 }) => {
   const [showLabels, setShowLabels] = useState(true);
-  const [autoRotate, setAutoRotate] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(activeSphere === 'overview');
   const [resetSignal, setResetSignal] = useState(0);
 
-  // Contextual scientific simulation states
-  const [cutawayProgress, setCutawayProgress] = useState(0.28);
+  const [cutawayProgress, setCutawayProgress] = useState(0.32);
   const [litosferSubMode, setLitosferSubMode] = useState<'globe-cutaway' | 'terrain-tectonic'>(
     'globe-cutaway'
   );
   const [atmosferFilter, setAtmosferFilter] = useState<AtmosferPhenomenaFilter>('all');
-  const [waterOpacity, setWaterOpacity] = useState(0.56);
+  const [waterOpacity, setWaterOpacity] = useState(0.54);
   const [animateHydroCycle, setAnimateHydroCycle] = useState(true);
 
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const userInteractingRef = useRef(false);
+
+  // Stop auto-rotate when diving into focused sphere scenes so pins remain rock steady
+  useEffect(() => {
+    setAutoRotate(activeSphere === 'overview');
+  }, [activeSphere]);
 
   const selectedLayer = useMemo(
     () => layers.find((item) => item.id === selectedLayerId) ?? null,
     [layers, selectedLayerId]
   );
 
-  const meta = SPHERE_META[activeSphere];
+  const meta = SPHERE_LABEL[activeSphere];
 
   const handleResetCamera = useCallback(() => {
     setResetSignal((prev) => prev + 1);
@@ -206,140 +167,132 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
   }, []);
 
   return (
-    <div
-      onPointerDown={interruptCameraAnimation}
-      onWheel={interruptCameraAnimation}
-      className="relative h-full min-h-[480px] sm:min-h-[560px] lg:min-h-[620px] w-full overflow-hidden rounded-2xl border border-[#1D334A] bg-[#071018] shadow-2xl"
-    >
-      {/* Subtle Top-Left Observatory Instrument Header */}
-      <div className="pointer-events-none absolute left-3.5 top-3.5 z-30 flex flex-col gap-1 max-w-[calc(100%-28px)] sm:max-w-md">
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#1D334A] bg-[#0E1A26]/88 px-3 py-1 backdrop-blur-md">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#1F1B16]/12 bg-[#161513]">
+      {/* Dedicated WebGL Stage Area — zero floating toolbar overlap! */}
+      <div
+        onPointerDown={interruptCameraAnimation}
+        onWheel={interruptCameraAnimation}
+        className="relative flex-1 min-h-[320px] w-full overflow-hidden"
+      >
+        {/* Minimal corner indicator */}
+        <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-md border border-white/12 bg-[#161513]/80 px-2.5 py-1 text-[11px] font-medium text-[#EFE9DE] backdrop-blur-sm">
           <span
             style={{ backgroundColor: meta.accent }}
-            className="h-2 w-2 rounded-full shrink-0"
+            className="h-1.5 w-1.5 rounded-full shrink-0"
           />
-          <span className="text-[11px] font-semibold tracking-tight text-[#EEF5FA]">
-            {meta.badge}
-          </span>
-          <span className="hidden sm:inline text-[11px] text-[#9EB5C9]">
-            · Putar 360° &amp; Klik Pin Lapisan
-          </span>
+          <span>{meta.label}</span>
         </div>
+
+        <Canvas
+          camera={{ position: [0, 1.1, 6.0], fov: 44, near: 0.1, far: 120 }}
+          dpr={[1, 2]}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
+        >
+          {/* Warm dark observatory charcoal backdrop (no navy blue slop) */}
+          <color attach="background" args={['#161513']} />
+
+          <OrbitControls
+            ref={(instance) => {
+              controlsRef.current = instance as unknown as OrbitControlsHandle | null;
+            }}
+            makeDefault
+            enableDamping
+            dampingFactor={0.07}
+            autoRotate={autoRotate}
+            autoRotateSpeed={0.5}
+            minDistance={1.6}
+            maxDistance={13.5}
+            enablePan
+            onStart={interruptCameraAnimation}
+          />
+
+          <CameraRig
+            activeSphere={activeSphere}
+            selectedLayer={selectedLayer}
+            resetSignal={resetSignal}
+            userInteractingRef={userInteractingRef}
+            controlsRef={controlsRef}
+          />
+
+          {activeSphere === 'overview' && (
+            <OverviewEarthScene
+              showLabels={showLabels}
+              onSelectSphere={onSelectSphereFromOverview}
+            />
+          )}
+
+          {activeSphere === 'litosfer' && (
+            <LitosferScene3D
+              layers={layers}
+              selectedLayerId={selectedLayerId}
+              showLabels={showLabels}
+              cutawayProgress={cutawayProgress}
+              subMode={litosferSubMode}
+              onSelectLayer={onSelectLayer}
+            />
+          )}
+
+          {activeSphere === 'atmosfer' && (
+            <AtmosferScene3D
+              layers={layers}
+              selectedLayerId={selectedLayerId}
+              showLabels={showLabels}
+              phenomenaFilter={atmosferFilter}
+              onSelectLayer={onSelectLayer}
+            />
+          )}
+
+          {activeSphere === 'hidrosfer' && (
+            <HidrosferScene3D
+              layers={layers}
+              selectedLayerId={selectedLayerId}
+              showLabels={showLabels}
+              waterOpacity={waterOpacity}
+              animateCycle={animateHydroCycle}
+              onSelectLayer={onSelectLayer}
+            />
+          )}
+        </Canvas>
       </div>
 
-      {/* Main WebGL / Three.js 3D Stage */}
-      <Canvas
-        camera={{ position: [0, 1.4, 6.2], fov: 45, near: 0.1, far: 120 }}
-        dpr={[1, 2]}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
-      >
-        <color attach="background" args={['#071018']} />
-
-        <OrbitControls
-          ref={(instance) => {
-            controlsRef.current = instance as unknown as OrbitControlsHandle | null;
-          }}
-          makeDefault
-          enableDamping
-          dampingFactor={0.07}
-          autoRotate={autoRotate}
-          autoRotateSpeed={0.65}
-          minDistance={1.55}
-          maxDistance={13.5}
-          enablePan
-          onStart={interruptCameraAnimation}
-        />
-
-        <CameraRig
-          activeSphere={activeSphere}
-          selectedLayer={selectedLayer}
-          resetSignal={resetSignal}
-          userInteractingRef={userInteractingRef}
-          controlsRef={controlsRef}
-        />
-
-        {activeSphere === 'overview' && (
-          <OverviewEarthScene
-            showLabels={showLabels}
-            onSelectSphere={onSelectSphereFromOverview}
-          />
-        )}
-
-        {activeSphere === 'litosfer' && (
-          <LitosferScene3D
-            layers={layers}
-            selectedLayerId={selectedLayerId}
-            showLabels={showLabels}
-            cutawayProgress={cutawayProgress}
-            subMode={litosferSubMode}
-            onSelectLayer={onSelectLayer}
-          />
-        )}
-
-        {activeSphere === 'atmosfer' && (
-          <AtmosferScene3D
-            layers={layers}
-            selectedLayerId={selectedLayerId}
-            showLabels={showLabels}
-            phenomenaFilter={atmosferFilter}
-            onSelectLayer={onSelectLayer}
-          />
-        )}
-
-        {activeSphere === 'hidrosfer' && (
-          <HidrosferScene3D
-            layers={layers}
-            selectedLayerId={selectedLayerId}
-            showLabels={showLabels}
-            waterOpacity={waterOpacity}
-            animateCycle={animateHydroCycle}
-            onSelectLayer={onSelectLayer}
-          />
-        )}
-      </Canvas>
-
-      {/* Bottom Floating Observatory HUD Dock */}
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        onWheel={(e) => e.stopPropagation()}
-        className="absolute inset-x-3 bottom-3 z-30 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between pointer-events-none"
-      >
-        {/* Contextual Domain Simulation Controls (Left / Top row on mobile) */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+      {/* Dedicated Control Bar BELOW the 3D Canvas — ZERO overlap with 3D pins on any screen size */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F1B16]/10 bg-[#EFECE5] px-3 py-2 text-[#1F1B16]">
+        {/* Left: Contextual Domain Control */}
+        <div className="flex flex-wrap items-center gap-2">
           {activeSphere === 'overview' && onSelectSphereFromOverview && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#1D334A] bg-[#0E1A26]/92 p-1.5 backdrop-blur-md">
+            <>
               {(
                 [
-                  { id: 'litosfer', label: 'Litosfer', color: '#E06D3B' },
-                  { id: 'atmosfer', label: 'Atmosfer', color: '#38BDF8' },
-                  { id: 'hidrosfer', label: 'Hidrosfer', color: '#14B8A6' },
+                  { id: 'litosfer', label: 'Litosfer', color: '#B84A27' },
+                  { id: 'atmosfer', label: 'Atmosfer', color: '#1D6396' },
+                  { id: 'hidrosfer', label: 'Hidrosfer', color: '#0F766E' },
                 ] as const
               ).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelectSphereFromOverview(item.id)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1D334A] bg-[#132334]/85 hover:bg-[#132334] px-3 py-2 text-xs font-semibold text-[#EEF5FA] transition-colors cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 text-xs font-medium text-[#1F1B16] hover:bg-[#EAE6DC] transition-colors cursor-pointer"
                 >
                   <span
                     style={{ backgroundColor: item.color }}
                     className="h-2 w-2 rounded-full"
                   />
-                  <span>Masuk {item.label}</span>
+                  <span>Buka {item.label}</span>
                 </button>
               ))}
-            </div>
+            </>
           )}
 
           {activeSphere === 'litosfer' && (
-            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#1D334A] bg-[#0E1A26]/92 px-3 py-1.5 backdrop-blur-md">
-              <div className="flex items-center gap-2 min-h-[44px]">
-                <Layers className="h-4 w-4 text-[#E06D3B] shrink-0" />
+            <>
+              <div className="flex items-center gap-2 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 min-h-[36px]">
+                <Layers className="h-3.5 w-3.5 text-[#B84A27] shrink-0" />
                 <label
                   htmlFor="litosfer-cutaway-slider"
-                  className="text-xs font-semibold text-[#EEF5FA] whitespace-nowrap"
+                  className="text-xs font-medium text-[#1F1B16] whitespace-nowrap"
                 >
-                  Belah Lapisan Bumi
+                  Irisan
                 </label>
                 <input
                   id="litosfer-cutaway-slider"
@@ -350,9 +303,9 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                   step={0.01}
                   value={cutawayProgress}
                   onChange={(e) => setCutawayProgress(parseFloat(e.target.value))}
-                  className="w-24 sm:w-28 accent-[#E06D3B] cursor-pointer"
+                  className="w-20 sm:w-24 accent-[#B84A27] cursor-pointer"
                 />
-                <span className="w-9 text-right text-[11px] font-mono text-[#9EB5C9]">
+                <span className="font-mono-data w-8 text-right text-[11px] text-[#5A5248]">
                   {Math.round(cutawayProgress * 100)}%
                 </span>
               </div>
@@ -365,24 +318,24 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                   );
                   handleResetCamera();
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1D334A] bg-[#132334] px-3 py-2 text-xs font-medium text-[#EEF5FA] hover:border-[#E06D3B]/60 transition-colors cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#1F1B16] hover:bg-[#EAE6DC] transition-colors cursor-pointer"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[#E06D3B]" />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#5A5248]" />
                 <span>
-                  {litosferSubMode === 'globe-cutaway' ? 'Irisan Planet' : 'Blok Tektonik'}
+                  {litosferSubMode === 'globe-cutaway' ? 'Mode irisan' : 'Mode tektonik'}
                 </span>
               </button>
-            </div>
+            </>
           )}
 
           {activeSphere === 'atmosfer' && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#1D334A] bg-[#0E1A26]/92 p-1.5 backdrop-blur-md">
+            <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: 'all', label: 'Semua Lapisan' },
-                  { id: 'weather', label: 'Cuaca & Awan' },
-                  { id: 'ozone-meteor', label: 'Ozon & Meteor' },
-                  { id: 'aurora-orbit', label: 'Aurora & Satelit' },
+                  { id: 'all', label: 'Semua' },
+                  { id: 'weather', label: 'Cuaca' },
+                  { id: 'ozone-meteor', label: 'Ozon & meteor' },
+                  { id: 'aurora-orbit', label: 'Aurora & orbit' },
                 ] as const
               ).map((opt) => {
                 const active = atmosferFilter === opt.id;
@@ -392,10 +345,10 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                     type="button"
                     onClick={() => setAtmosferFilter(opt.id)}
                     aria-pressed={active}
-                    className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`min-h-[36px] rounded-lg px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#38BDF8] bg-[#38BDF8]/18 text-[#EEF5FA]'
-                        : 'border-transparent bg-transparent text-[#9EB5C9] hover:bg-[#132334] hover:text-[#EEF5FA]'
+                        ? 'bg-[#1F1B16] text-[#F7F4EE]'
+                        : 'bg-[#FFFFFF] border border-[#1F1B16]/10 text-[#5A5248] hover:text-[#1F1B16]'
                     }`}
                   >
                     {opt.label}
@@ -406,14 +359,14 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
           )}
 
           {activeSphere === 'hidrosfer' && (
-            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#1D334A] bg-[#0E1A26]/92 px-3 py-1.5 backdrop-blur-md">
-              <div className="flex items-center gap-2 min-h-[44px]">
-                <Droplets className="h-4 w-4 text-[#14B8A6] shrink-0" />
+            <>
+              <div className="flex items-center gap-2 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 min-h-[36px]">
+                <Droplets className="h-3.5 w-3.5 text-[#0F766E] shrink-0" />
                 <label
                   htmlFor="hidrosfer-water-slider"
-                  className="text-xs font-semibold text-[#EEF5FA] whitespace-nowrap"
+                  className="text-xs font-medium text-[#1F1B16] whitespace-nowrap"
                 >
-                  Transparansi Air Laut
+                  Kejernihan
                 </label>
                 <input
                   id="hidrosfer-water-slider"
@@ -424,9 +377,9 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                   step={0.01}
                   value={waterOpacity}
                   onChange={(e) => setWaterOpacity(parseFloat(e.target.value))}
-                  className="w-24 sm:w-28 accent-[#14B8A6] cursor-pointer"
+                  className="w-20 sm:w-24 accent-[#0F766E] cursor-pointer"
                 />
-                <span className="w-9 text-right text-[11px] font-mono text-[#9EB5C9]">
+                <span className="font-mono-data w-8 text-right text-[11px] text-[#5A5248]">
                   {Math.round((1 - waterOpacity) * 100)}%
                 </span>
               </div>
@@ -435,71 +388,57 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
                 type="button"
                 onClick={() => setAnimateHydroCycle((prev) => !prev)}
                 aria-pressed={animateHydroCycle}
-                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                  animateHydroCycle
-                    ? 'border-[#14B8A6]/70 bg-[#14B8A6]/15 text-[#EEF5FA]'
-                    : 'border-[#1D334A] bg-[#132334] text-[#9EB5C9]'
-                }`}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#1F1B16] hover:bg-[#EAE6DC] transition-colors cursor-pointer"
               >
                 {animateHydroCycle ? (
-                  <Pause className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  <Pause className="h-3.5 w-3.5 text-[#0F766E]" />
                 ) : (
-                  <Play className="h-3.5 w-3.5 text-[#14B8A6]" />
+                  <Play className="h-3.5 w-3.5 text-[#5A5248]" />
                 )}
-                <span>{animateHydroCycle ? 'Siklus Aktif' : 'Siklus Dijeda'}</span>
+                <span>{animateHydroCycle ? 'Siklus jalan' : 'Jeda'}</span>
               </button>
-            </div>
+            </>
           )}
         </div>
 
-        {/* Universal Camera & Label Utility Bar (Right) */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl border border-[#1D334A] bg-[#0E1A26]/92 p-1.5 backdrop-blur-md w-fit">
+        {/* Right: Universal Camera Controls */}
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setShowLabels((prev) => !prev)}
             aria-pressed={showLabels}
-            title={showLabels ? 'Sembunyikan Label 3D' : 'Tampilkan Label 3D'}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
               showLabels
-                ? 'border-[#38BDF8]/60 bg-[#132334] text-[#EEF5FA]'
-                : 'border-[#1D334A] bg-transparent text-[#9EB5C9] hover:bg-[#132334]'
+                ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F7F4EE]'
+                : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16]'
             }`}
           >
-            {showLabels ? (
-              <Eye className="h-4 w-4 text-[#38BDF8]" />
-            ) : (
-              <EyeOff className="h-4 w-4 text-[#9EB5C9]" />
-            )}
-            <span>Label 3D</span>
+            {showLabels ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">Label</span>
           </button>
 
           <button
             type="button"
             onClick={() => setAutoRotate((prev) => !prev)}
             aria-pressed={autoRotate}
-            title="Putar Otomatis 360°"
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
               autoRotate
-                ? 'border-[#14B8A6]/70 bg-[#14B8A6]/18 text-[#EEF5FA]'
-                : 'border-[#1D334A] bg-transparent text-[#9EB5C9] hover:bg-[#132334]'
+                ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F7F4EE]'
+                : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16]'
             }`}
           >
-            {autoRotate ? (
-              <Pause className="h-4 w-4 text-[#14B8A6]" />
-            ) : (
-              <Play className="h-4 w-4 text-[#9EB5C9]" />
-            )}
-            <span>Putar Otomatis</span>
+            {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">Putar</span>
           </button>
 
           <button
             type="button"
             onClick={handleResetCamera}
-            title="Reset Sudut Pandang Kamera"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1D334A] bg-[#132334]/85 hover:bg-[#132334] px-3 py-2 text-xs font-semibold text-[#EEF5FA] transition-colors cursor-pointer"
+            title="Reset kamera"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#1F1B16] hover:bg-[#EAE6DC] transition-colors cursor-pointer"
           >
-            <RotateCcw className="h-4 w-4 text-[#9EB5C9]" />
-            <span>Reset Kamera</span>
+            <RotateCcw className="h-3.5 w-3.5 text-[#5A5248]" />
+            <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
       </div>

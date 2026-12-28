@@ -185,44 +185,36 @@ export const SpatialPin3D: React.FC<SpatialPin3DProps> = ({
                   borderColor: isSelected
                     ? layer.accentColor
                     : isHovered
-                      ? `${layer.accentColor}AA`
-                      : '#1D334A',
+                      ? 'rgba(247,244,238,0.45)'
+                      : 'rgba(247,244,238,0.18)',
                   boxShadow: isSelected
-                    ? `0 0 0 1px ${layer.accentColor}, 0 10px 24px -6px rgba(0, 0, 0, 0.78)`
-                    : '0 6px 16px -4px rgba(0, 0, 0, 0.68)',
+                    ? '0 4px 14px rgba(0, 0, 0, 0.45)'
+                    : '0 2px 8px rgba(0, 0, 0, 0.35)',
                 }}
-                className={`group flex items-center gap-2 rounded-full border px-2.5 py-1.5 min-h-[36px] sm:min-h-[38px] backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`group flex items-center gap-1.5 rounded-lg border px-2 py-1 min-h-[28px] backdrop-blur-sm transition-colors cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? 'bg-[#0E1A26]/95 text-[#EEF5FA]'
-                    : 'bg-[#071018]/88 text-[#EEF5FA]/95 hover:bg-[#0E1A26]/95'
+                    ? 'bg-[#1C1A18]/96 text-[#F7F4EE]'
+                    : 'bg-[#161513]/88 text-[#F7F4EE]/92 hover:bg-[#1C1A18]/95'
                 }`}
               >
-                {/* Step Number & Domain Color Badge */}
                 <span
                   style={{
-                    backgroundColor: isSelected ? layer.accentColor : `${layer.accentColor}26`,
-                    color: isSelected ? '#071018' : layer.accentColor,
-                    borderColor: `${layer.accentColor}66`,
+                    backgroundColor: isSelected ? layer.accentColor : 'rgba(255,255,255,0.12)',
+                    color: isSelected ? '#FFFFFF' : '#F7F4EE',
                   }}
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold tracking-tight"
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-medium tabular-nums"
                 >
                   {index + 1}
                 </span>
 
-                {/* Concise Layer Name */}
-                <span className="text-xs font-semibold tracking-tight text-[#EEF5FA] max-w-[168px] truncate">
-                  {layer.name}
+                {/* Concise Layer Name (keeps pins ultra neat & never cluttered) */}
+                <span className="text-[11px] font-medium text-[#F7F4EE] max-w-[136px] truncate">
+                  {layer.name.split('—')[0].split('(')[0].trim()}
                 </span>
 
-                {/* Range Badge shown on hover or active state to keep default layout uncluttered */}
+                {/* Range Badge shown on hover or active state */}
                 {(isSelected || isHovered) && layer.rangeLabel && (
-                  <span
-                    style={{
-                      borderColor: `${layer.accentColor}55`,
-                      color: '#9EB5C9',
-                    }}
-                    className="rounded-full border bg-[#132334]/90 px-2 py-0.5 text-[10px] font-medium"
-                  >
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono-data text-[#E7E2D8]">
                     {layer.rangeLabel}
                   </span>
                 )}

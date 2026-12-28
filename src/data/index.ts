@@ -7,6 +7,17 @@ export { LITOSFER_MODULE } from './litosferData';
 export { ATMOSFER_MODULE } from './atmosferData';
 export { HIDROSFER_MODULE } from './hidrosferData';
 export {
+  EARTH_HISTORY_TIMELINE,
+  SCIENTIFIC_FACTS,
+  type EarthEraMilestone,
+  type ScientificFactItem,
+} from './historyAndFactsData';
+export {
+  EXTERNAL_REFERENCES,
+  REFERENCE_CATEGORIES,
+  type ExternalReferenceItem,
+} from './referencesData';
+export {
   ASSIGNMENTS_SEED,
   type AssignmentQuestionSeed,
   type AssignmentSeedItem,

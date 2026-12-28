@@ -2,41 +2,68 @@
 
 @layer base {
   :root {
-    --bg-abyss: #071018;
-    --bg-panel: #0E1A26;
-    --bg-elevated: #132334;
-    --border-stratum: #1D334A;
-    --text-primary: #EEF5FA;
-    --text-secondary: #9EB5C9;
-    --accent-litosfer: #E06D3B;
-    --accent-atmosfer: #38BDF8;
-    --accent-hidrosfer: #14B8A6;
+    --bg-canvas: #F7F4EE;
+    --bg-sidebar: #EFECE5;
+    --bg-surface: #FFFFFF;
+    --bg-raised: #EAE6DC;
+    --border-hairline: rgba(31, 27, 22, 0.1);
+    --border-strong: rgba(31, 27, 22, 0.18);
+    --text-primary: #1F1B16;
+    --text-secondary: #5A5248;
+    --text-muted: #6E655A;
+
+    /* Domain accents — earthy matte editorial palette (no neon, no navy slop) */
+    --accent-litosfer: #B84A27;
+    --accent-atmosfer: #1D6396;
+    --accent-hidrosfer: #0F766E;
+    --accent-sejarah: #7C5A1E;
+    --accent-referensi: #3F6212;
+  }
+
+  html {
+    color-scheme: light;
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: var(--bg-abyss);
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
     overflow-x: hidden;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  .font-mono-data {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom subtle scrollbars for inspector panels */
+/* Quiet thin scrollbars tuned to warm paper */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #071018;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1D334A;
+  background: rgba(31, 27, 22, 0.18);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2C4C6E;
+  background: rgba(31, 27, 22, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

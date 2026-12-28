@@ -684,11 +684,11 @@ export const OverviewEarthScene: React.FC<OverviewEarthSceneProps> = ({
 
         {/* Subtle Observatory Equatorial Orbital Reference Ring */}
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.58, 2.595, 96]} />
+          <ringGeometry args={[2.58, 2.59, 96]} />
           <meshBasicMaterial
-            color="#38BDF8"
+            color="#EFE9DE"
             transparent
-            opacity={0.14}
+            opacity={0.07}
             side={THREE.DoubleSide}
             depthWrite={false}
           />

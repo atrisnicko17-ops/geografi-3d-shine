@@ -1,231 +1,165 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Eye,
-  EyeOff,
-  Compass,
-  Move,
-  Camera,
-} from 'lucide-react';
-import type { RealPhotoCallout, RealVisualEvidence } from '../../types/geosfer';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Eye, EyeOff, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import type { RealVisualEvidence } from '../../types/geosfer';
 
 export interface RealPhotoAnnotatedViewerProps {
   visual: RealVisualEvidence;
   accentColor?: string;
   layerName?: string;
-  /** Set true only if rendered immediately above the fold */
   priority?: boolean;
 }
 
-const MIN_ZOOM = 1.0;
+const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.2;
 const ZOOM_STEP = 0.3;
 
-function clampNumber(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> = ({
   visual,
-  accentColor = '#38BDF8',
-  layerName,
+  accentColor = '#B84A27',
   priority = false,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const dragStartRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originPanX: number;
-    originPanY: number;
-  } | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; originX: number; originY: number } | null>(
+    null
+  );
 
-  const [zoom, setZoom] = useState<number>(MIN_ZOOM);
+  const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [showPins, setShowPins] = useState<boolean>(true);
+  const [imageLoaded, setImageLoaded] = useState<boolean>(false);
+  const [imageError, setImageError] = useState<boolean>(false);
   const [activeCalloutId, setActiveCalloutId] = useState<string | null>(
     visual.callouts[0]?.id ?? null
   );
-  const [imageLoaded, setImageLoaded] = useState<boolean>(false);
-  const [imageError, setImageError] = useState<boolean>(false);
 
-  // Reset transform & selection cleanly whenever the displayed photo changes
   useEffect(() => {
-    setZoom(MIN_ZOOM);
+    setZoom(1);
     setPan({ x: 0, y: 0 });
-    setIsDragging(false);
     setImageLoaded(false);
     setImageError(false);
     setActiveCalloutId(visual.callouts[0]?.id ?? null);
   }, [visual.imageUrl, visual.callouts]);
 
-  const clampPanToViewport = (
-    candidateX: number,
-    candidateY: number,
-    targetZoom: number
-  ): { x: number; y: number } => {
-    if (targetZoom <= MIN_ZOOM || !viewportRef.current) {
-      return { x: 0, y: 0 };
-    }
-    const rect = viewportRef.current.getBoundingClientRect();
-    const maxOffsetX = ((targetZoom - 1) * rect.width) / 2;
-    const maxOffsetY = ((targetZoom - 1) * rect.height) / 2;
+  const activeCallout = useMemo(
+    () =>
+      visual.callouts.find((c) => c.id === activeCalloutId) ??
+      visual.callouts[0] ??
+      null,
+    [activeCalloutId, visual.callouts]
+  );
+
+  const clampPan = (nextX: number, nextY: number, currentZoom: number) => {
+    const el = viewportRef.current;
+    if (!el || currentZoom <= 1) return { x: 0, y: 0 };
+    const maxX = ((currentZoom - 1) * el.clientWidth) / 2;
+    const maxY = ((currentZoom - 1) * el.clientHeight) / 2;
     return {
-      x: clampNumber(candidateX, -maxOffsetX, maxOffsetX),
-      y: clampNumber(candidateY, -maxOffsetY, maxOffsetY),
+      x: Math.max(-maxX, Math.min(maxX, nextX)),
+      y: Math.max(-maxY, Math.min(maxY, nextY)),
     };
   };
 
-  const applyZoom = (nextZoomRaw: number) => {
-    const nextZoom = Number(clampNumber(nextZoomRaw, MIN_ZOOM, MAX_ZOOM).toFixed(2));
-    setZoom(nextZoom);
-    setPan((prev) => clampPanToViewport(prev.x, prev.y, nextZoom));
+  const handleZoom = (delta: number) => {
+    setZoom((prev) => {
+      const next = Number(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, prev + delta)).toFixed(2));
+      setPan((curr) => clampPan(curr.x, curr.y, next));
+      return next;
+    });
   };
 
-  const handleResetView = () => {
-    setZoom(MIN_ZOOM);
+  const handleReset = () => {
+    setZoom(1);
     setPan({ x: 0, y: 0 });
   };
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (zoom <= MIN_ZOOM) {
-      return;
-    }
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragStartRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originPanX: pan.x,
-      originPanY: pan.y,
-    };
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (zoom <= MIN_ZOOM) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
+    dragStartRef.current = { x: e.clientX, y: e.clientY, originX: pan.x, originY: pan.y };
   };
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragStartRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) {
-      return;
-    }
-    const deltaX = event.clientX - drag.startX;
-    const deltaY = event.clientY - drag.startY;
-    setPan(
-      clampPanToViewport(drag.originPanX + deltaX, drag.originPanY + deltaY, zoom)
-    );
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || !dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    setPan(clampPan(dragStartRef.current.originX + dx, dragStartRef.current.originY + dy, zoom));
   };
 
-  const handlePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartRef.current && dragStartRef.current.pointerId === event.pointerId) {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-      dragStartRef.current = null;
-      setIsDragging(false);
-    }
+  const handlePointerUp = () => {
+    setIsDragging(false);
+    dragStartRef.current = null;
   };
 
-  const activeCallout: RealPhotoCallout | null =
-    visual.callouts.find((item) => item.id === activeCalloutId) ??
-    visual.callouts[0] ??
-    null;
-
-  const fallbackBackground =
-    visual.fallbackGradient ??
-    'linear-gradient(135deg, #0E1A26 0%, #162B3E 52%, #071018 100%)';
-
-  // Counter-scale pin UI around its exact (xPercent%, yPercent%) anchor point
-  // so the pin stays 100% locked to the pixel feature on the image while keeping crisp text size
-  const inversePinScale = 1 / zoom;
+  const inversePinScale = zoom > 1 ? 1 / Math.sqrt(zoom) : 1;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#1D334A] bg-[#071018]">
-      {/* Baris Kontrol Instrumen Optik */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1D334A] bg-[#0E1A26] px-3 py-2">
-        <div className="flex items-center gap-2 text-xs text-[#9EB5C9]">
-          <Camera className="h-4 w-4 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
-          <span className="font-medium text-[#EEF5FA]">
-            Bukti Kasat Mata{layerName ? ` · ${layerName}` : ''}
-          </span>
-          <span className="hidden rounded border border-[#1D334A] bg-[#071018] px-2 py-0.5 font-display tabular-nums text-[#9EB5C9] sm:inline-block">
-            {zoom.toFixed(1)}×
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="overflow-hidden rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF]">
+      {/* Compact photo toolbar */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#1F1B16]/10 bg-[#EFECE5]/70 px-3 py-1.5">
+        <span className="text-[11px] font-medium text-[#5A5248] truncate">
+          Foto nyata · <span className="font-mono-data">{zoom.toFixed(1)}×</span>
+        </span>
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => applyZoom(zoom - ZOOM_STEP)}
+            onClick={() => handleZoom(-ZOOM_STEP)}
             disabled={zoom <= MIN_ZOOM}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#1D334A] bg-[#132334] px-2.5 text-[#EEF5FA] transition-colors hover:border-[#2C4C6E] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
-            aria-label="Perkecil tampilan foto"
-            title="Perkecil foto"
+            aria-label="Perkecil foto"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
           >
-            <ZoomOut className="h-4 w-4" aria-hidden="true" />
+            <ZoomOut className="h-3.5 w-3.5" />
           </button>
-
           <button
             type="button"
-            onClick={() => applyZoom(zoom + ZOOM_STEP)}
+            onClick={() => handleZoom(ZOOM_STEP)}
             disabled={zoom >= MAX_ZOOM}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#1D334A] bg-[#132334] px-2.5 text-[#EEF5FA] transition-colors hover:border-[#2C4C6E] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
-            aria-label="Perbesar tampilan foto hingga 2.2 kali"
-            title="Perbesar foto"
+            aria-label="Perbesar foto"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
           >
-            <ZoomIn className="h-4 w-4" aria-hidden="true" />
+            <ZoomIn className="h-3.5 w-3.5" />
           </button>
-
           <button
             type="button"
-            onClick={handleResetView}
-            disabled={zoom === MIN_ZOOM && pan.x === 0 && pan.y === 0}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1D334A] bg-[#132334] px-3 text-xs font-medium text-[#EEF5FA] transition-colors hover:border-[#2C4C6E] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
-            aria-label="Kembalikan posisi dan perbesaran foto ke skala 1 banding 1"
+            onClick={handleReset}
+            aria-label="Reset zoom foto"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="font-display tabular-nums">1:1</span>
+            <RotateCcw className="h-3.5 w-3.5" />
           </button>
-
-          {visual.callouts.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowPins((prev) => !prev)}
-              aria-pressed={showPins}
-              className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1D334A] bg-[#132334] px-3 text-xs font-medium text-[#EEF5FA] transition-colors hover:border-[#2C4C6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
-            >
-              {showPins ? (
-                <Eye className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5 text-[#9EB5C9]" aria-hidden="true" />
-              )}
-              <span>{showPins ? 'Pin Aktif' : 'Pin Tersembunyi'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowPins((prev) => !prev)}
+            aria-pressed={showPins}
+            aria-label={showPins ? 'Sembunyikan pin' : 'Tampilkan pin'}
+            className={`flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer ${
+              showPins
+                ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F7F4EE]'
+                : 'border-[#1F1B16]/10 bg-[#FFFFFF] text-[#5A5248]'
+            }`}
+          >
+            {showPins ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            <span>Pin</span>
+          </button>
         </div>
       </div>
 
-      {/* Viewport Rasio Tetap 16:10 (Zero CLS) */}
+      {/* Image viewport with single transform wrapper so pins ALWAYS move locked with the photo */}
       <div
         ref={viewportRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         style={{
-          background: fallbackBackground,
-          touchAction: zoom > MIN_ZOOM ? 'none' : 'pan-y',
+          background:
+            visual.fallbackGradient || 'linear-gradient(135deg, #2A2520 0%, #3E362E 100%)',
         }}
         className={`relative aspect-[16/10] w-full overflow-hidden select-none ${
-          zoom > MIN_ZOOM
-            ? isDragging
-              ? 'cursor-grabbing'
-              : 'cursor-grab'
-            : 'cursor-default'
+          zoom > MIN_ZOOM ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
       >
-        {/* Wrapper Transform Tunggal: Gambar DAN seluruh Pin Keterangan bergerak 100% menyatu */}
         <div
           style={{
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
@@ -244,187 +178,93 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
               decoding="async"
               loading={priority ? 'eager' : 'lazy'}
               ref={(el) => {
-                if (el) {
-                  el.setAttribute('fetchpriority', priority ? 'high' : 'low');
-                }
+                if (el) el.setAttribute('fetchpriority', priority ? 'high' : 'low');
               }}
               draggable={false}
               onLoad={() => setImageLoaded(true)}
               onError={() => setImageError(true)}
-              className={`h-full w-full object-cover transition-opacity duration-300 ${
+              className={`h-full w-full object-cover transition-opacity duration-200 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
               }`}
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
-              <p className="font-display text-sm font-semibold text-[#EEF5FA]">
-                Visualisasi Referensi Lapisan Geosfer
-              </p>
-              <p className="mt-1 max-w-md text-xs text-[#9EB5C9]">
-                {visual.caption}
-              </p>
+            <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs text-[#F7F4EE]">
+              {visual.caption}
             </div>
           )}
 
-          {/* Pin Keterangan Terkunci Langsung pada Koordinat Persentase Gambar */}
+          {/* Callout dots anchored directly in percentage coordinates inside image transform */}
           {showPins &&
             visual.callouts.map((callout, index) => {
               const isSelected = activeCallout?.id === callout.id;
-              const openLeft = callout.xPercent > 58;
-              const openUp = callout.yPercent > 62;
-
               return (
-                <div
+                <button
                   key={callout.id}
+                  type="button"
+                  onClick={() => setActiveCalloutId(callout.id)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label={`Titik ${index + 1}: ${callout.label}`}
+                  aria-pressed={isSelected}
                   style={{
                     left: `${callout.xPercent}%`,
                     top: `${callout.yPercent}%`,
                     transform: `translate(-50%, -50%) scale(${inversePinScale})`,
+                    backgroundColor: isSelected ? accentColor : '#1C1A18',
+                    borderColor: '#FFFFFF',
                   }}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className={`absolute ${isSelected ? 'z-30' : 'z-20'}`}
+                  className={`absolute flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-semibold text-white shadow-md transition-transform cursor-pointer ${
+                    isSelected ? 'z-30 scale-110' : 'z-20 opacity-90 hover:opacity-100'
+                  }`}
                 >
-                  {/* Tombol Pin + Label Ringkas yang menempel langsung pada fitur gambar */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveCalloutId(callout.id)}
-                    aria-expanded={isSelected}
-                    aria-label={`Titik pengamatan ${index + 1}: ${callout.label}`}
-                    style={
-                      isSelected
-                        ? { borderColor: accentColor }
-                        : undefined
-                    }
-                    className={`group flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-left shadow-lg backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
-                      isSelected
-                        ? 'bg-[#071018]/95 text-[#EEF5FA]'
-                        : 'border-[#EEF5FA]/40 bg-[#071018]/85 text-[#EEF5FA] hover:border-[#EEF5FA]'
-                    }`}
-                  >
-                    <span
-                      style={{ backgroundColor: accentColor }}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-[#071018]"
-                    >
-                      {index + 1}
-                    </span>
-                    <span className="max-w-[138px] truncate pr-1 text-xs font-semibold text-[#EEF5FA] sm:max-w-[170px]">
-                      {callout.label}
-                    </span>
-                  </button>
-
-                  {/* Kartu Rincian Tersemat yang ikut bergerak bersama titik pada gambar (Desktop/Tablet) */}
-                  {isSelected && (
-                    <div
-                      style={{ borderColor: accentColor }}
-                      className={`pointer-events-auto absolute hidden w-60 rounded-lg border bg-[#071018]/95 p-2.5 text-left shadow-xl backdrop-blur-md sm:block ${
-                        openLeft ? 'right-0' : 'left-0'
-                      } ${openUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
-                    >
-                      <p className="font-display text-xs font-semibold text-[#EEF5FA]">
-                        {index + 1}. {callout.label}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#9EB5C9]">
-                        {callout.detail}
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  {index + 1}
+                </button>
               );
             })}
         </div>
-
-        {/* Petunjuk Geser saat Diperbesar */}
-        {zoom > MIN_ZOOM && (
-          <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-30 flex items-center gap-1.5 rounded-md border border-[#1D334A] bg-[#071018]/90 px-2.5 py-1 text-xs text-[#EEF5FA]">
-            <Move className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
-            <span>Geser foto — pin keterangan ikut bergerak terkunci</span>
-          </div>
-        )}
       </div>
 
-      {/* Panel Keterangan & Panduan Observasi di Bawah Foto */}
-      <div className="space-y-3 bg-[#0E1A26] p-3.5 sm:p-4">
-        {/* Pemilih Cepat Titik Keterangan & Detail Lengkap (Ramah Layar HP & Desktop) */}
+      {/* Selected callout legend BELOW photo so photo itself is NEVER obscured by big text boxes */}
+      <div className="space-y-2.5 p-3">
         {visual.callouts.length > 0 && (
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Titik keterangan pada foto">
-              {visual.callouts.map((callout, index) => {
-                const isSelected = activeCallout?.id === callout.id;
-                return (
-                  <button
-                    key={callout.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      setShowPins(true);
-                      setActiveCalloutId(callout.id);
-                    }}
-                    style={
-                      isSelected
-                        ? { borderColor: accentColor }
-                        : undefined
-                    }
-                    className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
-                      isSelected
-                        ? 'bg-[#132334] text-[#EEF5FA]'
-                        : 'border-[#1D334A] bg-[#071018]/70 text-[#9EB5C9] hover:border-[#2C4C6E] hover:text-[#EEF5FA]'
-                    }`}
-                  >
-                    <span
-                      style={{
-                        backgroundColor: isSelected ? accentColor : '#1D334A',
-                        color: isSelected ? '#071018' : '#EEF5FA',
-                      }}
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-bold"
-                    >
-                      {index + 1}
-                    </span>
-                    <span>{callout.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {activeCallout && (
-              <div
-                style={{ borderLeftColor: accentColor }}
-                className="rounded-r-lg border border-[#1D334A] border-l-4 bg-[#132334]/85 p-3"
-              >
-                <p className="font-display text-sm font-semibold text-[#EEF5FA]">
-                  {activeCallout.label}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-[#9EB5C9]">
-                  {activeCallout.detail}
-                </p>
-              </div>
-            )}
+          <div className="flex flex-wrap gap-1.5">
+            {visual.callouts.map((c, idx) => {
+              const active = activeCallout?.id === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setActiveCalloutId(c.id)}
+                  style={
+                    active
+                      ? { backgroundColor: accentColor, borderColor: accentColor, color: '#FFFFFF' }
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? ''
+                      : 'border-[#1F1B16]/12 bg-[#F7F4EE] text-[#5A5248] hover:text-[#1F1B16]'
+                  }`}
+                >
+                  <span className="font-mono-data">{idx + 1}.</span>
+                  <span>{c.label}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {/* Takarir & Kredit Sumber Ilmiah */}
-        <div className="flex flex-col justify-between gap-1 border-t border-[#1D334A] pt-2.5 text-xs sm:flex-row sm:items-baseline">
-          <p className="font-medium text-[#EEF5FA]">{visual.caption}</p>
-          <p className="shrink-0 text-[#9EB5C9]">Sumber: {visual.credit}</p>
-        </div>
+        {activeCallout && (
+          <p className="text-xs leading-relaxed text-[#1F1B16] bg-[#F7F4EE] rounded-lg border border-[#1F1B16]/8 px-3 py-2">
+            <span className="font-semibold">{activeCallout.label}: </span>
+            <span className="text-[#5A5248]">{activeCallout.detail}</span>
+          </p>
+        )}
 
-        {/* Panduan Observasi Kasat Mata */}
-        <div className="flex items-start gap-2.5 rounded-lg border border-[#1D334A] bg-[#071018]/80 p-3">
-          <Compass
-            className="mt-0.5 h-4 w-4 shrink-0"
-            style={{ color: accentColor }}
-            aria-hidden="true"
-          />
-          <div className="space-y-0.5 text-xs leading-relaxed">
-            <p className="font-semibold text-[#EEF5FA]">
-              Panduan Pengamatan Kasat Mata
-            </p>
-            <p className="text-[#9EB5C9]">{visual.observationGuide}</p>
-          </div>
+        <div className="text-[11px] text-[#6E655A] leading-relaxed">
+          <p>{visual.caption}</p>
+          <p className="mt-0.5 font-mono-data text-[10px]">Sumber: {visual.credit}</p>
         </div>
       </div>
     </div>
   );
 };
-
-export default RealPhotoAnnotatedViewer;
