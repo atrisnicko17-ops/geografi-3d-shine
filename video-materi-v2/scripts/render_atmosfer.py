@@ -1,0 +1,233 @@
+"""Render Video 2 v2 — Bab 5: Dinamika Atmosfer, Cuaca & Iklim Global (Multi-Beat Synced Visuals)."""
+from __future__ import annotations
+
+from pathlib import Path
+from geo_video_engine_v2 import render_chapter_video_v2
+
+BASE = Path("/home/antigravity/geografi-videos")
+OUT = BASE / "output"
+
+CFG = {
+    "id": "bab5_atmosfer",
+    "bab_label": "BAB 5",
+    "short_name": "DINAMIKA ATMOSFER",
+    "accent": (56, 189, 248),  # Sky Cyan
+    "cover_image": "atmosfer-stratosfer.webp",
+    "cover_title": "DINAMIKA ATMOSFER, CUACA & IKLIM GLOBAL",
+    "cover_subtitle": "Materi Lengkap Geografi Kelas 10 SMA (Fase E Kurikulum Merdeka)",
+    "cover_footer": "5 Lapisan Atmosfer · Unsur Cuaca & Awan · 5 Klasifikasi Iklim · El Nino, La Nina & IOD · Perubahan Iklim & BMKG",
+    "scenes": [
+        {
+            "id": "s01_intro",
+            "type": "hero_intro",
+            "image": "atmosfer-troposfer.webp",
+            "title": "Dinamika Atmosfer, Cuaca & Iklim Global",
+            "subtitle": "Menjelajahi lima lapisan udara pelindung Bumi, unsur cuaca, klasifikasi iklim, ENSO, dan mitigasi krisis iklim.",
+            "bullets": [
+                "Komposisi udara (N₂ 78%, O₂ 21%) & karakteristik 5 lapisan dari Troposfer hingga Eksosfer",
+                "6 unsur cuaca, alat ukur meteorologi, angin lokal/muson, klasifikasi awan & 3 jenis hujan",
+                "5 klasifikasi iklim, fenomena El Niño–La Niña–IOD, pemanasan global & peran BMKG/BRIN/KLHK",
+            ],
+            "tts": "Selamat datang di materi lengkap Geografi Kelas sepuluh SMA Fase E: Bab lima, Dinamika Atmosfer, Cuaca, dan Iklim Global. Di video ini kita akan membahas secara lengkap komposisi gas dan lima lapisan pelindung atmosfer Bumi, enam unsur cuaca beserta alat ukurnya, jenis awan dan hujan, lima sistem klasifikasi iklim yang sering keluar di ujian, fenomena El Nino dan La Nina, hingga perubahan iklim global serta peran BMKG.",
+            "display": "Bab 5 Geografi Kelas 10 SMA: Dinamika Atmosfer — 5 Lapisan Udara, Unsur Cuaca & Awan, 5 Klasifikasi Iklim, ENSO/IOD, Krisis Iklim & BMKG.",
+            "pauseAfter": 0.45,
+        },
+        {
+            "id": "s02_5lapisan",
+            "type": "synced_beats",
+            "badge": "E.5.1 · STRUKTUR VERTIKAL",
+            "title": "Komposisi Gas & 5 Lapisan Atmosfer",
+            "subtitle": "Pola suhu zig-zag dari permukaan laut hingga ambang angkasa",
+            "bullets": [
+                "Udara Kering: N₂ 78,08%, O₂ 20,95%, Argon 0,93%, CO₂ 0,04%.",
+                "Troposfer (0–12 km): -0,6 °C/100 m; menampung seluruh gejala cuaca.",
+                "Stratosfer (12–50 km): Ozon (O₃) menyerap UV, suhu naik menuju 0 °C.",
+                "Mesosfer (-90 °C, meteor) → Termosfer (Aurora) → Eksosfer (Satelit).",
+            ],
+            "formula": "Gradien Termis Troposfer (Lapse Rate):  T(h) = T0 − (0,6 °C × h / 100 m)",
+            "beats": [
+                {"w": 1.1, "kind": "diagram", "src": "air_composition", "tag": "Komposisi Udara Kering", "bullet_idx": 0, "note": "Nitrogen 78% & Oksigen 21% menyusun hampir 99% seluruh udara kering Bumi."},
+                {"w": 1.6, "kind": "diagram", "src": "atmo_temp_profile", "tag": "5 Lapisan & Kurva Suhu", "bullet_idx": 1, "note": "Suhu berubah zig-zag: turun di Troposfer, naik di Stratosfer, anjlok di Mesosfer."},
+                {"w": 1.2, "kind": "photo", "src": "atmosfer-troposfer.webp", "tag": "Troposfer (Zona Cuaca)", "bullet_idx": 1, "note": "Di ekuator setebal ~18 km — lokasi seluruh awan, hujan, dan cuaca harian.", "callouts": [(50, 56, "Seluruh Cuaca Harian")]},
+            ],
+            "tts": "Atmosfer kering Bumi didominasi tujuh puluh delapan persen Nitrogen, dua puluh satu persen Oksigen, hampir satu persen Argon, dan nol koma nol empat persen Karbon Dioksida. Secara vertikal, atmosfer terdiri dari lima lapisan dengan profil suhu berbentuk zig-zag. Pertama, Troposfer dari nol hingga dua belas kilometer — di ekuator bisa delapan belas kilometer — tempat suhu turun nol koma enam derajat setiap naik seratus meter. Kedua, Stratosfer hingga lima puluh kilometer: suhu justru naik mendekati nol derajat karena gas Ozon menyerap sinar ultraviolet. Ketiga, Mesosfer hingga delapan puluh lima kilometer: lapisan terdingin minus sembilan puluh derajat yang membakar meteor. Keempat, Termosfer hingga lima ratus kilometer tempat suhu melonjak di atas seribu derajat, lokasi Ionosfer dan Aurora. Kelima, Eksosfer di atas lima ratus kilometer, gerbang ruang angkasa tempat satelit mengorbit.",
+            "display": "5 Lapisan Atmosfer: Troposfer (-0,6 °C/100 m) → Stratosfer (Ozon O₃) → Mesosfer (-90 °C, meteor) → Termosfer (Ionosfer & Aurora) → Eksosfer (Satelit).",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s03_troposfer_awan",
+            "type": "synced_beats",
+            "badge": "E.5.2 · METEOROLOGI & AWAN",
+            "title": "Troposfer, 4 Keluarga Awan & 3 Jenis Hujan",
+            "subtitle": "Pabrik cuaca harian tempat badai Cumulonimbus & angin lokal terbentuk",
+            "bullets": [
+                "6 Unsur Cuaca & Alat: Termometer, Barometer, Higrometer, Anemometer, Ombrometer.",
+                "4 Keluarga Awan: Cirrus (tinggi), Alto (menengah), Stratus (rendah), Cumulonimbus.",
+                "3 Jenis Hujan: Zenital/Konvektif, Orografis (gunung), dan Frontal.",
+            ],
+            "indonesia": "Muson Barat (Okt–Apr) = hujan; Muson Timur (Apr–Okt) = kemarau; Angin Fohn: Bahorok, Kumbang, Brubu & Wambrau (Biak).",
+            "beats": [
+                {"w": 1.2, "kind": "diagram", "src": "weather_6_elements", "tag": "6 Unsur & Alat Ukur Cuaca", "bullet_idx": 0, "note": "Pasangan wajib ujian: suhu–termometer, tekanan–barometer, hujan–ombrometer."},
+                {"w": 1.1, "kind": "diagram", "src": "cloud_4_families", "tag": "4 Keluarga Awan", "bullet_idx": 1, "note": "Klasifikasi awan berdasarkan ketinggian hingga puncak Cumulonimbus (12+ km)."},
+                {"w": 0.9, "kind": "photo", "src": "atmosfer-awan.webp", "tag": "Awan Cumulonimbus (Cb)", "bullet_idx": 1, "note": "Awan vertikal pemicu hujan lebat, petir, hujan es, dan wind shear penerbangan.", "callouts": [(52, 24, "Puncak Landasan (Anvil)"), (48, 56, "Updraft Badai")]},
+                {"w": 1.2, "kind": "photo", "src": "gen:atm_orographic_rain.jpg", "tag": "Hujan Orografis (Lereng)", "bullet_idx": 2, "note": "Udara lembap naik lereng gunung → hujan lebat di sisi angin, kering di balik bukit!", "callouts": [(28, 46, "Sisi Hujan"), (76, 46, "Bayangan Hujan (Fohn)")]},
+                {"w": 1.1, "kind": "diagram", "src": "rain_muson_fohn", "tag": "Hujan, Muson & Angin Fohn", "bullet_idx": 2, "note": "Muson Barat/Timur penentu 2 musim RI & 4 nama angin Fohn lokal populer."},
+            ],
+            "tts": "Di lapisan Troposfer berlangsung seluruh gejala cuaca harian yang disusun enam unsur utama: suhu diukur termometer, tekanan udara dengan barometer, kelembapan dengan higrometer, kecepatan angin dengan anemometer, tutupan awan, serta curah hujan dengan ombrometer. Awan dikelompokkan menjadi empat keluarga: awan tinggi berwujud kristal es seperti Cirrus, awan menengah seperti Altostratus, awan rendah seperti Nimbostratus pembawa hujan merata, serta awan vertikal Cumulus yang dapat menjulang menjadi Cumulonimbus berbentuk landasan pemicu badai petir dan wind shear. Hujan sendiri ada tiga jenis: hujan Zenital akibat pemanasan ekuator, hujan Orografis saat udara naik lereng gunung, dan hujan Frontal di lintang sedang. Di Indonesia, hujan juga dikendalikan Angin Muson Barat dan Timur, serta angin lokal panas-kering tipe Fohn seperti Bahorok, Kumbang, Brubu, dan Wambrau di Biak Papua.",
+            "display": "6 Unsur Cuaca + 4 Keluarga Awan (Cirrus, Alto, Stratus, Cumulonimbus) + 3 Jenis Hujan (Zenital, Orografis, Frontal) + Angin Muson & Fohn.",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s04_stratosfer",
+            "type": "synced_beats",
+            "badge": "E.5.1 · OZON & PENERBANGAN",
+            "title": "Stratosfer & Perisai Lapisan Ozon (O₃)",
+            "subtitle": "Penyerap 97–99% radiasi UV & jalur tenang pesawat jet",
+            "bullets": [
+                "Ozon (O₃, 20–35 km) menyerap 97–99% radiasi UV-B & UV-C berbahaya.",
+                "Inversi termal membuat udara tenang tanpa badai — jalur jelajah pesawat jet.",
+                "Protokol Montreal 1987 memulihkan lapisan ozon dari kerusakan gas CFC.",
+            ],
+            "indonesia": "Indonesia tepat di ekuator dengan Indeks UV tinggi; keutuhan lapisan ozon vital mencegah kanker kulit dan katarak.",
+            "beats": [
+                {"w": 1.3, "kind": "photo", "src": "gen:atm_ozone_uv_shield.jpg", "tag": "Perisai Ozon & Jalur Jet", "bullet_idx": 0, "note": "Pita ozon memantulkan/menyerap UV berbahaya sementara pesawat jet melaju tenang di bawahnya.", "callouts": [(54, 34, "Pita Ozon O₃"), (38, 60, "Pesawat Jet Stabil")]},
+                {"w": 1.1, "kind": "photo", "src": "atmosfer-stratosfer.webp", "tag": "Pemandangan Stratosfer", "bullet_idx": 1, "note": "Di atas puncak awan badai, udara stratosfer tenang, kering, dan bebas konveksi.", "callouts": [(50, 42, "Batas Tropopause")]},
+            ],
+            "tts": "Naik ke ketinggian dua belas hingga lima puluh kilometer, kita memasuki Stratosfer. Di ketinggian dua puluh hingga tiga puluh lima kilometer terdapat perisai gas Ozon atau O tiga yang menyerap sembilan puluh tujuh sampai sembilan puluh sembilan persen radiasi ultraviolet berbahaya. Karena reaksi ozon ini memanaskan bagian atas stratosfer, udara menjadi sangat stabil tanpa konveksi atau badai, sehingga pesawat jet komersial memilih terbang jelajah di stratosfer bawah. Dulu emisi CFC dari pendingin sempat merusak lapisan ozon, tetapi berkat Protokol Montreal seribu sembilan ratus delapan puluh tujuh, lapisan ozon Bumi perlahan pulih kembali.",
+            "display": "Stratosfer (12–50 km): Ozon O₃ menyerap 97–99% sinar UV → udara stabil bebas badai untuk pesawat jet; dilindungi Protokol Montreal 1987.",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s05_meso_termo",
+            "type": "synced_beats",
+            "badge": "E.5.1 · PELINDUNG METEOR",
+            "title": "Mesosfer: Perisai Ablasi Meteor",
+            "subtitle": "Lapisan terdingin (-90 °C) yang membakar habis jutaan meteoroid",
+            "bullets": [
+                "Kadar ozon habis → suhu merosot hingga -90 °C di Mesopause.",
+                "Gesekan udara cukup memampatkan & membakar meteoroid (ablasi termal).",
+                "Pijaran meteor terbakar tampak di langit sebagai bintang jatuh.",
+            ],
+            "indonesia": "Langit gelap minim polusi cahaya di Raja Ampat & pegunungan Papua ideal untuk mengamati hujan meteor.",
+            "beats": [
+                {"w": 1.0, "kind": "diagram", "src": "atmo_temp_profile", "tag": "Posisi Suhu Terdingin", "bullet_idx": 0, "note": "Pada ketinggian 50–85 km, kurva suhu menyentuh titik terendah (-90 °C)."},
+                {"w": 1.4, "kind": "photo", "src": "atmosfer-mesosfer.webp", "tag": "Ablasi Meteor (Bintang Jatuh)", "bullet_idx": 1, "note": "Batuan luar angkasa terbakar habis oleh gesekan udara sebelum menghantam Bumi.", "callouts": [(54, 38, "Jejak Ablasi Meteor"), (34, 64, "Mesopause -90 °C")]},
+            ],
+            "tts": "Di atas stratosfer, pada ketinggian lima puluh hingga delapan puluh lima kilometer, terdapat Mesosfer. Tanpa ozon, suhu merosot tajam hingga minus sembilan puluh derajat Celsius — menjadikannya lapisan terdingin di atmosfer. Meski udaranya tipis, gesekan dan pemampatan gas di mesosfer cukup kuat untuk memanaskan dan membakar jutaan meteoroid yang jatuh dari angkasa melalui proses ablasi. Berkat mesosfer, batuan luar angkasa itu terbakar habis sebagai bintang jatuh sebelum sempat menghantam permukaan Bumi.",
+            "display": "Mesosfer (50–85 km): Lapisan terdingin (-90 °C) — melindungi Bumi dengan membakar habis meteoroid (ablasi) menjadi bintang jatuh.",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s06_termo_ekso",
+            "type": "synced_beats",
+            "badge": "E.5.1 · IONOSFER & SATELIT",
+            "title": "Termosfer (Ionosfer), Aurora & Eksosfer",
+            "subtitle": "Pemantul radio HF, orbit ISS, tirai Aurora hingga satelit cuaca",
+            "bullets": [
+                "Termosfer/Ionosfer (85–500 km): Memantulkan gelombang radio HF & orbit ISS.",
+                "Tumbukan angin matahari memancarkan Aurora Borealis & Australis.",
+                "Eksosfer (>500 km): Orbit satelit GPS, SATRIA-1 & satelit cuaca Himawari-9.",
+            ],
+            "indonesia": "BRIN memantau ionosfer ekuator Indonesia karena badai matahari dapat mengganggu akurasi GPS dan radio maritim.",
+            "beats": [
+                {"w": 1.2, "kind": "diagram", "src": "ionosphere_exosphere", "tag": "Ionosfer, ISS & Satelit", "bullet_idx": 0, "note": "Gelombang radio HF memantul di Ionosfer; GPS, SATRIA-1 & Himawari-9 di Eksosfer."},
+                {"w": 1.2, "kind": "photo", "src": "atmosfer-termosfer-aurora.webp", "tag": "Aurora Borealis & Australis", "bullet_idx": 1, "note": "Tumbukan partikel angin matahari dengan atom oksigen & nitrogen di dekat kutub.", "callouts": [(50, 42, "Pijar Oksigen (Hijau)")]},
+                {"w": 1.1, "kind": "photo", "src": "atmosfer-eksosfer.webp", "tag": "ISS & Orbit Satelit", "bullet_idx": 2, "note": "Stasiun ISS (~408 km) hingga satelit GPS, SATRIA-1 & Himawari-9 mengorbit di lapisan atas.", "callouts": [(50, 34, "Stasiun ISS (~408 km)")]},
+            ],
+            "tts": "Lebih tinggi lagi di delapan puluh lima hingga lima ratus kilometer ada Termosfer. Radiasi sinar-X dan UV ekstrem memanaskan partikel udara hingga lebih dari seribu derajat sekaligus mengionisasi atom menjadi Ionosfer. Lapisan bermuatan listrik inilah yang memantulkan gelombang radio komunikasi lintas benua, menjadi lokasi orbit Stasiun Luar Angkasa ISS di ketinggian empat ratus delapan kilometer, serta tempat munculnya tirai cahaya Aurora Borealis dan Australis. Terakhir, di atas lima ratus kilometer ada Eksosfer: selubung gas sangat tipis berisi Hidrogen dan Helium tempat satelit penginderaan jauh, GPS, satelit komunikasi SATRIA satu, dan satelit cuaca Himawari sembilan mengorbit hampir tanpa hambatan udara.",
+            "display": "Termosfer/Ionosfer (85–500 km): Pemantul radio HF, orbit ISS, & Aurora. Eksosfer (>500 km): Jalur orbit satelit GPS, Himawari-9, & SATRIA-1.",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s07_klasifikasi_iklim",
+            "type": "synced_beats",
+            "badge": "E.5.3 · KLIMATOLOGI",
+            "title": "5 Sistem Klasifikasi Iklim (Wajib Hafal!)",
+            "subtitle": "Matahari, Köppen, Schmidt–Ferguson, Oldeman & Junghuhn",
+            "bullets": [
+                "Iklim Matahari (lintang) & Köppen RI: Af (hutan), Am (muson), Aw (sabana), EF (salju).",
+                "Schmidt–Ferguson: Q = (BK / BB) × 100% → Tipe A sangat basah hingga H.",
+                "Oldeman: Bulan basah berturut-turut (>200 mm) untuk jadwal tanam padi.",
+                "Junghuhn: Zona ketinggian & vegetasi (Panas, Sedang, Sejuk, Dingin).",
+            ],
+            "formula": "Schmidt-Ferguson: Q = (BK / BB) × 100%  |  Köppen RI: Af, Am, Aw, EF",
+            "beats": [
+                {"w": 1.4, "kind": "diagram", "src": "climate_matahari_koppen", "tag": "Matahari & Köppen RI", "bullet_idx": 0, "note": "Pembagian garis lintang Matahari & 4 tipe Köppen di wilayah Indonesia."},
+                {"w": 1.3, "kind": "diagram", "src": "climate_sf_oldeman", "tag": "Schmidt–Ferguson & Oldeman", "bullet_idx": 1, "note": "Rumus nilai Q perkebunan & penentuan masa tanam padi Oldeman."},
+                {"w": 1.3, "kind": "diagram", "src": "junghuhn_zones", "tag": "4 Zona Iklim Junghuhn", "bullet_idx": 3, "note": "Korelasi ketinggian tempat, suhu rata-rata, dan komoditas tanaman unggulan."},
+            ],
+            "tts": "Di ujian Geografi Kelas sepuluh, ada lima sistem klasifikasi iklim yang wajib kamu kuasai. Pertama, Iklim Matahari berdasarkan lintang: Tropis, Subtropis, Sedang, dan Kutub. Kedua, Iklim Koppen berdasarkan suhu dan curah hujan: di Indonesia dominan tipe A Tropis, yaitu Af hutan hujan tropis seperti Papua dan Kalimantan, Am muson seperti Jawa Barat, Aw sabana seperti NTT dan Merauke, serta EF salju abadi di Puncak Jaya. Ketiga, Schmidt-Ferguson memakai rumus Q sama dengan rata-rata bulan kering di bawah enam puluh milimeter dibagi bulan basah di atas seratus milimeter dikali seratus persen, menghasilkan tipe A hingga H. Keempat, Oldeman menghitung bulan basah berturut-turut di atas dua ratus milimeter untuk jadwal tanam padi. Kelima, Junghuhn membagi zona berdasarkan ketinggian tempat dan tanaman: Panas untuk padi dan kelapa, Sedang untuk kopi dan teh, Sejuk untuk sayuran dan pinus, serta Dingin untuk lumut.",
+            "display": "5 Klasifikasi Iklim: Matahari (lintang), Köppen (Af/Am/Aw/EF), Schmidt–Ferguson (Q = BK/BB × 100%), Oldeman (bulan basah padi), & Junghuhn (ketinggian).",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s08_enso_iod",
+            "type": "synced_beats",
+            "badge": "E.5.3–E.5.4 · ENSO & IOD",
+            "title": "El Niño, La Niña & Indian Ocean Dipole",
+            "subtitle": "Interaksi laut–atmosfer global penentu kekeringan & banjir RI",
+            "bullets": [
+                "Iklim RI: Perpaduan Tropis (26–28 °C), Muson (2 musim) & Laut (lembap).",
+                "El Niño: Pasat melemah → kemarau panjang, kekeringan & karhutla di RI.",
+                "La Niña: Pasat menguat → hujan di atas normal, banjir & gelombang tinggi.",
+                "IOD (Hindia): Positif = kering di RI Barat; Negatif = tambah pasokan hujan.",
+            ],
+            "formula": "El Niño + IOD Positif = Risiko Kekeringan Ekstrem  |  La Niña = Hujan Berlebih",
+            "beats": [
+                {"w": 1.6, "kind": "diagram", "src": "enso_compare", "tag": "ENSO: El Niño vs La Niña", "bullet_idx": 1, "note": "Arah pergeseran awan hujan Samudra Pasifik yang memicu kemarau atau banjir di RI."},
+                {"w": 1.2, "kind": "diagram", "src": "iod_compare", "tag": "Indian Ocean Dipole (IOD)", "bullet_idx": 3, "note": "Beda suhu permukaan laut barat Sumatera vs Afrika Timur."},
+            ],
+            "tts": "Iklim Indonesia merupakan perpaduan unik antara iklim tropis, iklim muson, dan iklim laut. Namun selain angin muson, curah hujan kita sangat dipengaruhi fenomena global ENSO di Samudra Pasifik dan IOD di Samudra Hindia. Saat El Nino terjadi, angin pasat melemah sehingga air hangat dan pusat awan hujan bergeser menjauhi Indonesia ke Pasifik timur; akibatnya kita mengalami kemarau panjang, kekeringan, dan risiko kebakaran hutan. Sebaliknya, saat La Nina, angin pasat menguat dan menumpuk uap air di perairan Indonesia, memicu curah hujan di atas normal, banjir, dan gelombang tinggi. Di Samudra Hindia, Indian Ocean Dipole Positif memperkuat kekeringan di Indonesia barat, sedangkan IOD Negatif menambah curah hujan.",
+            "display": "Iklim Global RI: El Niño (kering/karhutla) vs La Niña (hujan lebat/banjir) + Indian Ocean Dipole (IOD Positif kering, IOD Negatif basah).",
+            "pauseAfter": 0.40,
+        },
+        {
+            "id": "s09_krisis_bmkg",
+            "type": "synced_beats",
+            "badge": "E.5.5 · KRISIS IKLIM & BMKG",
+            "title": "Perubahan Iklim, Aksi Hijau & Peran BMKG",
+            "subtitle": "Efek rumah kaca, mitigasi pelajar & literasi anti-hoaks cuaca",
+            "bullets": [
+                "GRK (CO₂, CH₄, N₂O) memerangkap panas inframerah → suhu global naik.",
+                "Dampak RI: Banjir rob, coral bleaching & menyusutnya salju Puncak Jaya.",
+                "Aksi Pelajar: Hemat listrik, kurangi plastik & menanam pohon.",
+                "Cek selalu data resmi BMKG (InfoBMKG), BRIN & KLHK (anti-hoaks).",
+            ],
+            "indonesia": "KSOP, AirNav, pelaut, dan masyarakat wajib merujuk prakiraan gelombang & nowcasting resmi BMKG.",
+            "beats": [
+                {"w": 1.3, "kind": "diagram", "src": "greenhouse_effect", "tag": "Efek Rumah Kaca Berlebih", "bullet_idx": 0, "note": "Emisi fosil & deforestasi memerangkap panas inframerah kembali ke permukaan Bumi."},
+                {"w": 1.0, "kind": "photo", "src": "atmosfer-eksosfer.webp", "tag": "Dampak Global di Bumi", "bullet_idx": 1, "note": "Kenaikan suhu laut memicu coral bleaching, banjir rob & mencairnya es Puncak Jaya.", "callouts": [(50, 56, "Atmosfer Kian Menghangat")]},
+                {"w": 1.4, "kind": "diagram", "src": "climate_actions_bmkg", "tag": "Aksi Hijau & Lembaga Resmi", "bullet_idx": 3, "note": "Langkah nyata rendah karbon pelajar serta verifikasi info via InfoBMKG, BRIN & KLHK."},
+            ],
+            "tts": "Di bagian terakhir Bab lima, kita membahas perubahan iklim global. Pembakaran bahan bakar fosil dan deforestasi menumpuk gas rumah kaca seperti CO dua, metana, dan N dua O yang memerangkap panas inframerah di atmosfer. Dampaknya sudah nyata di Indonesia: muka air laut naik memicu banjir rob, suhu laut hangat memicu pemutihan terumbu karang atau coral bleaching, dan salju Puncak Jaya terus menyusut. Sebagai pelajar, kita bisa ikut mitigasi lewat aksi rendah karbon: hemat listrik, kurangi plastik sekali pakai, dan tanam pohon. Untuk keselamatan harian, selalu gunakan data resmi dari BMKG lewat aplikasi InfoBMKG, riset satelit BRIN, dan indeks kualitas udara KLHK — serta terapkan prinsip cek sebelum sebar agar tidak termakan hoaks cuaca ekstrem.",
+            "display": "Perubahan Iklim (GRK CO₂/CH₄/N₂O → rob & coral bleaching) · Aksi Rendah Karbon · Data Resmi BMKG (InfoBMKG), BRIN, KLHK & Anti-Hoaks.",
+            "pauseAfter": 0.45,
+        },
+        {
+            "id": "s10_quiz",
+            "type": "quiz_recap",
+            "badge": "LATIHAN CEPAT BAB 5",
+            "kicker": "UJI PEMAHAMAN GEOGRAFI KELAS 10 SMA",
+            "question": "Jika suhu udara di pantai (0 m) sebesar 30 C dan berlaku gradien termis -0,6 C per 100 m, maka suhu udara di kota pegunungan setinggi 1.000 m adalah ....",
+            "options": [
+                "28,0 C (turun 2 C)",
+                "24,0 C (turun 6 C)",
+                "36,0 C (naik 6 C)",
+                "18,0 C (turun 12 C)",
+            ],
+            "correct_idx": 1,
+            "explanation": "Setiap naik 100 m suhu turun 0,6 C. Untuk ketinggian 1.000 m (10 x 100 m): 30 C - (10 x 0,6 C) = 30 - 6 = 24,0 C (Zona Sedang Junghuhn)!",
+            "tts": "Mari tutup Bab lima dengan satu soal hitungan favorit ujian Geografi Kelas sepuluh! Jika suhu udara di pantai pada ketinggian nol meter adalah tiga puluh derajat Celsius, dan berlaku gradien termis minus nol koma enam derajat per seratus meter, berapakah suhu di kota pegunungan setinggi seribu meter? A, dua puluh delapan derajat; B, dua puluh empat derajat; C, tiga puluh enam derajat; atau D, delapan belas derajat? Jawabannya adalah B, dua puluh empat derajat Celsius! Caranya mudah: seribu meter dibagi seratus sama dengan sepuluh, dikali nol koma enam sama dengan enam derajat penurunan. Tiga puluh dikurangi enam hasilnya dua puluh empat derajat Celsius. Mantap! Sekarang lanjut ke Bab enam tentang Hidrosfer!",
+            "display": "Soal Cepat Bab 5: Suhu 0 m = 30 °C, tinggi 1.000 m → T = 30 - (10 × 0,6) = 24,0 °C (Jawaban B)!",
+            "pauseAfter": 0.60,
+        },
+    ],
+}
+
+if __name__ == "__main__":
+    render_chapter_video_v2(
+        CFG,
+        OUT / "2 - Bab 5 Dinamika Atmosfer (Geografi Kelas 10 SMA).mp4",
+        OUT / "2 - Bab 5 Dinamika Atmosfer - Cover.png",
+        BASE / "work" / "atmosfer",
+    )
