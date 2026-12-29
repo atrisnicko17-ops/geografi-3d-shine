@@ -1,0 +1,696 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Clock,
+  Flag,
+  Gamepad2,
+  HelpCircle,
+  Lock,
+  Play,
+  Sparkles,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import {
+  MECHANIC_LABELS,
+  QUIZ_GAMES,
+  SPHERE_QUIZ_META,
+  getAvatarById,
+  getQuizGamesBySphere,
+  type QuizCompletionPayload,
+  type QuizGameItem,
+  type SphereQuizCategory,
+} from '../../data/quizGamesData';
+import {
+  formatElapsedMs,
+  getAttemptsBySphere,
+  getBestAttemptForGame,
+  getEffectiveGame,
+  getLeaderboard,
+  isGameLocked,
+  loadLastStudentProfile,
+  submitQuizAttempt,
+  type QuizAttemptRecord,
+} from '../../lib/quizStore';
+import {
+  AvatarSelectModal,
+  ExplorerAvatarBadge,
+  type StudentExplorerProfile,
+} from '../quiz/AvatarSelectModal';
+import { GameMechanics } from '../quiz/GameMechanics';
+import { PlayableMiniGame } from '../quiz/PlayableMiniGames';
+import { QuizResultReview } from '../quiz/QuizResultReview';
+import { RaceGame } from '../quiz/RaceGame';
+
+export interface InteractiveQuizViewProps {
+  initialSphere?: SphereQuizCategory;
+  onSphereChange?: (sphere: SphereQuizCategory) => void;
+}
+
+type QuizViewPhase = 'lobby' | 'playing' | 'result';
+
+const SPHERE_ORDER: SphereQuizCategory[] = ['litosfer', 'atmosfer', 'hidrosfer'];
+
+const DIFFICULTY_STYLES: Record<
+  QuizGameItem['difficulty'],
+  { bg: string; text: string; border: string }
+> = {
+  Dasar: { bg: '#ECF7F0', text: '#166534', border: '#BBE2C8' },
+  Menengah: { bg: '#FEF5E6', text: '#9A5B00', border: '#F2D6A2' },
+  Tantangan: { bg: '#FDF1EE', text: '#A93226', border: '#F2C5BC' },
+};
+
+function getRankBadgeClass(rank: number): string {
+  if (rank === 1) return 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40';
+  if (rank === 2) return 'bg-[#F1F5F9] text-[#334155] border-[#94A3B8]/40';
+  if (rank === 3) return 'bg-[#FFEDD5] text-[#9A3412] border-[#FB923C]/40';
+  return 'bg-[#F6F7F2] text-[#5A5248] border-[#1F1B16]/12';
+}
+
+export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
+  initialSphere = 'litosfer',
+  onSphereChange,
+}) => {
+  const [activeSphere, setActiveSphere] = useState<SphereQuizCategory>(initialSphere);
+  const [showAllSpheres, setShowAllSpheres] = useState<boolean>(false);
+  const [phase, setPhase] = useState<QuizViewPhase>('lobby');
+
+  const [pendingGame, setPendingGame] = useState<QuizGameItem | null>(null);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState<boolean>(false);
+  const [activeGame, setActiveGame] = useState<QuizGameItem | null>(null);
+  const [activeProfile, setActiveProfile] = useState<StudentExplorerProfile>(() => {
+    const saved = loadLastStudentProfile();
+    return {
+      studentName: saved?.studentName ?? '',
+      studentClass: saved?.studentClass ?? '',
+      avatarId: saved?.avatarId ?? 'vulkan',
+    };
+  });
+
+  const [latestAttempt, setLatestAttempt] = useState<QuizAttemptRecord | null>(null);
+  const [isSavingAttempt, setIsSavingAttempt] = useState<boolean>(false);
+  const [leaderboardVersion, setLeaderboardVersion] = useState<number>(0);
+  const [leaderboardGameFilter, setLeaderboardGameFilter] = useState<string>('ALL');
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Reset scroll ke paling atas saat berpindah ke layar bermain atau hasil
+  useEffect(() => {
+    if (phase === 'playing' || phase === 'result') {
+      scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [phase, activeGame?.id]);
+
+  // Sinkronkan sub-menu aktif saat pengguna berpindah dari sidebar
+  useEffect(() => {
+    setActiveSphere(initialSphere);
+    setShowAllSpheres(false);
+    setLeaderboardGameFilter('ALL');
+    setPhase('lobby');
+    setActiveGame(null);
+    setLatestAttempt(null);
+  }, [initialSphere]);
+
+  const activeMeta = SPHERE_QUIZ_META[activeSphere];
+
+  const handleSelectSphere = useCallback(
+    (sphere: SphereQuizCategory) => {
+      setActiveSphere(sphere);
+      setShowAllSpheres(false);
+      setLeaderboardGameFilter('ALL');
+      onSphereChange?.(sphere);
+    },
+    [onSphereChange]
+  );
+
+  const visibleGames = useMemo<QuizGameItem[]>(() => {
+    const base = showAllSpheres ? QUIZ_GAMES : getQuizGamesBySphere(activeSphere);
+    return base.map((g) => getEffectiveGame(g));
+  }, [activeSphere, showAllSpheres]);
+
+  const sphereGames = useMemo<QuizGameItem[]>(
+    () => getQuizGamesBySphere(activeSphere),
+    [activeSphere]
+  );
+
+  const sphereLeaderboard = useMemo<QuizAttemptRecord[]>(() => {
+    // leaderboardVersion memicu pembaruan pasca attempt baru disimpan
+    void leaderboardVersion;
+    if (leaderboardGameFilter !== 'ALL') {
+      return getLeaderboard(leaderboardGameFilter);
+    }
+    return getAttemptsBySphere(activeSphere);
+  }, [activeSphere, leaderboardGameFilter, leaderboardVersion]);
+
+  const bestAttemptsByGame = useMemo<Record<string, QuizAttemptRecord | null>>(() => {
+    void leaderboardVersion;
+    const map: Record<string, QuizAttemptRecord | null> = {};
+    for (const g of QUIZ_GAMES) {
+      map[g.id] = getBestAttemptForGame(g.id);
+    }
+    return map;
+  }, [leaderboardVersion]);
+
+  const activeGameLeaderboard = useMemo<QuizAttemptRecord[]>(() => {
+    void leaderboardVersion;
+    if (!activeGame) return [];
+    return getLeaderboard(activeGame.id);
+  }, [activeGame, leaderboardVersion]);
+
+  const handleRequestPlay = useCallback((game: QuizGameItem) => {
+    if (isGameLocked(game.id, game.sphere)) {
+      return;
+    }
+    setPendingGame(getEffectiveGame(game));
+    setIsAvatarModalOpen(true);
+  }, []);
+
+  const handleConfirmProfile = useCallback(
+    (profile: StudentExplorerProfile) => {
+      if (!pendingGame) return;
+      setActiveProfile(profile);
+      setIsAvatarModalOpen(false);
+      setActiveGame(getEffectiveGame(pendingGame));
+      setLatestAttempt(null);
+      setPhase('playing');
+    },
+    [pendingGame]
+  );
+
+  const handleCompleteGame = useCallback(
+    async (payload: QuizCompletionPayload) => {
+      if (!activeGame) return;
+      setIsSavingAttempt(true);
+      try {
+        const result = await submitQuizAttempt({
+          gameId: activeGame.id,
+          gameTitle: activeGame.title,
+          sphere: activeGame.sphere,
+          studentName: activeProfile.studentName,
+          studentClass: activeProfile.studentClass,
+          avatarId: activeProfile.avatarId,
+          correctCount: payload.correctCount,
+          wrongCount: payload.wrongCount,
+          totalQuestions: activeGame.questionCount,
+          elapsedMs: payload.elapsedMs,
+          answersReview: payload.answersReview,
+        });
+        setLatestAttempt(result.record);
+        setLeaderboardVersion((v) => v + 1);
+        setPhase('result');
+      } finally {
+        setIsSavingAttempt(false);
+      }
+    },
+    [activeGame, activeProfile]
+  );
+
+  const handleExitToLobby = useCallback(() => {
+    setPhase('lobby');
+    setActiveGame(null);
+    setPendingGame(null);
+    setLatestAttempt(null);
+  }, []);
+
+  const handlePlayAgain = useCallback(() => {
+    if (!activeGame) return;
+    setLatestAttempt(null);
+    setPhase('playing');
+  }, [activeGame]);
+
+  // MODE 1: SEDANG BERMAIN (ExplorerRoomGame atau GameMechanics)
+  if (phase === 'playing' && activeGame) {
+    return (
+      <div
+        ref={scrollRef}
+        className="h-full overflow-y-auto bg-[#F6F7F2] px-3 sm:px-6 py-4 sm:py-6"
+      >
+        <div className="mx-auto max-w-[1160px] space-y-3">
+          {isSavingAttempt && (
+            <div className="rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#1F1B16]">
+              Menyimpan skor &amp; memperbarui papan peringkat lokal...
+            </div>
+          )}
+
+          {activeGame.mechanic === 'race_sprint' ? (
+            <RaceGame
+              game={activeGame}
+              studentName={activeProfile.studentName}
+              studentClass={activeProfile.studentClass}
+              avatarId={activeProfile.avatarId}
+              onComplete={(payload) => void handleCompleteGame(payload)}
+              onExit={handleExitToLobby}
+            />
+          ) : activeGame.mechanic === 'balloon_ascent' ||
+            activeGame.mechanic === 'rescue_mission' ||
+            activeGame.mechanic === 'pipe_puzzle' ? (
+            <PlayableMiniGame
+              game={activeGame}
+              studentName={activeProfile.studentName}
+              studentClass={activeProfile.studentClass}
+              avatarId={activeProfile.avatarId}
+              onComplete={(payload) => void handleCompleteGame(payload)}
+              onExit={handleExitToLobby}
+            />
+          ) : (
+            <GameMechanics
+              game={activeGame}
+              studentName={activeProfile.studentName}
+              studentClass={activeProfile.studentClass}
+              avatarId={activeProfile.avatarId}
+              onComplete={(payload) => void handleCompleteGame(payload)}
+              onExit={handleExitToLobby}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // MODE 2: HASIL & REVIEW JAWABAN LANGSUNG
+  if (phase === 'result' && activeGame && latestAttempt) {
+    return (
+      <div
+        ref={scrollRef}
+        className="h-full overflow-y-auto bg-[#F6F7F2] px-3 sm:px-6 py-4 sm:py-6"
+      >
+        <div className="mx-auto max-w-[1120px]">
+          <QuizResultReview
+            game={activeGame}
+            attempt={latestAttempt}
+            leaderboard={activeGameLeaderboard}
+            onPlayAgain={handlePlayAgain}
+            onChooseOtherGame={handleExitToLobby}
+            onBackToMenu={handleExitToLobby}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // MODE 3: LOBI KUIS INTERAKTIF (Daylight Atlas)
+  return (
+    <div ref={scrollRef} className="h-full overflow-y-auto bg-[#F6F7F2] text-[#1F1B16]">
+      <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Header Hero Ringkas & Tab Sub-Menu Bab */}
+        <section
+          style={{
+            backgroundColor: activeMeta.softBg,
+            borderColor: activeMeta.border,
+          }}
+          className="rounded-2xl border p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  style={{ backgroundColor: activeMeta.accent }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
+                >
+                  <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Kuis Interaktif</span>
+                </span>
+                <span className="rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#5A5248]">
+                  {showAllSpheres
+                    ? `Menampilkan ${QUIZ_GAMES.length} Game (Semua Bab)`
+                    : `${activeMeta.babLabel} · ${activeMeta.label} (${sphereGames.length} game)`}
+                </span>
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1F1B16]">
+                {showAllSpheres
+                  ? 'Semua Game Geosfer'
+                  : `Arena Kuis ${activeMeta.label}`}
+              </h2>
+              <p className="text-sm text-[#4F473E] max-w-2xl leading-relaxed">
+                {showAllSpheres
+                  ? `Pilih salah satu dari ${QUIZ_GAMES.length} game interaktif lintas Bab 4 Litosfer, Bab 5 Atmosfer, dan Bab 6 Hidrosfer.`
+                  : activeMeta.tagline}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
+                <span className="block text-[11px] font-medium text-[#6E655A]">
+                  Game Bab Ini
+                </span>
+                <span
+                  style={{ color: activeMeta.accent }}
+                  className="text-lg font-bold tabular-nums"
+                >
+                  {showAllSpheres ? QUIZ_GAMES.length : sphereGames.length}
+                </span>
+              </div>
+              <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
+                <span className="block text-[11px] font-medium text-[#6E655A]">
+                  Rekor Lokal
+                </span>
+                <span className="text-lg font-bold text-[#1F1B16] tabular-nums">
+                  {getAttemptsBySphere(activeSphere).length}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Sub-Menu Switcher: Pisah Tegas Litosfer / Atmosfer / Hidrosfer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#1F1B16]/10">
+            <div
+              role="tablist"
+              aria-label="Pilih Bab Kuis Geosfer"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {SPHERE_ORDER.map((sphereId) => {
+                const meta = SPHERE_QUIZ_META[sphereId];
+                const isSelected = !showAllSpheres && activeSphere === sphereId;
+                return (
+                  <button
+                    key={sphereId}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectSphere(sphereId)}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: meta.accent,
+                            borderColor: meta.accent,
+                            color: '#FFFFFF',
+                          }
+                        : undefined
+                    }
+                    className={`inline-flex items-center gap-2 min-h-[40px] rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                      isSelected
+                        ? 'shadow-sm'
+                        : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#4F473E] hover:text-[#1F1B16]'
+                    }`}
+                  >
+                    <span
+                      style={{
+                        backgroundColor: isSelected ? '#FFFFFF' : meta.accent,
+                      }}
+                      className="h-2 w-2 rounded-full"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {meta.label} ({getQuizGamesBySphere(sphereId).length})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAllSpheres((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 min-h-[38px] rounded-xl border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                showAllSpheres
+                  ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F6F7F2]'
+                  : 'border-[#1F1B16]/15 bg-[#FFFFFF]/80 text-[#5A5248] hover:text-[#1F1B16]'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {showAllSpheres ? 'Fokus 1 Bab' : `Lihat Semua ${QUIZ_GAMES.length} Game`}
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* Grid Kartu Game (Default 6 Kartu Rapi per Bab) */}
+        <section aria-label="Daftar Game Kuis" className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {visibleGames.map((game) => {
+              const sphereMeta = SPHERE_QUIZ_META[game.sphere];
+              const diffStyle = DIFFICULTY_STYLES[game.difficulty];
+              const best = bestAttemptsByGame[game.id];
+              const mechanicLabel = MECHANIC_LABELS[game.mechanic];
+              const isRace = game.mechanic === 'race_sprint';
+              const locked = isGameLocked(game.id, game.sphere);
+
+              return (
+                <article
+                  key={game.id}
+                  className={`group flex flex-col justify-between rounded-2xl border p-5 transition-all ${
+                    locked
+                      ? 'border-[#1F1B16]/12 bg-[#F2F3EE] opacity-85'
+                      : 'border-[#1F1B16]/12 bg-[#FFFFFF] shadow-[0_1px_3px_rgba(31,27,22,0.04)] hover:border-[#1F1B16]/25 hover:shadow-[0_6px_18px_rgba(31,27,22,0.07)]'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    {/* Baris Badge: Mekanik + Kesulitan */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        style={{
+                          backgroundColor: sphereMeta.softBg,
+                          color: sphereMeta.accent,
+                          borderColor: sphereMeta.border,
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold"
+                      >
+                        {isRace && <Flag className="h-3 w-3" aria-hidden="true" />}
+                        <span>{mechanicLabel}</span>
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        {locked && (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-[#6E4D16]/25 bg-[#FEF5E6] px-2 py-0.5 text-[11px] font-semibold text-[#9A5B00]">
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <span>Terkunci</span>
+                          </span>
+                        )}
+                        {showAllSpheres && (
+                          <span className="rounded-lg border border-[#1F1B16]/10 bg-[#F6F7F2] px-2 py-0.5 text-[11px] font-medium text-[#5A5248]">
+                            {sphereMeta.label}
+                          </span>
+                        )}
+                        <span
+                          style={{
+                            backgroundColor: diffStyle.bg,
+                            color: diffStyle.text,
+                            borderColor: diffStyle.border,
+                          }}
+                          className="rounded-lg border px-2 py-0.5 text-[11px] font-semibold"
+                        >
+                          {game.difficulty}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Judul & Deskripsi */}
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold leading-snug text-[#1F1B16]">
+                        {game.title}
+                      </h3>
+                      <p className="text-xs font-medium text-[#6E655A]">
+                        {game.subtitle}
+                      </p>
+                      <p className="text-xs text-[#4F473E] leading-relaxed pt-1 line-clamp-3">
+                        {game.description}
+                      </p>
+                    </div>
+
+                    {/* Meta: Estimasi Waktu & Jumlah Soal */}
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#5A5248] pt-1">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5 text-[#6E655A]" aria-hidden="true" />
+                        <span>~{game.estimatedMinutes} menit</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <HelpCircle
+                          className="h-3.5 w-3.5 text-[#6E655A]"
+                          aria-hidden="true"
+                        />
+                        <span>{game.questionCount} soal</span>
+                      </span>
+                    </div>
+
+                    {/* Rekor Terbaik Lokal (jika sudah pernah dimainkan) */}
+                    {best ? (
+                      <div className="rounded-xl border border-[#1F1B16]/10 bg-[#F6F7F2] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#4F473E] min-w-0">
+                          <Trophy
+                            className="h-3.5 w-3.5 shrink-0 text-[#B06B00]"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">Terbaik: {best.studentName}</span>
+                        </span>
+                        <span className="font-semibold text-[#1F1B16] tabular-nums shrink-0">
+                          {best.correctCount}/{best.totalQuestions} ·{' '}
+                          {formatElapsedMs(best.elapsedMs)}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-[#1F1B16]/15 bg-[#F6F7F2]/60 px-3 py-2 text-xs text-[#6E655A]">
+                        Belum ada rekor lokal — jadilah peringkat #1!
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tombol Mainkan Besar (atau Terkunci · Menunggu Guru) */}
+                  {locked ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#1F1B16]/15 bg-[#E6E8E1] px-4 py-2.5 text-sm font-semibold text-[#5A5248] cursor-not-allowed"
+                    >
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                      <span>Terkunci · Menunggu Guru</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRequestPlay(game)}
+                      style={{ backgroundColor: sphereMeta.accent }}
+                      className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-95 active:scale-[0.99] transition-all cursor-pointer"
+                    >
+                      <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                      <span>Mainkan</span>
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Papan Peringkat Lokal Bab Aktif (Benar Terbanyak + Tercepat) */}
+        <section
+          aria-label={`Papan Peringkat Lokal ${activeMeta.label}`}
+          className="rounded-2xl border border-[#1F1B16]/12 bg-[#FFFFFF] p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                style={{
+                  backgroundColor: activeMeta.softBg,
+                  color: activeMeta.accent,
+                  borderColor: activeMeta.border,
+                }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+              >
+                <Trophy className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-[#1F1B16]">
+                  Papan Peringkat Lokal · {activeMeta.label}
+                </h3>
+                <p className="text-xs text-[#6E655A]">
+                  Urutan otomatis: jawaban benar terbanyak, lalu waktu penyelesaian tercepat.
+                </p>
+              </div>
+            </div>
+
+            <div className="sm:w-[240px]">
+              <label htmlFor="quiz-leaderboard-filter" className="sr-only">
+                Filter Game Papan Peringkat
+              </label>
+              <select
+                id="quiz-leaderboard-filter"
+                value={leaderboardGameFilter}
+                onChange={(e) => setLeaderboardGameFilter(e.target.value)}
+                className="w-full min-h-[38px] rounded-xl border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 text-xs font-medium text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#1F1B16]/20"
+              >
+                <option value="ALL">Semua Game {activeMeta.label}</option>
+                {sphereGames.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.shortTitle}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {sphereLeaderboard.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#1F1B16]/15 bg-[#F6F7F2]/60 px-4 py-8 text-center space-y-1">
+              <Users className="h-6 w-6 mx-auto text-[#6E655A]/70" aria-hidden="true" />
+              <p className="text-sm font-medium text-[#4F473E]">
+                Belum ada skor tercatat untuk {activeMeta.label}.
+              </p>
+              <p className="text-xs text-[#6E655A]">
+                Pilih salah satu game di atas dan masukkan nama lengkapmu untuk masuk peringkat!
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-[#1F1B16]/10 text-[11px] font-semibold uppercase tracking-wide text-[#6E655A]">
+                    <th className="py-2.5 pr-3">Peringkat</th>
+                    <th className="py-2.5 px-3">Siswa</th>
+                    <th className="py-2.5 px-3">Game</th>
+                    <th className="py-2.5 px-3 text-right">Benar</th>
+                    <th className="py-2.5 pl-3 text-right">Waktu</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1F1B16]/8">
+                  {sphereLeaderboard.slice(0, 10).map((entry, idx) => {
+                    const rank = idx + 1;
+                    const avatar = getAvatarById(entry.avatarId);
+                    return (
+                      <tr key={entry.id} className="hover:bg-[#F6F7F2]/70 transition-colors">
+                        <td className="py-2.5 pr-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex h-7 min-w-[32px] items-center justify-center rounded-lg border px-2 text-xs font-bold tabular-nums ${getRankBadgeClass(
+                              rank
+                            )}`}
+                          >
+                            #{rank}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2.5">
+                            <ExplorerAvatarBadge
+                              avatarKey={avatar.svgKey}
+                              color={avatar.color}
+                              accent={avatar.accent}
+                              size={32}
+                              className="shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="block truncate font-semibold text-[#1F1B16]">
+                                {entry.studentName}
+                              </span>
+                              {entry.studentClass && (
+                                <span className="block text-[11px] text-[#6E655A]">
+                                  {entry.studentClass}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-xs text-[#4F473E] max-w-[220px] truncate">
+                          {entry.gameTitle}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
+                          <span className="font-bold text-[#1F1B16]">
+                            {entry.correctCount}/{entry.totalQuestions}
+                          </span>
+                          <span className="ml-1.5 text-[11px] text-[#6E655A]">
+                            ({entry.scorePercent}%)
+                          </span>
+                        </td>
+                        <td className="py-2.5 pl-3 text-right whitespace-nowrap text-xs font-semibold text-[#4F473E] tabular-nums">
+                          {formatElapsedMs(entry.elapsedMs)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Modal Input Nama + Avatar Wajib Sebelum Mulai */}
+      <AvatarSelectModal
+        open={isAvatarModalOpen}
+        gameTitle={pendingGame?.title ?? ''}
+        sphere={pendingGame?.sphere ?? activeSphere}
+        accentColor={pendingGame?.accentColor ?? activeMeta.accent}
+        onClose={() => setIsAvatarModalOpen(false)}
+        onConfirm={handleConfirmProfile}
+      />
+    </div>
+  );
+};
+
+export default InteractiveQuizView;

@@ -14,12 +14,32 @@ MONO_PATH = "/home/antigravity/atrisnicko17-ops/TikTok-Chess-Video-Studio/catur/
 
 
 def _font(size: int, bold: bool = False, mono: bool = False) -> ImageFont.FreeTypeFont:
-    try:
-        if mono:
-            return ImageFont.truetype(MONO_PATH, size)
-        return ImageFont.truetype(f"{FONT_DIR}/Carlito-{'Bold' if bold else 'Regular'}.ttf", size)
-    except Exception:
-        return ImageFont.load_default()
+    from pathlib import Path
+    if mono:
+        cands = [
+            Path("C:/Windows/Fonts/courbd.ttf"),
+            Path("C:/Windows/Fonts/consolab.ttf"),
+            Path("/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf"),
+        ]
+    elif bold:
+        cands = [
+            Path("C:/Windows/Fonts/calibrib.ttf"),
+            Path("C:/Windows/Fonts/arialbd.ttf"),
+            Path(f"{FONT_DIR}/Carlito-Bold.ttf"),
+        ]
+    else:
+        cands = [
+            Path("C:/Windows/Fonts/calibri.ttf"),
+            Path("C:/Windows/Fonts/arial.ttf"),
+            Path(f"{FONT_DIR}/Carlito-Regular.ttf"),
+        ]
+    for p in cands:
+        if p.exists():
+            try:
+                return ImageFont.truetype(str(p), size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
 
 
 F_T = _font(20, True)
@@ -826,6 +846,53 @@ def d_marine_pollution(d: ImageDraw.ImageDraw, vw: int, vh: int, accent: tuple) 
     _center_text(d, vw / 2, 408, "SOLUSI: Ekonomi Biru · Kurangi Plastik 3R · Jaga Raja Ampat", F_S, EMERALD)
 
 
+def d_salinity_arlindo_upwelling(d: ImageDraw.ImageDraw, vw: int, vh: int, accent: tuple) -> None:
+    _center_text(d, vw / 2, 40, "Salinitas, Arlindo & Upwelling Laut Indonesia", F_B, GOLD)
+    # Top card: Salinitas
+    d.rounded_rectangle([26, 80, vw - 26, 178], radius=12, fill=CARD, outline=CYAN, width=2)
+    d.text((44, 92), "SALINITAS RATA-RATA: 35‰ (35 g garam / 1 kg air laut)", font=F_S, fill=CYAN)
+    # Salinity bar comparison
+    bars = [
+        ("Muara Sungai Besar", "< 25‰", 0.48, TEAL),
+        ("Laut Dunia Rata-rata", "35‰", 0.70, CYAN),
+        ("Penguapan Kuat (Laut Merah)", "> 40‰", 0.88, GOLD),
+    ]
+    by = 116
+    for lbl, val, frac, col in bars:
+        d.text((44, by), lbl, font=F_XS, fill=IVORY)
+        bx0, bx1 = 232, 540
+        d.rectangle([bx0, by + 3, bx1, by + 15], fill=(26, 40, 56))
+        d.rectangle([bx0, by + 3, bx0 + int((bx1 - bx0) * frac), by + 15], fill=col)
+        d.text((550, by), val, font=F_XS, fill=col)
+        by += 20
+
+    # Middle-left card: Arlindo
+    d.rounded_rectangle([26, 196, 308, 434], radius=12, fill=CARD, outline=TEAL, width=2)
+    _center_text(d, 167, 210, "ARLINDO", F_B, TEAL)
+    _center_text(d, 167, 232, "(Arus Lintas Indonesia)", F_XS, MUTED)
+    d.rounded_rectangle([46, 260, 288, 294], radius=8, fill=(14, 58, 76), outline=CYAN, width=1)
+    _center_text(d, 167, 269, "Samudra Pasifik (Tinggi)", F_XS, CYAN)
+    _arrow(d, 167, 298, 167, 338, GOLD, 5, 11)
+    d.text((180, 308), "Selat Makassar", font=F_XS, fill=GOLD)
+    d.text((180, 323), "& Laut Banda", font=F_XS, fill=GOLD)
+    d.rounded_rectangle([46, 342, 288, 376], radius=8, fill=(14, 48, 62), outline=EMERALD, width=1)
+    _center_text(d, 167, 351, "Samudra Hindia (Rendah)", F_XS, EMERALD)
+    _wrap(d, 44, 388, "Membawa massa air hangat & mengatur iklim global.", F_XS, IVORY, 250, 3, 2)
+
+    # Middle-right card: Upwelling
+    d.rounded_rectangle([332, 196, vw - 26, 434], radius=12, fill=CARD, outline=EMERALD, width=2)
+    _center_text(d, 473, 210, "UPWELLING", F_B, EMERALD)
+    _center_text(d, 473, 232, "(Pengangkatan Air Dalam)", F_XS, MUTED)
+    d.rectangle([354, 262, 592, 300], fill=(16, 92, 128))
+    d.rectangle([354, 300, 592, 376], fill=(10, 42, 74))
+    _arrow(d, 420, 366, 420, 272, EMERALD, 4, 10)
+    _arrow(d, 473, 366, 473, 272, EMERALD, 4, 10)
+    _arrow(d, 526, 366, 526, 272, EMERALD, 4, 10)
+    _center_text(d, 473, 274, "Kaya Nutrien & Plankton", F_XS, GOLD)
+    _center_text(d, 473, 344, "Air Dingin Dasar Laut", F_XS, CYAN)
+    _wrap(d, 350, 388, "Surga ikan tuna & cakalang di perairan Maluku–Papua.", F_XS, IVORY, 248, 3, 2)
+
+
 def d_tides_spring_neap(d: ImageDraw.ImageDraw, vw: int, vh: int, accent: tuple) -> None:
     _center_text(d, vw / 2, 46, "Pasang Purnama (Spring) vs Pasang Perbani (Neap)", F_B, GOLD)
     # Top: Spring tide (aligned)
@@ -926,6 +993,7 @@ DIAGRAMS: dict[str, Callable[[ImageDraw.ImageDraw, int, int, tuple], None]] = {
     "ocean_bathymetry": d_ocean_bathymetry,
     "coastal_domino": d_coastal_domino,
     "marine_pollution": d_marine_pollution,
+    "salinity_arlindo_upwelling": d_salinity_arlindo_upwelling,
     "tides_spring_neap": d_tides_spring_neap,
     "unclos_zones": d_unclos_zones,
     "alki_agencies": d_alki_agencies,

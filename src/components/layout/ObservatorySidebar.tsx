@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Clock,
   Film,
+  Gamepad2,
   Globe2,
   Landmark,
   Layers,
@@ -28,6 +29,7 @@ export type AppViewId =
   | 'sejarah'
   | 'regulasi'
   | 'referensi'
+  | 'kuis'
   | 'tugas';
 
 export interface SidebarSubItem {
@@ -158,6 +160,19 @@ const KNOWLEDGE_ITEMS: NavGroupItem[] = [
     ],
   },
 ];
+
+const QUIZ_ITEM: NavGroupItem = {
+  id: 'kuis',
+  label: 'Kuis Interaktif',
+  accent: '#B06B00',
+  activeBg: '#FDF5E6',
+  Icon: Gamepad2,
+  subItems: [
+    { id: 'litosfer', label: 'Litosfer (6 game)' },
+    { id: 'atmosfer', label: 'Atmosfer (6 game)' },
+    { id: 'hidrosfer', label: 'Hidrosfer (6 game)' },
+  ],
+};
 
 export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
   activeView,
@@ -364,47 +379,50 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                 Evaluasi
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                onSelectRoute('tugas');
-                onCloseMobile();
-              }}
-              aria-current={activeView === 'tugas' ? 'page' : undefined}
-              title={isCompact ? 'Misi & Tugas' : undefined}
-              className={`group flex w-full items-center rounded-xl border text-sm transition-all cursor-pointer min-h-[40px] ${
-                isCompact ? 'justify-center px-0' : 'gap-2.5 px-3'
-              } ${
-                activeView === 'tugas'
-                  ? 'border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] font-semibold shadow-sm'
-                  : 'border-transparent text-[#4F473E] hover:bg-[#FFFFFF]/80 hover:text-[#1F1B16] hover:translate-x-0.5'
-              }`}
-            >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                <ClipboardCheck className="h-[17px] w-[17px]" strokeWidth={1.7} />
-              </span>
-              {!isCompact && (
-                <>
-                  <span className="flex-1 truncate text-left">Misi &amp; Tugas</span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
-                      isTaskPortalOpen
-                        ? 'bg-[#0D7A6F]/12 text-[#0D7A6F]'
-                        : 'bg-[#1F1B16]/8 text-[#6E655A]'
-                    }`}
-                  >
-                    {isTaskPortalOpen ? (
-                      <>
-                        <Unlock className="h-3 w-3" />
-                        <span>{openTaskCount}</span>
-                      </>
-                    ) : (
-                      <Lock className="h-3 w-3" />
-                    )}
-                  </span>
-                </>
-              )}
-            </button>
+            <div className="space-y-1">
+              {renderGroupItem(QUIZ_ITEM, isCompact)}
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectRoute('tugas');
+                  onCloseMobile();
+                }}
+                aria-current={activeView === 'tugas' ? 'page' : undefined}
+                title={isCompact ? 'Misi & Tugas' : undefined}
+                className={`group flex w-full items-center rounded-xl border text-sm transition-all cursor-pointer min-h-[40px] ${
+                  isCompact ? 'justify-center px-0' : 'gap-2.5 px-3'
+                } ${
+                  activeView === 'tugas'
+                    ? 'border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] font-semibold shadow-sm'
+                    : 'border-transparent text-[#4F473E] hover:bg-[#FFFFFF]/80 hover:text-[#1F1B16] hover:translate-x-0.5'
+                }`}
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                  <ClipboardCheck className="h-[17px] w-[17px]" strokeWidth={1.7} />
+                </span>
+                {!isCompact && (
+                  <>
+                    <span className="flex-1 truncate text-left">Misi &amp; Tugas</span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                        isTaskPortalOpen
+                          ? 'bg-[#0D7A6F]/12 text-[#0D7A6F]'
+                          : 'bg-[#1F1B16]/8 text-[#6E655A]'
+                      }`}
+                    >
+                      {isTaskPortalOpen ? (
+                        <>
+                          <Unlock className="h-3 w-3" />
+                          <span>{openTaskCount}</span>
+                        </>
+                      ) : (
+                        <Lock className="h-3 w-3" />
+                      )}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </nav>
 

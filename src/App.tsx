@@ -21,8 +21,10 @@ import {
 } from './components/views/InstitutionsView';
 import { SphereStudyView } from './components/views/SphereStudyView';
 import { VideoLearningView } from './components/views/VideoLearningView';
+import { InteractiveQuizView } from './components/views/InteractiveQuizView';
 import { StudentTaskSection } from './components/tasks/StudentTaskSection';
 import { AdminControlModal } from './components/tasks/AdminControlModal';
+import type { SphereQuizCategory } from './data/quizGamesData';
 
 const VIEW_TITLE: Record<AppViewId, { title: string; subtitle: string }> = {
   overview: { title: 'Bumi Utuh', subtitle: 'Atlas 3D sistem geosfer' },
@@ -33,6 +35,7 @@ const VIEW_TITLE: Record<AppViewId, { title: string; subtitle: string }> = {
   sejarah: { title: 'Sejarah & Fakta', subtitle: 'Citra evolusi Bumi, Pangea & 24 fakta ilmiah' },
   regulasi: { title: 'Regulasi & Lembaga RI', subtitle: 'Struktur kementerian, UU & tautan resmi' },
   referensi: { title: 'Referensi Web', subtitle: '36 tautan belajar resmi (9 per kategori, tanpa PDF)' },
+  kuis: { title: 'Kuis Interaktif', subtitle: '18 game edukasi geosfer (6 per bab) dengan papan peringkat lokal' },
   tugas: { title: 'Misi & Tugas', subtitle: 'Portal evaluasi terkunci oleh guru' },
 };
 
@@ -110,6 +113,8 @@ export default function App() {
       setActiveSubId('struktur');
     } else if (view === 'referensi') {
       setActiveSubId('terpadu');
+    } else if (view === 'kuis') {
+      setActiveSubId('litosfer');
     }
   }, []);
 
@@ -274,6 +279,17 @@ export default function App() {
 
           {activeView === 'referensi' && (
             <ReferencesView initialCategory={(activeSubId as CategoryFilter) || 'semua'} />
+          )}
+
+          {activeView === 'kuis' && (
+            <InteractiveQuizView
+              initialSphere={
+                activeSubId === 'atmosfer' || activeSubId === 'hidrosfer'
+                  ? activeSubId
+                  : 'litosfer'
+              }
+              onSphereChange={(sphere: SphereQuizCategory) => setActiveSubId(sphere)}
+            />
           )}
 
           {activeView === 'tugas' && (

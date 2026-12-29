@@ -284,7 +284,7 @@ export const ATMOSFER_MODULE: SphereCurriculumModule = {
       summary:
         'Lapisan pada ketinggian 85–500 km (hingga ±700 km) yang menyerap radiasi sinar-X dan UV ekstrem Matahari sehingga suhunya melonjak >1.000 °C, membentuk lapisan Ionosfer pemantul gelombang radio serta tirai cahaya Aurora.',
       theoryDetail: [
-        'Radiasi matahari berenergi tinggi mengionisasi atom oksigen dan nitrogen di bagian bawah–tengah termosfer, membentuk lapisan partikel bermuatan listrik (ion dan elektron bebas) yang disebut Ionosfer.',
+        'Radiasi matahari berenergi tinggi mengionisasi atom oksigen dan nitrogen di bagian bawah–tengah termosfer, membentuk lapisan partikel bermuatan listrik (ion dan elektron bebas) yang disebut Ionosfer. Pada ketinggian sekitar 100 km di bagian bawah termosfer terdapat Garis Kármán (~100 km), batas konvensional antara atmosfer dan ruang angkasa.',
         'Ionosfer berperan strategis dalam komunikasi manusia karena mampu memantulkan gelombang radio frekuensi tinggi (HF/shortwave) kembali ke Bumi sehingga sinyal radio dapat menjangkau jarak ribuan kilometer melampaui lengkungan planet.',
         'Ketika partikel bermuatan dari badai angin matahari diarahkan oleh medan magnet Bumi (hasil geodinamo inti luar!) menuju wilayah kutub dan bertumbukan dengan atom oksigen & nitrogen di termosfer, terciptalah tirai cahaya Aurora Borealis (utara) dan Aurora Australis (selatan).',
       ],
@@ -408,9 +408,9 @@ export const ATMOSFER_MODULE: SphereCurriculumModule = {
       summary:
         'Cuaca adalah keadaan atmosfer jangka pendek (jam/hari) di wilayah sempit, sedangkan iklim adalah rata-rata cuaca jangka panjang (≥30 tahun) pada wilayah luas, disusun oleh enam unsur utama.',
       bullets: [
-        'Suhu & Penyinaran (Termometer, °C) + Tekanan Udara (Barometer, hPa/mb): Penyinaran matahari bergantung sudut datang dan tutupan awan; perbedaan tekanan menggerakkan angin yang dibelokkan rotasi Bumi (gaya Coriolis).',
-        'Angin (Anemometer & Wind Vane): Meliputi angin tetap (pasat), angin periodik (Angin Muson Barat pembawa hujan Okt–Apr & Muson Timur pembawa kemarau Apr–Okt), serta angin lokal seperti angin darat–laut dan Angin Fohn (angin jatuh panas-kering menuruni lereng pegunungan seperti Bahorok di Deli, Kumbang di Cirebon, Brubu di Makassar, dan Wambrau di Biak Papua).',
-        'Kelembapan Udara (Higrometer, %): Kelembapan relatif tinggi (mis. 85% pada suhu 32 °C) menghambat penguapan keringat sehingga tubuh terasa jauh lebih gerah dan rawan dehidrasi.',
+        'Suhu & Penyinaran (Termometer, °C) + Tekanan Udara (Barometer, hPa/mb): Penyinaran matahari bergantung sudut datang, tutupan awan, serta posisi orbit Bumi (termasuk aphelion, titik terjauh dari Matahari yang berdampak kecil pada variasi suhu harian). Perbedaan tekanan yang dipetakan melalui garis isobar (penghubung wilayah bertekanan udara sama) menggerakkan angin yang dibelokkan rotasi Bumi (gaya Coriolis).',
+        'Angin (Anemometer & Wind Vane): Meliputi angin tetap (pasat), angin periodik (Angin Muson Barat pembawa hujan Okt–Apr & Muson Timur pembawa kemarau Apr–Okt), serta angin lokal seperti angin darat–laut dan Angin Fohn di daerah bayangan hujan (angin jatuh panas-kering menuruni lereng belakang gunung seperti Bahorok di Deli, Kumbang di Cirebon, Gending/Gendhing di Probolinggo, Brubu di Makassar, dan Wambrau di Biak Papua).',
+        'Kelembapan Udara (Higrometer, %): Dibedakan menjadi kelembapan mutlak (jumlah uap air aktual dalam gram per m³ udara) dan kelembapan relatif (perbandingan uap air terhadap batas jenuhnya dalam %). Kelembapan relatif tinggi (mis. 85% pada suhu 32 °C) menghambat penguapan keringat sehingga tubuh terasa gerah dan rawan dehidrasi.',
         'Curah Hujan (Ombrometer, mm) & Tiga Jenis Hujan: Hujan Zenital/Konvektif (pemanasan vertikal kuat di ekuator), Hujan Orografis (udara lembap naik lereng gunung lalu mengembun), dan Hujan Frontal (pertemuan massa udara panas dan dingin di lintang sedang).',
       ],
       indonesiaExample:
@@ -439,9 +439,9 @@ export const ATMOSFER_MODULE: SphereCurriculumModule = {
         'Para ahli merumuskan berbagai sistem klasifikasi iklim sesuai tujuan analisis—mulai dari pemetaan bioma global hingga penentuan jadwal tanam padi dan komoditas pegunungan di Indonesia.',
       bullets: [
         'Iklim Matahari (Lintang): Tropis (0°–23,5°), Subtropis (23,5°–40°), Sedang (40°–66,5°), dan Dingin/Kutub (66,5°–90°).',
-        'Iklim Koppen (Suhu & Hujan): A Tropis (Af hutan hujan tropis seperti Papua & Kalimantan; Am muson seperti Jawa Barat; Aw sabana seperti NTT & Merauke), B Kering, C Sedang, D Salju, E Kutub (EF salju abadi Puncak Jaya Papua).',
+        'Iklim Koppen (Suhu & Hujan): A Tropis (Af hutan hujan tropis seperti Papua & Kalimantan; Am muson seperti Jawa Barat; Aw sabana seperti NTT & Merauke), B Kering (termasuk BWh gurun panas), C Sedang, D Salju, E Kutub (EF salju abadi Puncak Jaya Papua).',
         'Schmidt–Ferguson (Kehutanan/Perkebunan): Menghitung rasio Q = (Bulan Kering <60 mm ÷ Bulan Basah >100 mm) × 100%, menghasilkan Tipe A (Sangat Basah, Q < 14,3%) hingga Tipe H (Luar Biasa Kering).',
-        'Oldeman (Agroklimat Pangan) & Junghuhn (Ketinggian): Oldeman mengelompokkan Zona A–E berdasarkan jumlah bulan basah berturut-turut (>200 mm/bulan) untuk jadwal tanam padi–palawija; Junghuhn membagi zona Panas (0–600 m: padi, kelapa, sagu), Sedang (600–1.500 m: kopi, teh, kakao), Sejuk (1.500–2.500 m: sayuran, pinus), dan Dingin (>2.500 m: lumut).',
+        'Oldeman (Agroklimat Pangan) & Junghuhn (Ketinggian): Oldeman mengelompokkan Zona A–E berdasarkan jumlah bulan basah berturut-turut (>200 mm/bulan)—misalnya Tipe A (>9 bulan basah) dan Tipe B (7–9 bulan basah)—untuk jadwal tanam padi–palawija; Junghuhn membagi zona Panas (0–600 m: padi, kelapa, sagu), Sedang (600–1.500 m: kopi, teh, kakao), Sejuk (1.500–2.500 m: sayuran, pinus), dan Dingin (>2.500 m: lumut).',
       ],
       indonesiaExample:
         'Sebagian besar Papua Barat Daya dan Kalimantan bertipe Koppen Af (hutan hujan tropis basah sepanjang tahun), sedangkan bagian selatan Papua (Merauke) dan Nusa Tenggara bertipe Aw (sabana tropis).',
@@ -483,10 +483,10 @@ export const ATMOSFER_MODULE: SphereCurriculumModule = {
       summary:
         'Keselamatan penerbangan, pelayaran maritim, pertanian, dan kesehatan publik bergantung pada data atmosfer resmi serta kebiasaan verifikasi informasi sebelum menyebarkannya.',
       bullets: [
-        'BMKG (Stasiun Meteorologi Kelas I DEO Sorong): Menyediakan prakiraan cuaca harian, nowcasting peringatan dini cuaca ekstrem, meteorologi penerbangan (wind shear, visibility, Cb), meteorologi maritim (tinggi gelombang), Indeks UV, dan kualitas udara via bmkg.go.id & InfoBMKG.',
+        'BMKG (Stasiun Meteorologi Kelas I DEO Sorong): Beroperasi berdasarkan UU No. 31 Tahun 2009 tentang Meteorologi, Klimatologi, dan Geofisika; menyediakan prakiraan cuaca harian, nowcasting peringatan dini via Radar Doppler (reflektivitas >55 dBZ menandakan hujan sangat lebat/badai petir), meteorologi penerbangan (wind shear, visibility, Cb), meteorologi maritim (tinggi gelombang), Indeks UV, dan kualitas udara via bmkg.go.id & InfoBMKG.',
         'BRIN (eks-LAPAN) & KLHK: BRIN melakukan riset atmosfer atas (ozon/ionosfer), satelit penginderaan jauh, dan sistem Sadewa; KLHK memantau mutu udara melalui ISPU dan titik panas (hotspot) karhutla.',
-        'Pemanfaat Data Lintas Sektor: AirNav & Bandara DEO (keselamatan take-off/landing), KSOP/Syahbandar & nelayan (syarat Surat Persetujuan Berlayar Sorong–Raja Ampat), petani (jadwal tanam), kesehatan (antisipasi ISPA/DBD), dan BPBD.',
-        'Panduan 4 Langkah "Cek Sebelum Sebar": (1) Tahan diri tidak langsung meneruskan pesan sensasional, (2) Verifikasi di bmkg.go.id / InfoBMKG, (3) Cek tanggal, jam WIT, dan kesesuaian lokasi, (4) Bagikan hanya info resmi yang edukatif.',
+        'Pemanfaat Data Lintas Sektor & Keselamatan Petir: AirNav & Bandara DEO (keselamatan take-off/landing), KSOP/Syahbandar & nelayan (syarat Surat Persetujuan Berlayar Sorong–Raja Ampat), petani (jadwal tanam), kesehatan (antisipasi ISPA/DBD), dan BPBD. Saat badai petir, hindari berlindung di bawah pohon tinggi tunggal di lapangan terbuka karena sangat rentan tersambar petir.',
+        'Panduan 4 Langkah "Cek Sebelum Sebar" (Termasuk Klarifikasi Hoaks): (1) Tahan diri tidak langsung meneruskan pesan sensasional—misalnya klaim "awan gempa" yang tidak terbukti secara ilmiah dapat memprediksi gempa, (2) Verifikasi di bmkg.go.id / InfoBMKG, (3) Cek tanggal, jam WIT, dan kesesuaian lokasi, (4) Bagikan hanya info resmi yang edukatif.',
       ],
       indonesiaExample:
         'Sebelum pelayaran feri atau speed boat dari Pelabuhan Sorong menuju Waisai Raja Ampat, KSOP dan nakhoda memantau prakiraan tinggi gelombang dan angin laut dari BMKG Stasiun Meteorologi DEO Sorong.',
@@ -494,7 +494,9 @@ export const ATMOSFER_MODULE: SphereCurriculumModule = {
   ],
   glossary: [
     { term: 'Anemometer', definition: 'Instrumen meteorologi untuk mengukur kecepatan angin dalam satuan km/jam, m/s, atau knot.' },
-    { term: 'Angin Fohn', definition: 'Angin lokal yang turun menuruni lereng pegunungan dengan sifat panas dan kering (contoh: Angin Wambrau di Biak, Bahorok di Sumatera).' },
+    { term: 'Angin Fohn', definition: 'Angin lokal yang turun menuruni lereng pegunungan daerah bayangan hujan dengan sifat panas dan kering (contoh: Angin Wambrau di Biak, Bahorok di Sumatera, Gending di Probolinggo).' },
+    { term: 'Garis Kármán', definition: 'Batas konvensional pada ketinggian ±100 km (bagian bawah termosfer) yang memisahkan atmosfer Bumi dari ruang angkasa.' },
+    { term: 'Isobar', definition: 'Garis pada peta cuaca yang menghubungkan titik-titik dengan tekanan udara permukaan sama.' },
     { term: 'Barometer', definition: 'Alat pengukur tekanan udara atmosfer dalam satuan hektopaskal (hPa) atau milibar (mb).' },
     { term: 'Coral Bleaching', definition: 'Pemutihan terumbu karang akibat kenaikan suhu air laut yang memaksa karang melepaskan alga simbiotik zooxanthellae.' },
     { term: 'El Niño & La Niña', definition: 'El Niño adalah pemanasan Pasifik tengah–timur yang memicu kekeringan di Indonesia; La Niña adalah pendinginan yang meningkatkan curah hujan dan risiko banjir.' },

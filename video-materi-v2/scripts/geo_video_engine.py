@@ -12,6 +12,7 @@ Features:
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import re
 import socket
@@ -25,11 +26,59 @@ import aiohttp
 import edge_tts
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
-CATUR_ROOT = Path("/home/antigravity/atrisnicko17-ops/TikTok-Chess-Video-Studio/catur")
-GEO_REPO = Path("/home/antigravity/atrisnicko17-ops/geografi-3d-shine")
-GEO_ASSETS = GEO_REPO / "public" / "assets" / "real"
-sys.path.insert(0, str(CATUR_ROOT))
-from _core.tts_utils import get_duration_sec, loudnorm_two_pass
+SCRIPT_DIR = Path(__file__).resolve().parent
+VIDEO_ROOT = SCRIPT_DIR.parent
+REPO_ROOT = VIDEO_ROOT.parent
+GEO_ASSETS = REPO_ROOT / "public" / "assets" / "real"
+
+
+def get_duration_sec(media_path: Path) -> float:
+    out = subprocess.run(
+        [
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", str(media_path),
+        ],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    return float(out) if out else 0.0
+
+
+def loudnorm_two_pass(
+    src_wav: Path,
+    dst_wav: Path,
+    target_i: float = -14.0,
+    target_tp: float = -2.2,
+    target_lra: float = 11.0,
+    trim_trailing_silence: bool = False,
+) -> None:
+    p1 = subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-i", str(src_wav),
+            "-af", f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}:print_format=json",
+            "-f", "null", "-",
+        ],
+        capture_output=True, text=True, check=True,
+    )
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p1.stderr, flags=re.S)
+    if not m:
+        subprocess.run(
+            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src_wav),
+             "-af", f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}", "-ar", "48000", "-ac", "2", str(dst_wav)],
+            check=True,
+        )
+        return
+    stats = json.loads(m.group(0))
+    af = (
+        f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}"
+        f":measured_I={stats['input_i']}:measured_TP={stats['input_tp']}"
+        f":measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}"
+        f":offset={stats['target_offset']}:linear=true"
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src_wav),
+         "-af", af, "-ar", "48000", "-ac", "2", str(dst_wav)],
+        check=True,
+    )
 
 W, H, FPS = 1280, 720, 24
 BG_DARK = (9, 17, 25)
@@ -50,20 +99,25 @@ def load_font(kind: str, size: int) -> ImageFont.FreeTypeFont:
         return _FONT_CACHE[key]
     cands = {
         "bold": [
+            Path("C:/Windows/Fonts/calibrib.ttf"),
+            Path("C:/Windows/Fonts/arialbd.ttf"),
             Path("/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf"),
             Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
         ],
         "reg": [
+            Path("C:/Windows/Fonts/calibri.ttf"),
+            Path("C:/Windows/Fonts/arial.ttf"),
             Path("/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf"),
             Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
         ],
         "mono": [
-            CATUR_ROOT / "Skandal Dunia Catur" / "assets" / "fonts" / "CourierPrime-Bold.ttf",
+            Path("C:/Windows/Fonts/courbd.ttf"),
+            Path("C:/Windows/Fonts/consolab.ttf"),
             Path("/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf"),
         ],
-    }.get(kind, [Path("/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf")])
+    }.get(kind, [Path("C:/Windows/Fonts/calibrib.ttf"), Path("/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf")])
     for p in cands:
         if p.exists():
             f = ImageFont.truetype(str(p), size)
@@ -465,34 +519,113 @@ def draw_word_subtitle_hd(img_rgb: Image.Image, chunks: list[dict], t: float, ac
     return SubtitleStripCache(chunks, accent).apply(img_rgb, t)
 
 
-def build_word_timings_simple(timeline: list[dict[str, Any]], words_per_chunk: int = 10) -> list[dict[str, Any]]:
-    chunks = []
+def build_word_timings_simple(timeline: list[dict[str, Any]], words_per_chunk: int = 8) -> list[dict[str, Any]]:
+    """Build karaoke subtitle chunks from REAL WordBoundary timings of spoken `tts` text.
+
+    Falls back to proportional weighting over `tts` (never short `display` summary!)
+    only if a segment lacks `words`.
+    """
+    chunks: list[dict[str, Any]] = []
     for seg in timeline:
-        words = seg["display"].split()
-        if not words:
-            continue
-        dur = max(0.2, seg["endSec"] - seg["startSec"])
-        weights = [max(2, len(re.sub(r"[^A-Za-z0-9]", "", w))) for w in words]
-        tot_wt = sum(weights)
-        cur = seg["startSec"]
-        timed = []
-        for w, wt in zip(words, weights):
-            wd = dur * (wt / tot_wt)
-            timed.append({"word": w, "start": cur, "end": cur + wd})
-            cur += wd
-        for i in range(0, len(timed), words_per_chunk):
-            grp = timed[i : i + words_per_chunk]
-            chunks.append({"start": grp[0]["start"], "end": grp[-1]["end"], "words": grp})
+        timed: list[dict[str, Any]] = []
+        raw_words = seg.get("words") or []
+        if raw_words:
+            for rw in raw_words:
+                txt = str(rw.get("word", "")).strip()
+                if not txt:
+                    continue
+                timed.append({
+                    "word": txt,
+                    "start": float(rw["start"]),
+                    "end": max(float(rw["start"]) + 0.04, float(rw["end"])),
+                })
+        else:
+            source_text = seg.get("tts") or seg.get("display") or ""
+            words = source_text.split()
+            if not words:
+                continue
+            dur = max(0.2, seg["endSec"] - seg["startSec"])
+            weights = [max(2, len(re.sub(r"[^A-Za-z0-9]", "", w))) for w in words]
+            tot_wt = sum(weights)
+            cur = seg["startSec"]
+            for w, wt in zip(words, weights):
+                wd = dur * (wt / tot_wt)
+                timed.append({"word": w, "start": cur, "end": cur + wd})
+                cur += wd
+
+        # Chunk cleanly: 6-10 words per subtitle line, preferring pauses > 0.28s as natural breaks
+        cur_grp: list[dict[str, Any]] = []
+        for idx, w in enumerate(timed):
+            cur_grp.append(w)
+            is_last = idx == len(timed) - 1
+            next_gap = (timed[idx + 1]["start"] - w["end"]) if not is_last else 999.0
+            punct_break = bool(re.search(r"[.?!:;]$", w["word"]))
+            if (
+                is_last
+                or len(cur_grp) >= words_per_chunk
+                or (len(cur_grp) >= 5 and (next_gap >= 0.28 or punct_break))
+            ):
+                chunks.append({
+                    "start": cur_grp[0]["start"],
+                    "end": cur_grp[-1]["end"],
+                    "words": cur_grp,
+                })
+                cur_grp = []
     return chunks
 
 
-async def _synth_ipv4(text: str, out_mp3: Path, voice: str = "id-ID-ArdiNeural") -> None:
+def _detect_leading_silence_sec(mp3_path: Path) -> float:
+    p = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(mp3_path), "-af", "silencedetect=noise=-45dB:d=0.04", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    m_start = re.search(r"silence_start:\s*([0-9.]+)", p.stderr)
+    m_end = re.search(r"silence_end:\s*([0-9.]+)", p.stderr)
+    if m_start and m_end and float(m_start.group(1)) <= 0.05:
+        return float(m_end.group(1))
+    return 0.0
+
+
+async def _synth_ipv4(text: str, out_mp3: Path, out_words_json: Path, voice: str = "id-ID-ArdiNeural") -> None:
     conn = aiohttp.TCPConnector(family=socket.AF_INET, ssl=False)
-    comm = edge_tts.Communicate(text, voice, connector=conn, receive_timeout=35, connect_timeout=15)
-    await asyncio.wait_for(comm.save(str(out_mp3)), timeout=55.0)
+    comm = edge_tts.Communicate(
+        text, voice, boundary="WordBoundary", connector=conn, receive_timeout=45, connect_timeout=15
+    )
+    wb: list[dict[str, Any]] = []
+    audio_chunks: list[bytes] = []
+
+    async def _run() -> None:
+        async for ch in comm.stream():
+            if ch["type"] == "audio":
+                audio_chunks.append(ch["data"])
+            elif ch["type"] == "WordBoundary":
+                wb.append({
+                    "word": ch["text"],
+                    "offset": round(ch["offset"] / 1e7, 4),
+                    "duration": round(ch["duration"] / 1e7, 4),
+                })
+
+    await asyncio.wait_for(_run(), timeout=75.0)
+    out_mp3.write_bytes(b"".join(audio_chunks))
+    out_words_json.write_text(json.dumps(wb, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def synth_chapter_vo(segments: list[dict[str, Any]], work_dir: Path) -> tuple[Path, list[dict[str, Any]]]:
+def _align_words_to_global(
+    raw_words: list[dict[str, Any]], seg_start_sec: float, lead_trim_sec: float, tempo: float = 1.05
+) -> list[dict[str, Any]]:
+    aligned: list[dict[str, Any]] = []
+    for rw in raw_words:
+        ws = max(0.0, (float(rw["offset"]) - lead_trim_sec) / tempo)
+        we = max(ws + 0.04, (float(rw["offset"]) + float(rw["duration"]) - lead_trim_sec) / tempo)
+        aligned.append({
+            "word": str(rw["word"]),
+            "start": round(seg_start_sec + ws, 3),
+            "end": round(seg_start_sec + we, 3),
+        })
+    return aligned
+
+
+def synth_chapter_vo(segments: list[dict[str, Any]], work_dir: Path, tempo: float = 1.05) -> tuple[Path, list[dict[str, Any]]]:
     pd = work_dir / "edge_parts"
     pd.mkdir(parents=True, exist_ok=True)
     tl, wl, cur = [], [], 0.25
@@ -504,32 +637,51 @@ def synth_chapter_vo(segments: list[dict[str, Any]], work_dir: Path) -> tuple[Pa
     wl.append(lead)
     for seg in segments:
         sid = seg["id"]
-        pw, mp = pd / f"{sid}_48k.wav", pd / f"{sid}.mp3"
-        if not pw.exists() or pw.stat().st_size < 10000:
-            if not mp.exists() or mp.stat().st_size <= 4000:
-                ok = False
-                for att in range(1, 8):
-                    if mp.exists():
-                        mp.unlink()
-                    try:
-                        asyncio.run(_synth_ipv4(seg["tts"], mp))
-                        if mp.exists() and mp.stat().st_size > 4000:
-                            ok = True
-                            break
-                    except Exception as e:
-                        print(f"[TTS] Retry {att} {sid}: {e}", flush=True)
-                    time.sleep(2.0)
-                assert ok, f"TTS failed for {sid}"
+        pw, mp, wj = pd / f"{sid}_48k.wav", pd / f"{sid}.mp3", pd / f"{sid}_words.json"
+        meta_j = pd / f"{sid}_meta.json"
+        need_tts = not mp.exists() or mp.stat().st_size <= 4000 or not wj.exists() or wj.stat().st_size < 10
+        if need_tts:
+            ok = False
+            for att in range(1, 16):
+                for p_tmp in (mp, wj):
+                    if p_tmp.exists():
+                        p_tmp.unlink()
+                try:
+                    asyncio.run(_synth_ipv4(seg["tts"], mp, wj))
+                    if mp.exists() and mp.stat().st_size > 4000 and wj.exists():
+                        ok = True
+                        break
+                except Exception as e:
+                    print(f"[TTS] Retry {att} {sid}: {e}", flush=True)
+                time.sleep(min(6.0, 1.5 + att * 0.4))
+            assert ok, f"TTS failed for {sid}"
+        if need_tts or not pw.exists() or pw.stat().st_size < 10000 or not meta_j.exists():
+            lead_trim = _detect_leading_silence_sec(mp)
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(mp),
-                    "-af", "atempo=1.05,silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_silence=0.06:start_threshold=-45dB,areverse",
+                    "-af", f"atrim=start={lead_trim:.4f},asetpts=PTS-STARTPTS,atempo={tempo:.4f},areverse,silenceremove=start_periods=1:start_silence=0.06:start_threshold=-45dB,areverse",
                     "-ar", "48000", "-ac", "2", str(pw),
                 ],
                 check=True,
             )
+            meta_j.write_text(json.dumps({"lead_trim": lead_trim, "tempo": tempo}), encoding="utf-8")
+        meta = json.loads(meta_j.read_text(encoding="utf-8"))
+        raw_words = json.loads(wj.read_text(encoding="utf-8"))
         dur = get_duration_sec(pw)
-        tl.append({"id": sid, "startSec": round(cur, 3), "endSec": round(cur + dur, 3), "display": seg["display"]})
+        global_words = _align_words_to_global(raw_words, cur, float(meta["lead_trim"]), float(meta["tempo"]))
+        # Clamp words inside [cur, cur+dur]
+        for gw in global_words:
+            gw["start"] = min(round(cur + dur - 0.04, 3), max(round(cur, 3), gw["start"]))
+            gw["end"] = min(round(cur + dur, 3), max(gw["start"] + 0.04, gw["end"]))
+        tl.append({
+            "id": sid,
+            "startSec": round(cur, 3),
+            "endSec": round(cur + dur, 3),
+            "display": seg["display"],
+            "tts": seg["tts"],
+            "words": global_words,
+        })
         wl.append(pw)
         cur += dur
         pause = float(seg.get("pauseAfter", 0.35))

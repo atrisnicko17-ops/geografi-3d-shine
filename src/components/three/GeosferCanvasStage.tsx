@@ -3,17 +3,25 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import {
+  ArrowRight,
+  Compass,
   Droplets,
   Eye,
   EyeOff,
   Layers,
+  MapPin,
   Pause,
   Play,
   RotateCcw,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import type { GeosferSubLayer, SphereId } from '../../types/geosfer';
-import { OverviewEarthScene } from './OverviewEarthScene';
+import {
+  MATERIAL_LOCATIONS,
+  OverviewEarthScene,
+  type MaterialLocationDef,
+} from './OverviewEarthScene';
 import { LitosferScene3D } from './LitosferScene3D';
 import { AtmosferScene3D, type AtmosferPhenomenaFilter } from './AtmosferScene3D';
 import { HidrosferScene3D } from './HidrosferScene3D';
@@ -32,7 +40,7 @@ interface CameraPose {
 }
 
 const DEFAULT_SPHERE_CAMERA: Record<SphereId, CameraPose> = {
-  overview: { position: [0, 1.1, 6.0], target: [0, 0, 0] },
+  overview: { position: [0, 0.9, 6.9], target: [0, 0.05, 0] },
   litosfer: { position: [0.3, 1.85, 6.4], target: [0, 0.25, 0.2] },
   atmosfer: { position: [0.2, 0.35, 7.6], target: [0, 0.35, 0] },
   hidrosfer: { position: [0.1, 1.65, 6.5], target: [0.05, 0.1, 0.1] },
@@ -144,6 +152,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
   const [atmosferFilter, setAtmosferFilter] = useState<AtmosferPhenomenaFilter>('all');
   const [waterOpacity, setWaterOpacity] = useState(0.54);
   const [animateHydroCycle, setAnimateHydroCycle] = useState(true);
+  const [selectedOverviewLoc, setSelectedOverviewLoc] = useState<MaterialLocationDef | null>(null);
 
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const userInteractingRef = useRef(false);
@@ -151,6 +160,9 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
   // Stop auto-rotate when diving into focused sphere scenes so pins remain rock steady
   useEffect(() => {
     setAutoRotate(activeSphere === 'overview');
+    if (activeSphere !== 'overview') {
+      setSelectedOverviewLoc(null);
+    }
   }, [activeSphere]);
 
   const selectedLayer = useMemo(
@@ -159,6 +171,13 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
   );
 
   const meta = SPHERE_LABEL[activeSphere];
+
+  const handleSelectOverviewLocation = useCallback((loc: MaterialLocationDef | null) => {
+    setSelectedOverviewLoc(loc);
+    if (loc) {
+      setAutoRotate(false);
+    }
+  }, []);
 
   const handleResetCamera = useCallback(() => {
     setResetSignal((prev) => prev + 1);
@@ -186,7 +205,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
         </div>
 
         <Canvas
-          camera={{ position: [0, 1.1, 6.0], fov: 44, near: 0.1, far: 120 }}
+          camera={{ position: [0, 0.9, 6.9], fov: 44, near: 0.1, far: 120 }}
           dpr={[1, 2]}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
@@ -202,7 +221,7 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
             dampingFactor={0.07}
             autoRotate={autoRotate}
             autoRotateSpeed={0.5}
-            minDistance={1.6}
+            minDistance={activeSphere === 'overview' ? 2.72 : 1.6}
             maxDistance={13.5}
             enablePan
             onStart={interruptCameraAnimation}
@@ -221,6 +240,9 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
               showLabels={showLabels}
               isRotating={autoRotate}
               onSelectSphere={onSelectSphereFromOverview}
+              selectedLocId={selectedOverviewLoc?.id ?? null}
+              onSelectLocation={handleSelectOverviewLocation}
+              userInteractingRef={userInteractingRef}
             />
           )}
 
@@ -256,6 +278,104 @@ export const GeosferCanvasStage: React.FC<GeosferCanvasStageProps> = ({
             />
           )}
         </Canvas>
+
+        {/* Overview DOM Overlays (kept OUTSIDE <Canvas> so R3F never reconciles DOM tags) */}
+        {activeSphere === 'overview' && (
+          <>
+            {/* Compact Real-World Location Chip Bar */}
+            <div className="pointer-events-none absolute inset-x-2 bottom-2.5 z-20 flex justify-center">
+              <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/15 bg-[#091119]/84 px-1.5 py-1 backdrop-blur-md shadow-xl">
+                <span className="hidden sm:inline-flex items-center gap-1 pl-2 pr-1 text-[10px] font-semibold text-[#9EB5C9] shrink-0">
+                  <Compass className="h-3 w-3 text-[#38BDF8]" />
+                  <span>Titik Materi</span>
+                </span>
+                {MATERIAL_LOCATIONS.map((loc) => {
+                  const active = selectedOverviewLoc?.id === loc.id;
+                  return (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => handleSelectOverviewLocation(loc)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                        active
+                          ? 'bg-[#FFFFFF] text-[#0F172A]'
+                          : 'text-[#E2E8F0] hover:bg-white/12'
+                      }`}
+                    >
+                      <span
+                        style={{ backgroundColor: loc.accentColor }}
+                        className="h-1.5 w-1.5 rounded-full shrink-0"
+                      />
+                      <span>{loc.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Floating Kartu Lokasi Materi */}
+            {selectedOverviewLoc && (
+              <div className="absolute right-3 top-3 z-30 w-[min(290px,calc(100%-24px))] rounded-2xl border border-white/16 bg-[#0B1219]/94 p-3.5 text-[#F1F5F9] shadow-2xl backdrop-blur-lg">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide">
+                      <span
+                        style={{ color: selectedOverviewLoc.accentColor }}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <MapPin className="h-3 w-3" />
+                        {selectedOverviewLoc.babLabel}
+                      </span>
+                    </div>
+                    <h4 className="mt-0.5 text-sm font-bold leading-snug text-white">
+                      {selectedOverviewLoc.name}
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Tutup kartu lokasi"
+                    onClick={() => setSelectedOverviewLoc(null)}
+                    className="rounded-lg p-1 text-[#94A3B8] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[#CBD5E1]">
+                    {selectedOverviewLoc.coordLabel}
+                  </span>
+                  <span
+                    style={{
+                      backgroundColor: `${selectedOverviewLoc.accentColor}22`,
+                      color: selectedOverviewLoc.accentColor,
+                      borderColor: `${selectedOverviewLoc.accentColor}55`,
+                    }}
+                    className="rounded-md border px-2 py-0.5 font-semibold"
+                  >
+                    {selectedOverviewLoc.topicTag}
+                  </span>
+                </div>
+
+                <p className="mt-2.5 text-[12px] leading-relaxed text-[#CBD5E1]">
+                  {selectedOverviewLoc.summary}
+                </p>
+
+                {onSelectSphereFromOverview && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectSphereFromOverview(selectedOverviewLoc.sphere)}
+                    style={{ backgroundColor: selectedOverviewLoc.accentColor }}
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#091119] hover:brightness-110 transition-all cursor-pointer"
+                  >
+                    <span>Buka {selectedOverviewLoc.babLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* Compact Color Legend Strip for 3D Cutaway Strata (Litosfer & Hidrosfer) */}

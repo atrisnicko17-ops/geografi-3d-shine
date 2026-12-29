@@ -7,7 +7,9 @@ synced beat-by-beat to every concept spoken in the narration!
 """
 from __future__ import annotations
 
+import json
 import math
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -52,7 +54,7 @@ from geo_video_engine import (
     synth_chapter_vo,
 )
 
-GEN_ASSETS = Path("/home/antigravity/geografi-videos/assets_gen")
+GEN_ASSETS = Path(__file__).resolve().parent.parent / "assets_gen"
 VX, VY, VW, VH = 38, 72, 640, 468
 
 
@@ -66,33 +68,117 @@ def _resolve_image_path(name: str) -> Path:
 
 
 def _load_or_build_audio(cfg: dict[str, Any], work_dir: Path) -> tuple[Path, list[dict[str, Any]]]:
-    """Reuse already-approved audio_final.wav + segment timeline without hitting TTS again."""
+    """Reuse cached audio_final.wav + real WordBoundary timeline if complete; otherwise synthesize."""
     pd = work_dir / "edge_parts"
     scenes = cfg["scenes"]
     final_a = work_dir / "audio_final.wav"
-    all_cached = final_a.exists() and final_a.stat().st_size > 100000 and all((pd / f"{s['id']}_48k.wav").exists() for s in scenes)
+    tl_json = work_dir / "timeline_words.json"
+    all_cached = (
+        final_a.exists()
+        and final_a.stat().st_size > 100000
+        and tl_json.exists()
+        and all((pd / f"{s['id']}_48k.wav").exists() for s in scenes)
+        and all((pd / f"{s['id']}_words.json").exists() for s in scenes)
+    )
     if not all_cached:
-        return synth_chapter_vo(scenes, work_dir)
-    tl, cur = [], 0.25
-    for seg in scenes:
-        pw = pd / f"{seg['id']}_48k.wav"
-        dur = get_duration_sec(pw)
-        tl.append({"id": seg["id"], "startSec": round(cur, 3), "endSec": round(cur + dur, 3), "display": seg["display"]})
-        cur += dur + float(seg.get("pauseAfter", 0.35))
-    print(f"[AUDIO REUSE] {cfg['id']} -> {final_a.name} ({get_duration_sec(final_a):.2f}s)", flush=True)
+        final_a, tl = synth_chapter_vo(scenes, work_dir)
+        tl_json.write_text(json.dumps(tl, ensure_ascii=False, indent=2), encoding="utf-8")
+        return final_a, tl
+    tl = json.loads(tl_json.read_text(encoding="utf-8"))
+    print(f"[AUDIO REUSE] {cfg['id']} -> {final_a.name} ({get_duration_sec(final_a):.2f}s, word_timings={sum(len(s.get('words', [])) for s in tl)})", flush=True)
     return final_a, tl
 
 
-def _compute_beat_windows(beats: list[dict[str, Any]], t_start: float, t_end: float) -> list[tuple[float, float, int, dict[str, Any]]]:
-    weights = [float(b.get("w", 1.0)) for b in beats]
-    tot_w = max(0.01, sum(weights))
-    span = max(0.5, t_end - t_start)
-    out, cur = [], t_start
-    for i, (b, wt) in enumerate(zip(beats, weights)):
-        dt = span * (wt / tot_w)
-        nxt = t_end if i == len(beats) - 1 else cur + dt
-        out.append((cur, nxt, i, b))
-        cur = nxt
+def _norm_tok(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def _find_cue_time(words: list[dict[str, Any]], cue: str | list[str], start_idx: int) -> tuple[float | None, int, str]:
+    """Find earliest occurrence of cue phrase in words[start_idx:] and return (start_sec, next_idx, matched_text)."""
+    if not words:
+        return None, start_idx, ""
+    cands = [cue] if isinstance(cue, str) else list(cue)
+    norm_words = [_norm_tok(w.get("word", "")) for w in words]
+    for cand in cands:
+        tokens = [_norm_tok(t) for t in cand.split() if _norm_tok(t)]
+        if not tokens:
+            continue
+        tlen = len(tokens)
+        for i in range(start_idx, len(norm_words) - tlen + 1):
+            if norm_words[i : i + tlen] == tokens:
+                matched = " ".join(words[j]["word"] for j in range(i, i + tlen))
+                return float(words[i]["start"]), i + 1, matched
+    return None, start_idx, ""
+
+
+def _compute_beat_windows(
+    beats: list[dict[str, Any]],
+    t_start: float,
+    t_end: float,
+    words: list[dict[str, Any]] | None = None,
+    scene_id: str = "",
+) -> list[tuple[float, float, int, dict[str, Any]]]:
+    """Compute exact beat windows anchored to VO WordBoundary cue phrases.
+
+    Falls back to proportional weights only for beats without a matching cue (with a warning).
+    """
+    n = len(beats)
+    if n == 0:
+        return []
+    if n == 1:
+        return [(t_start, t_end, 0, beats[0])]
+
+    starts: list[float | None] = [None] * n
+    starts[0] = t_start
+    search_idx = 0
+    matched_info: list[str] = ["(scene start)"]
+
+    if words:
+        for i in range(1, n):
+            cue = beats[i].get("cue")
+            if cue:
+                ts, new_idx, mtxt = _find_cue_time(words, cue, search_idx)
+                if ts is not None and t_start < ts < t_end:
+                    # Keep strictly monotonic with at least 0.6s gap from previous resolved start
+                    prev_known = max((s for s in starts[:i] if s is not None), default=t_start)
+                    if ts >= prev_known + 0.6:
+                        starts[i] = ts
+                        search_idx = new_idx
+                        matched_info.append(f"CUE '{mtxt}' @{ts:.2f}s")
+                        continue
+            print(f"[SYNC WARN] {scene_id} beat {i+1} ({beats[i].get('tag','')}) cue={cue!r} not matched — using weight fallback", flush=True)
+            matched_info.append("(fallback)")
+    else:
+        print(f"[SYNC WARN] {scene_id} has no WordBoundary timings — using weight fallback", flush=True)
+        matched_info.extend(["(no words)"] * (n - 1))
+
+    # Fill any unresolved starts proportionally between nearest resolved anchors
+    i = 0
+    while i < n:
+        if starts[i] is None:
+            left = i - 1
+            right = i + 1
+            while right < n and starts[right] is None:
+                right += 1
+            t_left = starts[left] if starts[left] is not None else t_start
+            t_right = starts[right] if (right < n and starts[right] is not None) else t_end
+            sub_weights = [float(beats[k].get("w", 1.0)) for k in range(i, right)]
+            tot_w = max(0.01, sum(sub_weights))
+            span = max(0.5, t_right - t_left)
+            cur = t_left
+            for k, wt in zip(range(i, right), sub_weights):
+                cur += span * (wt / tot_w)
+                starts[k] = cur
+            i = right
+        else:
+            i += 1
+
+    out: list[tuple[float, float, int, dict[str, Any]]] = []
+    for i in range(n):
+        bs = float(starts[i]) if starts[i] is not None else t_start
+        be = t_end if i == n - 1 else float(starts[i + 1])
+        out.append((bs, be, i, beats[i]))
+        print(f"  [BEAT] {scene_id} #{i+1}/{n} {bs:6.2f}s->{be:6.2f}s ({be-bs:4.1f}s) | {beats[i].get('tag','')} | {matched_info[i]}", flush=True)
     return out
 
 
@@ -118,7 +204,7 @@ def render_chapter_video_v2(cfg: dict[str, Any], out_mp4: Path, out_cover: Path,
     scenes = cfg["scenes"]
 
     audio_final, tl = _load_or_build_audio(cfg, work_dir)
-    sub_chunks = build_word_timings_simple(tl, words_per_chunk=11)
+    sub_chunks = build_word_timings_simple(tl, words_per_chunk=8)
     dur = get_duration_sec(audio_final)
     vo_end = tl[-1]["endSec"]
     close_start = max(vo_end + 0.15, dur - 1.50)
@@ -153,7 +239,7 @@ def render_chapter_video_v2(cfg: dict[str, Any], out_mp4: Path, out_cover: Path,
     for i, (sc, tinfo) in enumerate(zip(scenes, tl)):
         t_s = 0.0 if i == 0 else tinfo["startSec"]
         t_e = close_start if i == len(scenes) - 1 else tl[i + 1]["startSec"]
-        b_wins = _compute_beat_windows(sc.get("beats", []), t_s, t_e) if sc.get("beats") else []
+        b_wins = _compute_beat_windows(sc.get("beats", []), t_s, t_e, words=tinfo.get("words"), scene_id=sc["id"]) if sc.get("beats") else []
         scene_windows.append((t_s, t_e, i, sc, b_wins))
 
     n_total_beats = sum(len(x[4]) for x in scene_windows)

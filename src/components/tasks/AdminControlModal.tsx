@@ -7,17 +7,44 @@ import {
   Download,
   Eye,
   EyeOff,
+  Gamepad2,
   History,
   Lock,
   LogOut,
+  Pencil,
+  Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Settings2,
   ShieldCheck,
+  Trash2,
+  Trophy,
   Unlock,
   X,
 } from 'lucide-react';
 import type { TaskAssignmentMeta, TaskQuestionItem } from '../../types/geosfer';
+import {
+  MECHANIC_LABELS,
+  QUIZ_GAMES,
+  SPHERE_QUIZ_META,
+  type SphereQuizCategory,
+} from '../../data/quizGamesData';
+import {
+  deleteQuestionOverride,
+  downloadQuizAttemptsCsv,
+  formatElapsedMs,
+  getEditableQuestionsForGame,
+  getLeaderboard,
+  isGameLocked,
+  resetGameOverrides,
+  saveQuestionOverride,
+  setQuizLock,
+  setSphereLock,
+  supportsQuestionOverrides,
+  type EditableQuizQuestion,
+  type QuizAttemptRecord,
+} from '../../lib/quizStore';
 import {
   adminToggleAssignment,
   adminToggleGlobalPortal,
@@ -42,7 +69,7 @@ export interface AdminControlModalProps {
   onPortalStateChanged?: () => void;
 }
 
-type AdminTabId = 'kontrol' | 'penilaian' | 'audit';
+type AdminTabId = 'kontrol' | 'penilaian' | 'kuis' | 'kelola_kuis' | 'audit';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -147,6 +174,25 @@ export function AdminControlModal({
   const [gradeScoreDraft, setGradeScoreDraft] = useState<string>('');
   const [gradeFeedbackDraft, setGradeFeedbackDraft] = useState<string>('');
 
+  // Rekap Kuis lokal (quizStore) states
+  const [quizAttempts, setQuizAttempts] = useState<QuizAttemptRecord[]>([]);
+  const [quizFilterSphere, setQuizFilterSphere] = useState<'ALL' | SphereQuizCategory>('ALL');
+  const [quizFilterGameId, setQuizFilterGameId] = useState<string>('ALL');
+  const [quizSearchQuery, setQuizSearchQuery] = useState<string>('');
+
+  // Kelola Kuis & Bank Soal (Locks + CRUD) states
+  const editableQuizGames = useMemo(
+    () => QUIZ_GAMES.filter((g) => supportsQuestionOverrides(g)),
+    []
+  );
+  const [quizLockVersion, setQuizLockVersion] = useState<number>(0);
+  const [selectedBankGameId, setSelectedBankGameId] = useState<string>(
+    () => QUIZ_GAMES.find((g) => supportsQuestionOverrides(g))?.id ?? ''
+  );
+  const [bankVersion, setBankVersion] = useState<number>(0);
+  const [editingQuestion, setEditingQuestion] = useState<EditableQuizQuestion | null>(null);
+  const [isAddingQuestion, setIsAddingQuestion] = useState<boolean>(false);
+
   // Watch auth session changes (OWASP: auto-reset to login view on session expiry)
   useEffect(() => {
     let mounted = true;
@@ -208,6 +254,7 @@ export function AdminControlModal({
       });
       setSubmissions(submissionRows);
       setAuditLogs(auditRows);
+      setQuizAttempts(getLeaderboard());
     } catch (err) {
       setBannerError(
         err instanceof Error ? err.message : 'Gagal memuat data Panel Kontrol Guru.'
@@ -219,6 +266,7 @@ export function AdminControlModal({
 
   useEffect(() => {
     if (isOpen && sessionInfo.isAdmin) {
+      setQuizAttempts(getLeaderboard());
       void loadAdminDashboardData();
     }
   }, [isOpen, sessionInfo.isAdmin, loadAdminDashboardData]);
@@ -467,6 +515,142 @@ export function AdminControlModal({
     }
   };
 
+  const filteredQuizAttempts = useMemo<QuizAttemptRecord[]>(() => {
+    const q = quizSearchQuery.trim().toLowerCase();
+    return quizAttempts.filter((item) => {
+      if (quizFilterSphere !== 'ALL' && item.sphere !== quizFilterSphere) {
+        return false;
+      }
+      if (quizFilterGameId !== 'ALL' && item.gameId !== quizFilterGameId) {
+        return false;
+      }
+      if (q.length > 0) {
+        const hay = `${item.studentName} ${item.studentClass} ${item.gameTitle}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+  }, [quizAttempts, quizFilterSphere, quizFilterGameId, quizSearchQuery]);
+
+  const quizSummaryStats = useMemo(() => {
+    const uniqueNames = new Set(
+      filteredQuizAttempts.map((a) => a.studentName.trim().toLowerCase())
+    );
+    const avgPercent =
+      filteredQuizAttempts.length > 0
+        ? Math.round(
+            filteredQuizAttempts.reduce((acc, item) => acc + item.scorePercent, 0) /
+              filteredQuizAttempts.length
+          )
+        : 0;
+    return {
+      totalAttempts: filteredQuizAttempts.length,
+      uniqueStudents: uniqueNames.size,
+      avgPercent,
+    };
+  }, [filteredQuizAttempts]);
+
+  const handleExportQuizCsv = (): void => {
+    if (filteredQuizAttempts.length === 0) {
+      setBannerError('Belum ada data hasil Kuis Interaktif pada filter saat ini untuk diunduh.');
+      return;
+    }
+    downloadQuizAttemptsCsv(filteredQuizAttempts);
+    setBannerSuccess(
+      `Mengunduh ${filteredQuizAttempts.length} baris rekap Kuis Interaktif (.CSV) yang telah diamankan dari Formula Injection.`
+    );
+  };
+
+  const selectedBankGame = useMemo(
+    () => editableQuizGames.find((g) => g.id === selectedBankGameId) ?? null,
+    [editableQuizGames, selectedBankGameId]
+  );
+
+  const bankQuestions = useMemo<EditableQuizQuestion[]>(() => {
+    void bankVersion;
+    if (!selectedBankGame) return [];
+    return getEditableQuestionsForGame(selectedBankGame);
+  }, [selectedBankGame, bankVersion]);
+
+  const handleToggleSphereLock = (sphere: SphereQuizCategory, locked: boolean): void => {
+    setSphereLock(sphere, locked);
+    setQuizLockVersion((v) => v + 1);
+    const meta = SPHERE_QUIZ_META[sphere];
+    setBannerSuccess(
+      locked
+        ? `Seluruh game ${meta.babLabel} · ${meta.label} berhasil DIKUNCI.`
+        : `Seluruh game ${meta.babLabel} · ${meta.label} berhasil DIBUKA.`
+    );
+  };
+
+  const handleToggleSingleQuizLock = (
+    gameId: string,
+    title: string,
+    locked: boolean
+  ): void => {
+    setQuizLock(gameId, locked);
+    setQuizLockVersion((v) => v + 1);
+    setBannerSuccess(
+      locked ? `Game "${title}" berhasil DIKUNCI.` : `Game "${title}" berhasil DIBUKA.`
+    );
+  };
+
+  const handleStartAddQuestion = (): void => {
+    setIsAddingQuestion(true);
+    setEditingQuestion({
+      id: `custom-${Date.now()}`,
+      prompt: '',
+      options: ['', '', '', ''],
+      correctIndex: 0,
+      explanation: '',
+    });
+  };
+
+  const handleSaveBankQuestion = (e: React.FormEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    if (!selectedBankGame || !editingQuestion) return;
+    const cleanPrompt = editingQuestion.prompt.trim();
+    const cleanOptions = editingQuestion.options.map((o) => o.trim());
+    if (!cleanPrompt || cleanOptions.some((o) => !o)) {
+      setBannerError('Pertanyaan dan semua 4 pilihan jawaban wajib diisi.');
+      return;
+    }
+    saveQuestionOverride(selectedBankGame.id, {
+      ...editingQuestion,
+      prompt: cleanPrompt,
+      options: cleanOptions,
+      explanation: editingQuestion.explanation.trim() || 'Pembahasan ditambahkan oleh guru.',
+    });
+    setBankVersion((v) => v + 1);
+    setEditingQuestion(null);
+    setIsAddingQuestion(false);
+    setBannerSuccess(
+      isAddingQuestion
+        ? `Soal baru berhasil ditambahkan ke "${selectedBankGame.shortTitle}".`
+        : `Perubahan soal pada "${selectedBankGame.shortTitle}" berhasil disimpan.`
+    );
+  };
+
+  const handleDeleteBankQuestion = (questionId: string): void => {
+    if (!selectedBankGame) return;
+    deleteQuestionOverride(selectedBankGame.id, questionId);
+    setBankVersion((v) => v + 1);
+    if (editingQuestion?.id === questionId) {
+      setEditingQuestion(null);
+      setIsAddingQuestion(false);
+    }
+    setBannerSuccess(`Soal berhasil dihapus dari "${selectedBankGame.shortTitle}".`);
+  };
+
+  const handleResetBankGame = (): void => {
+    if (!selectedBankGame) return;
+    resetGameOverrides(selectedBankGame.id);
+    setBankVersion((v) => v + 1);
+    setEditingQuestion(null);
+    setIsAddingQuestion(false);
+    setBannerSuccess(`Bank soal "${selectedBankGame.shortTitle}" dikembalikan ke bawaan.`);
+  };
+
   const handleExportCsv = (): void => {
     if (filteredSubmissions.length === 0) {
       setBannerError('Belum ada data pengumpulan siswa pada filter saat ini untuk diunduh.');
@@ -708,6 +892,43 @@ export function AdminControlModal({
                 >
                   <ClipboardList className="w-4 h-4" aria-hidden="true" />
                   <span>Pengumpulan & Penilaian ({submissions.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'kuis'}
+                  onClick={() => {
+                    setQuizAttempts(getLeaderboard());
+                    setActiveTab('kuis');
+                  }}
+                  className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors ${
+                    activeTab === 'kuis'
+                      ? 'bg-[#38BDF8] border-[#38BDF8] text-[#04131E]'
+                      : 'bg-[#09131D] hover:bg-[#132334] border-[#1D334A] text-[#9EB5C9]'
+                  }`}
+                >
+                  <Gamepad2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Rekap Kuis ({quizAttempts.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'kelola_kuis'}
+                  onClick={() => {
+                    setQuizLockVersion((v) => v + 1);
+                    setBankVersion((v) => v + 1);
+                    setActiveTab('kelola_kuis');
+                  }}
+                  className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors ${
+                    activeTab === 'kelola_kuis'
+                      ? 'bg-[#38BDF8] border-[#38BDF8] text-[#04131E]'
+                      : 'bg-[#09131D] hover:bg-[#132334] border-[#1D334A] text-[#9EB5C9]'
+                  }`}
+                >
+                  <Settings2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Kelola Kuis &amp; Soal</span>
                 </button>
 
                 <button
@@ -1283,6 +1504,553 @@ export function AdminControlModal({
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* TAB 2B: REKAP KUIS INTERAKTIF (LOKAL) */}
+              {activeTab === 'kuis' && (
+                <div className="space-y-5">
+                  {/* Ringkasan Cepat */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="rounded-xl bg-[#09131D] border border-[#1D334A] p-4">
+                      <span className="block text-xs text-[#9EB5C9]">Total Percobaan</span>
+                      <span className="font-display text-2xl font-bold text-[#EEF5FA] tabular-nums">
+                        {quizSummaryStats.totalAttempts}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-[#09131D] border border-[#1D334A] p-4">
+                      <span className="block text-xs text-[#9EB5C9]">Siswa Unik</span>
+                      <span className="font-display text-2xl font-bold text-[#38BDF8] tabular-nums">
+                        {quizSummaryStats.uniqueStudents}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-[#09131D] border border-[#1D334A] p-4">
+                      <span className="block text-xs text-[#9EB5C9]">Rata-rata Skor</span>
+                      <span className="font-display text-2xl font-bold text-[#34D399] tabular-nums">
+                        {quizSummaryStats.avgPercent}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Filter & Tombol Unduh CSV Kuis */}
+                  <div className="rounded-2xl bg-[#09131D] border border-[#1D334A] p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                      <div>
+                        <label
+                          htmlFor="quiz-filter-sphere"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1"
+                        >
+                          Filter Bab Geosfer
+                        </label>
+                        <select
+                          id="quiz-filter-sphere"
+                          value={quizFilterSphere}
+                          onChange={(e) => {
+                            setQuizFilterSphere(e.target.value as 'ALL' | SphereQuizCategory);
+                            setQuizFilterGameId('ALL');
+                          }}
+                          className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#0E1A26] border border-[#1D334A] text-sm text-[#EEF5FA] focus:outline-none focus:border-[#38BDF8]"
+                        >
+                          <option value="ALL">Semua Bab ({QUIZ_GAMES.length} Game)</option>
+                          <option value="litosfer">Bab 4 · Litosfer</option>
+                          <option value="atmosfer">Bab 5 · Atmosfer</option>
+                          <option value="hidrosfer">Bab 6 · Hidrosfer</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="quiz-filter-game"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1"
+                        >
+                          Filter Game Kuis
+                        </label>
+                        <select
+                          id="quiz-filter-game"
+                          value={quizFilterGameId}
+                          onChange={(e) => setQuizFilterGameId(e.target.value)}
+                          className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#0E1A26] border border-[#1D334A] text-sm text-[#EEF5FA] focus:outline-none focus:border-[#38BDF8]"
+                        >
+                          <option value="ALL">Semua Game</option>
+                          {QUIZ_GAMES.filter(
+                            (g) => quizFilterSphere === 'ALL' || g.sphere === quizFilterSphere
+                          ).map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.shortTitle}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="quiz-search-student"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1"
+                        >
+                          Cari Nama atau Kelas
+                        </label>
+                        <div className="relative flex items-center">
+                          <Search
+                            className="w-4 h-4 text-[#9EB5C9] absolute left-3 pointer-events-none"
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="quiz-search-student"
+                            type="search"
+                            value={quizSearchQuery}
+                            onChange={(e) => setQuizSearchQuery(e.target.value)}
+                            placeholder="Ketik nama / kelas..."
+                            className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl bg-[#0E1A26] border border-[#1D334A] text-sm text-[#EEF5FA] placeholder-[#67829B] focus:outline-none focus:border-[#38BDF8]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportQuizCsv}
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#041B18] font-bold text-sm shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#99F6E4]"
+                    >
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <span>Unduh Rekap Kuis (.CSV)</span>
+                    </button>
+                  </div>
+
+                  {/* Tabel Leaderboard Kuis Lokal */}
+                  <div className="rounded-2xl bg-[#09131D] border border-[#1D334A] overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-[#1D334A] flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Trophy className="w-4 h-4 text-[#FBBF24]" aria-hidden="true" />
+                        <h3 className="font-display text-sm sm:text-base font-bold text-[#EEF5FA]">
+                          Papan Peringkat Lokal Kuis Interaktif
+                        </h3>
+                      </div>
+                      <span className="text-xs text-[#9EB5C9]">
+                        Urutan: Benar terbanyak → Waktu tercepat
+                      </span>
+                    </div>
+
+                    {filteredQuizAttempts.length === 0 ? (
+                      <div className="p-8 text-center text-sm text-[#9EB5C9]">
+                        Belum ada data skor Kuis Interaktif lokal yang cocok dengan filter saat ini.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto max-h-[460px]">
+                        <table className="w-full text-left border-collapse text-sm">
+                          <thead className="sticky top-0 bg-[#0E1A26] border-b border-[#1D334A] text-xs font-semibold text-[#9EB5C9]">
+                            <tr>
+                              <th className="py-3 px-4">#</th>
+                              <th className="py-3 px-4">Siswa &amp; Kelas</th>
+                              <th className="py-3 px-4">Game &amp; Bab</th>
+                              <th className="py-3 px-4 text-right">Benar / Salah</th>
+                              <th className="py-3 px-4 text-right">Skor</th>
+                              <th className="py-3 px-4 text-right">Durasi</th>
+                              <th className="py-3 px-4 text-right">Waktu Selesai</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#1D334A]">
+                            {filteredQuizAttempts.map((entry, idx) => {
+                              const sphereMeta = SPHERE_QUIZ_META[entry.sphere];
+                              return (
+                                <tr
+                                  key={entry.id}
+                                  className="hover:bg-[#112030] transition-colors"
+                                >
+                                  <td className="py-3 px-4 font-bold text-[#BAE6FD] tabular-nums whitespace-nowrap">
+                                    #{idx + 1}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <span className="block font-semibold text-[#EEF5FA]">
+                                      {entry.studentName}
+                                    </span>
+                                    <span className="block text-xs text-[#9EB5C9]">
+                                      {entry.studentClass || 'Tanpa keterangan kelas'}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <span className="block text-[#EEF5FA] font-medium">
+                                      {entry.gameTitle}
+                                    </span>
+                                    <span className="block text-xs text-[#9EB5C9]">
+                                      {sphereMeta.babLabel} · {sphereMeta.label}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+                                    <span className="font-semibold text-[#34D399]">
+                                      {entry.correctCount}
+                                    </span>
+                                    <span className="text-[#67829B]"> / </span>
+                                    <span className="font-semibold text-[#FB7185]">
+                                      {entry.wrongCount}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 text-right font-bold text-[#EEF5FA] tabular-nums whitespace-nowrap">
+                                    {entry.scorePercent}%
+                                  </td>
+                                  <td className="py-3 px-4 text-right text-xs font-semibold text-[#BAE6FD] tabular-nums whitespace-nowrap">
+                                    {formatElapsedMs(entry.elapsedMs)}
+                                  </td>
+                                  <td className="py-3 px-4 text-right text-xs text-[#9EB5C9] tabular-nums whitespace-nowrap">
+                                    {new Date(entry.createdAt).toLocaleString('id-ID', {
+                                      dateStyle: 'short',
+                                      timeStyle: 'short',
+                                    })}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2C: KELOLA KUIS & BANK SOAL (LOCK + CRUD) */}
+              {activeTab === 'kelola_kuis' && (
+                <div className="space-y-6">
+                  {/* Akses Kuis per Bab & per Game */}
+                  <section className="rounded-2xl bg-[#09131D] border border-[#1D334A] p-5 space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="font-display text-base sm:text-lg font-bold text-[#EEF5FA]">
+                        Akses Kuis Interaktif (Buka / Kunci)
+                      </h3>
+                      <p className="text-xs text-[#9EB5C9] leading-relaxed">
+                        Default: <strong className="text-[#EEF5FA]">Mode Lokal</strong> = semua
+                        game terbuka; <strong className="text-[#EEF5FA]">Mode Live</strong> = Bab
+                        4 terbuka, Bab 5 &amp; 6 terkunci sampai dibuka guru.
+                      </p>
+                    </div>
+
+                    {/* Quick Toggle per Bab */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {(['litosfer', 'atmosfer', 'hidrosfer'] as SphereQuizCategory[]).map(
+                        (sphereId) => {
+                          void quizLockVersion;
+                          const meta = SPHERE_QUIZ_META[sphereId];
+                          const gamesInSphere = QUIZ_GAMES.filter((g) => g.sphere === sphereId);
+                          const lockedCount = gamesInSphere.filter((g) =>
+                            isGameLocked(g.id, g.sphere)
+                          ).length;
+                          const allLocked = lockedCount === gamesInSphere.length;
+
+                          return (
+                            <div
+                              key={sphereId}
+                              className="rounded-xl bg-[#0E1A26] border border-[#1D334A] p-4 space-y-3"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div>
+                                  <p className="text-xs font-semibold text-[#BAE6FD]">
+                                    {meta.babLabel}
+                                  </p>
+                                  <p className="text-sm font-bold text-[#EEF5FA]">{meta.label}</p>
+                                </div>
+                                <span
+                                  className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${
+                                    allLocked
+                                      ? 'bg-[#261B0A] border-[#6E4D16] text-[#FDE68A]'
+                                      : 'bg-[#092C20] border-[#17664B] text-[#A7F3D0]'
+                                  }`}
+                                >
+                                  {gamesInSphere.length - lockedCount}/{gamesInSphere.length}{' '}
+                                  terbuka
+                                </span>
+                              </div>
+
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSphereLock(sphereId, false)}
+                                  className="flex-1 inline-flex items-center justify-center gap-1 min-h-[38px] rounded-lg bg-[#092C20] hover:bg-[#0D3D2D] border border-[#17664B] text-xs font-semibold text-[#A7F3D0]"
+                                >
+                                  <Unlock className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Buka Bab</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSphereLock(sphereId, true)}
+                                  className="flex-1 inline-flex items-center justify-center gap-1 min-h-[38px] rounded-lg bg-[#261B0A] hover:bg-[#38270E] border border-[#6E4D16] text-xs font-semibold text-[#FDE68A]"
+                                >
+                                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Kunci Bab</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        }
+                      )}
+                    </div>
+
+                    {/* Toggle Individual per Game */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+                      {QUIZ_GAMES.map((game) => {
+                        void quizLockVersion;
+                        const locked = isGameLocked(game.id, game.sphere);
+                        const meta = SPHERE_QUIZ_META[game.sphere];
+                        return (
+                          <div
+                            key={game.id}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1A26] border border-[#1D334A] px-3 py-2.5"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#EEF5FA] truncate">
+                                {game.shortTitle}
+                              </p>
+                              <p className="text-[11px] text-[#9EB5C9] truncate">
+                                {meta.label} · {MECHANIC_LABELS[game.mechanic]}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleToggleSingleQuizLock(game.id, game.shortTitle, !locked)
+                              }
+                              className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-lg border text-[11px] font-semibold shrink-0 transition-colors ${
+                                locked
+                                  ? 'bg-[#261B0A] hover:bg-[#38270E] border-[#6E4D16] text-[#FDE68A]'
+                                  : 'bg-[#092C20] hover:bg-[#0D3D2D] border-[#17664B] text-[#A7F3D0]'
+                              }`}
+                            >
+                              {locked ? (
+                                <>
+                                  <Lock className="w-3 h-3" aria-hidden="true" />
+                                  <span>Terkunci</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Unlock className="w-3 h-3" aria-hidden="true" />
+                                  <span>Terbuka</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {/* Bank Soal Kuis (CRUD) */}
+                  <section className="rounded-2xl bg-[#09131D] border border-[#1D334A] p-5 space-y-4">
+                    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+                      <div className="flex-1 max-w-md">
+                        <label
+                          htmlFor="bank-game-select"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                        >
+                          Pilih Game untuk Kelola Bank Soal
+                        </label>
+                        <select
+                          id="bank-game-select"
+                          value={selectedBankGameId}
+                          onChange={(e) => {
+                            setSelectedBankGameId(e.target.value);
+                            setEditingQuestion(null);
+                            setIsAddingQuestion(false);
+                          }}
+                          className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#0E1A26] border border-[#1D334A] text-sm text-[#EEF5FA] focus:outline-none focus:border-[#38BDF8]"
+                        >
+                          {editableQuizGames.map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {SPHERE_QUIZ_META[g.sphere].babLabel} · {g.shortTitle} (
+                              {MECHANIC_LABELS[g.mechanic]})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleStartAddQuestion}
+                          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#04131E] text-xs font-bold"
+                        >
+                          <Plus className="w-4 h-4" aria-hidden="true" />
+                          <span>Tambah Soal Baru</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleResetBankGame}
+                          className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#132334] hover:bg-[#1B3148] border border-[#264564] text-xs font-semibold text-[#EEF5FA]"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Reset ke Default</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Form Edit / Tambah Soal */}
+                    {editingQuestion && (
+                      <form
+                        onSubmit={handleSaveBankQuestion}
+                        className="rounded-xl bg-[#0E1A26] border border-[#38BDF8]/50 p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-sm font-bold text-[#BAE6FD]">
+                            {isAddingQuestion ? 'Tambah Soal Baru' : 'Edit Soal'}
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingQuestion(null);
+                              setIsAddingQuestion(false);
+                            }}
+                            className="text-xs text-[#9EB5C9] hover:text-[#EEF5FA]"
+                          >
+                            Batal
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs text-[#9EB5C9] mb-1">
+                            Pertanyaan
+                          </label>
+                          <textarea
+                            rows={2}
+                            required
+                            value={editingQuestion.prompt}
+                            onChange={(e) =>
+                              setEditingQuestion({ ...editingQuestion, prompt: e.target.value })
+                            }
+                            className="w-full p-2.5 rounded-lg bg-[#09131D] border border-[#1D334A] text-sm text-[#EEF5FA] focus:outline-none focus:border-[#38BDF8]"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {[0, 1, 2, 3].map((optIdx) => (
+                            <div key={optIdx}>
+                              <label className="block text-xs text-[#9EB5C9] mb-1">
+                                Pilihan {OPTION_LETTERS[optIdx]}
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={editingQuestion.options[optIdx] ?? ''}
+                                onChange={(e) => {
+                                  const nextOpts = [...editingQuestion.options];
+                                  while (nextOpts.length < 4) nextOpts.push('');
+                                  nextOpts[optIdx] = e.target.value;
+                                  setEditingQuestion({
+                                    ...editingQuestion,
+                                    options: nextOpts,
+                                  });
+                                }}
+                                className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-[#09131D] border border-[#1D334A] text-sm text-[#EEF5FA] focus:outline-none focus:border-[#38BDF8]"
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div>
+                            <label className="block text-xs text-[#9EB5C9] mb-1">
+                              Jawaban Benar
+                            </label>
+                            <select
+                              value={editingQuestion.correctIndex}
+                              onChange={(e) =>
+                                setEditingQuestion({
+                                  ...editingQuestion,
+                                  correctIndex: Number(e.target.value),
+                                })
+                              }
+                              className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-[#09131D] border border-[#1D334A] text-sm text-[#EEF5FA]"
+                            >
+                              {[0, 1, 2, 3].map((idx) => (
+                                <option key={idx} value={idx}>
+                                  Pilihan {OPTION_LETTERS[idx]}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block text-xs text-[#9EB5C9] mb-1">
+                              Pembahasan
+                            </label>
+                            <input
+                              type="text"
+                              value={editingQuestion.explanation}
+                              onChange={(e) =>
+                                setEditingQuestion({
+                                  ...editingQuestion,
+                                  explanation: e.target.value,
+                                })
+                              }
+                              placeholder="Penjelasan ilmiah singkat untuk siswa..."
+                              className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-[#09131D] border border-[#1D334A] text-sm text-[#EEF5FA]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-1">
+                          <button
+                            type="submit"
+                            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#34D399] text-[#031710] text-xs font-bold"
+                          >
+                            <Check className="w-4 h-4" aria-hidden="true" />
+                            <span>Simpan Soal</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {/* Daftar Soal Aktif */}
+                    <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                      {bankQuestions.length === 0 ? (
+                        <div className="p-6 text-center text-sm text-[#9EB5C9]">
+                          Belum ada soal tersedia untuk game ini.
+                        </div>
+                      ) : (
+                        bankQuestions.map((q, idx) => (
+                          <div
+                            key={q.id}
+                            className="rounded-xl bg-[#0E1A26] border border-[#1D334A] p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                          >
+                            <div className="space-y-1 min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="font-bold text-[#BAE6FD]">
+                                  Soal #{idx + 1}
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-[#092C20] border border-[#17664B] text-[#A7F3D0] font-semibold">
+                                  Kunci: {OPTION_LETTERS[q.correctIndex] ?? q.correctIndex + 1}
+                                </span>
+                              </div>
+                              <p className="text-sm text-[#EEF5FA] font-medium">{q.prompt}</p>
+                              <p className="text-xs text-[#9EB5C9]">
+                                {q.explanation}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsAddingQuestion(false);
+                                  setEditingQuestion({
+                                    ...q,
+                                    options: [...q.options],
+                                  });
+                                }}
+                                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg bg-[#132334] hover:bg-[#1B3148] border border-[#264564] text-xs font-semibold text-[#EEF5FA]"
+                              >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBankQuestion(q.id)}
+                                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg bg-[#291317] hover:bg-[#3A1A20] border border-[#7A2733] text-xs font-semibold text-[#FECDD3]"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Hapus</span>
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </section>
                 </div>
               )}
 

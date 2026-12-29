@@ -156,9 +156,9 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
       summary:
         'Air hujan yang meresap ke pori tanah (infiltrasi) dan batuan bawah tanah (perkolasi) tersimpan dalam lapisan batuan berpori (akuifer) sebagai air tanah freatik (dangkal) maupun air tanah artesis (dalam tertekan).',
       theoryDetail: [
-        'Air tanah freatik terletak dangkal di atas lapisan batuan kedap air (impermeable) pertama dan menjadi sumber sumur gali rumah tangga. Air freatik cepat terisi kembali oleh hujan, namun sangat rentan tercemar rembesan limbah domestik dan tangki septik.',
-        'Air tanah artesis terperangkap di antara dua lapisan batuan kedap air pada kedalaman puluhan hingga ratusan meter sehingga bertekanan hidrostatis tinggi. Airnya lebih jernih dan terlindung dari pencemaran permukaan, tetapi pengisian ulangnya butuh waktu sangat lama.',
-        'Di kawasan pesisir padat penduduk, betonisasi lahan resapan dan penyedotan air tanah berlebihan menurunkan tekanan air tawar sehingga air laut menyusup masuk ke sumur warga (intrusi air laut). Solusinya meliputi lubang resapan biopori, sumur resapan, dan pemanenan air hujan (rainwater harvesting).',
+        'Air tanah freatik terletak dangkal di atas lapisan batuan kedap air (impermeable) pertama dan menjadi sumber sumur gali rumah tangga. Air freatik cepat terisi kembali oleh hujan, namun sangat rentan tercemar rembesan limbah domestik dan tangki septik (septic tank).',
+        'Air tanah artesis terperangkap di antara dua lapisan batuan kedap air pada kedalaman puluhan hingga ratusan meter sehingga bertekanan hidrostatis tinggi (tinggi tekanannya ditunjukkan oleh muka piezometrik). Airnya lebih jernih dan terlindung dari pencemaran permukaan, tetapi pengisian ulangnya butuh waktu sangat lama.',
+        'Di kawasan pesisir padat penduduk, betonisasi lahan resapan dan penyedotan air tanah berlebihan menurunkan tekanan air tawar sehingga air laut menyusup masuk ke sumur warga (intrusi air laut)—dipantau secara ilmiah melalui kenaikan konduktivitas listrik dan kadar klorida. Solusinya meliputi lubang resapan biopori, sumur resapan, dan pemanenan air hujan (rainwater harvesting).',
       ],
       realWorldAppearance:
         'Secara kasat mata, keberadaan akuifer dan aliran air bawah tanah tampak langsung pada mata air pegunungan yang jernih serta sungai bawah tanah di dalam gua batu kapur (karst) yang memancarkan air biru-kehijauan bening tersaring oleh pori batuan.',
@@ -201,7 +201,7 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
             id: 'ak-c3',
             xPercent: 74,
             yPercent: 48,
-            label: 'Dinding Kedap Air (Aquitard)',
+            label: 'Dinding Kedap Air (Akuitard / Akuiklud)',
             detail: 'Lapisan batuan rapat yang menahan air agar tidak lolos lebih dalam sehingga membentuk muka air tanah stabil.',
           },
         ],
@@ -221,7 +221,7 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
         'Zona pesisir pasang surut (litoral) dan laut dangkal di atas paparan benua (neritik, 0–200 m) yang masih ditembus sinar matahari hingga dasar laut sehingga menjadi pusat terumbu karang, padang lamun, dan perikanan dunia.',
       theoryDetail: [
         'Zona Litoral adalah jalur pantai yang terletak di antara garis pasang tertinggi dan garis surut terendah (tempat tumbuhnya hutan mangrove penyaring sedimen dan penyerap blue carbon).',
-        'Zona Neritik membentang di atas Paparan Benua (Continental Shelf) hingga kedalaman ±200 meter. Karena cahaya matahari masih menembus kolom air (zona fotik), fitoplankton, padang lamun, dan alga simbiotik terumbu karang (zooxanthellae) berfotosintesis secara maksimal sebagai fondasi rantai makanan laut.',
+        'Zona Neritik membentang di atas Paparan Benua (Continental Shelf) hingga kedalaman ±200 meter. Karena cahaya matahari masih menembus kolom air (zona fotik / zona eufotik), fitoplankton, padang lamun, dan alga simbiotik terumbu karang (zooxanthellae) berfotosintesis secara maksimal sebagai fondasi rantai makanan laut.',
         'Laut dangkal di atas paparan benua seperti Laut Jawa dan Laut Arafuru (Paparan Sahul) terbentuk sebagai Laut Transgresi akibat naiknya permukaan laut menggenangi dataran benua pada akhir Zaman Es.',
       ],
       realWorldAppearance:
@@ -488,7 +488,7 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
         'Bentuk lembah dan jaringan pola aliran sungai mencerminkan kemiringan lereng, jenis batuan, serta struktur geologi (lipatan, patahan, gunung api) wilayah yang dilaluinya.',
       bullets: [
         'Morfologi Hulu–Tengah–Hilir: Hulu (lereng curam, lembah V, air terjun, erosi vertikal); Tengah (lereng sedang, lembah mulai melebar); Hilir (lereng landai, kelokan meander, oxbow lake, dataran banjir, delta).',
-        'Pola Dendritik: Menyerupai percabangan ranting pohon tidak teratur; berkembang di dataran rendah berbatuan sedimen homogen yang relatif datar (contoh: sungai-sungai besar Kalimantan dan dataran rendah Papua).',
+        'Pola Dendritik: Menyerupai percabangan ranting pohon tidak teratur; berkembang di dataran rendah berbatuan sedimen homogen yang relatif datar (contoh: Sungai Kapuas di Kalimantan dan sungai-sungai besar dataran rendah Papua).',
         'Pola Radial (Sentrifugal & Sentripetal): Radial sentrifugal menyebar menjauhi puncak kerucut gunung api/kubah; radial sentripetal memusat menuju cekungan danau atau kaldera.',
         'Pola Trellis, Rektangular & Anular: Trellis berbentuk tulang daun sejajar pada pegunungan lipatan (antiklinal–sinklinal); Rektangular berbelok siku-siku 90° mengikuti jalur patahan/rekahan; Anular melingkar di sekitar kubah batuan tererosi.',
       ],
@@ -518,7 +518,7 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
         'Diakui sebagai negara kepulauan melalui UNCLOS 1982 (berawal dari Deklarasi Djuanda 1957), perairan Indonesia terbagi atas zona hukum maritim tegas di atas relief dasar laut yang beragam.',
       bullets: [
         'Morfologi Dasar Laut & Jenis Laut: Paparan benua (<200 m, laut transgresi seperti Laut Jawa & Arafuru), lereng benua, dataran abisal, punggung tengah samudra, gunung laut (seamount/guyot), dan palung laut (laut ingresi seperti Laut Banda & Palung Jawa).',
-        'Laut Teritorial (12 Mil Laut) & Zona Tambahan (24 Mil Laut): Pada Laut Teritorial berlaku kedaulatan penuh NKRI atas air, dasar laut, tanah di bawahnya, dan ruang udara (kapal asing punya hak lintas damai). Pada Zona Tambahan (24 mil) berlaku pengawasan bea cukai, fiskal, imigrasi, dan sanitasi.',
+        'Perairan Kepulauan & Laut Teritorial (12 Mil Laut) / Zona Tambahan (24 Mil Laut): Perairan Kepulauan adalah seluruh perairan di dalam garis pangkal lurus kepulauan NKRI di mana Indonesia memegang kedaulatan penuh. Pada Laut Teritorial (12 mil laut) berlaku kedaulatan penuh atas air, dasar laut, tanah di bawahnya, dan ruang udara (kapal asing punya hak lintas damai), sedangkan pada Zona Tambahan (24 mil) berlaku pengawasan bea cukai, fiskal, imigrasi, dan sanitasi.',
         'Zona Ekonomi Eksklusif / ZEE (200 Mil Laut): Indonesia memiliki hak berdaulat (sovereign rights) untuk mengeksplorasi, mengeksploitasi, mengonservasi, dan mengelola seluruh SDA hayati & nonhayati, sedangkan kebebasan pelayaran/penerbangan internasional tetap dihormati.',
         'Landas Kontinen (≤200 m / maks. 350 mil laut) & ALKI: Hak eksklusif atas migas, mineral, dan biota dasar laut; serta tiga Alur Laut Kepulauan Indonesia (ALKI I, II, dan ALKI III yang melintas dekat perairan Papua Barat Daya).',
       ],
@@ -533,7 +533,7 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
         'Massa air samudra bersifat sangat dinamis—dipengaruhi kadar garam (salinitas), perbedaan suhu termoklin, sirkulasi arus global, gelombang angin, serta gaya tarik gravitasi Bulan dan Matahari.',
       bullets: [
         'Salinitas (Rata-rata 35‰): Garam laut (terutama NaCl) berasal dari pelarutan mineral batuan daratan yang dibawa sungai dan aktivitas vulkanik dasar laut. Salinitas naik jika penguapan tinggi dan turun di dekat muara sungai besar atau daerah bercurah hujan tinggi.',
-        'Arus Lintas Indonesia (Arlindo) & Upwelling: Arlindo mengalirkan massa air dari Samudra Pasifik melintasi perairan timur Indonesia menuju Samudra Hindia. Upwelling mengangkat air dingin laut dalam kaya nutrien ke permukaan sehingga memicu kelimpahan plankton dan ikan.',
+        'Arus Lintas Indonesia (Arlindo) & Upwelling: Arlindo mengalirkan massa air dari Samudra Pasifik melintasi jalur utama seperti Selat Makassar dan perairan timur Indonesia menuju Samudra Hindia. Upwelling mengangkat air dingin laut dalam kaya nutrien ke permukaan sehingga memicu kelimpahan plankton dan ikan—misalnya ikan lemuru pada zona upwelling Selat Bali.',
         'Gelombang Laut: Umumnya dibangkitkan gesekan angin di permukaan laut (dipengaruhi kecepatan angin, lama bertiup, dan jarak seret/fetch), sementara tsunami dipicu gangguan tektonik/vulkanik dasar laut.',
         'Pasang Surut (Tides): Naik-turunnya muka laut periodik akibat gravitasi Bulan dan Matahari—Pasang Purnama (Spring Tide, sangat tinggi saat Bulan Baru/Purnama segaris) dan Pasang Perbani (Neap Tide, minimum saat sudut 90°).',
       ],
@@ -548,7 +548,7 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
         'Lebih dari 80% polutan laut berasal dari daratan. Perlindungan laut menuntut sinergi prinsip Ekonomi Biru, tiga benteng ekosistem pesisir, aksi 3R rumah tangga, dan data resmi lembaga negara.',
       bullets: [
         'Empat Pencemar Utama: Sampah plastik & mikroplastik (<5 mm, mengalami bioakumulasi di rantai makanan), limbah detergen/pupuk kaya fosfat-nitrat pemicu Eutrofikasi (algal bloom & hipoksia), tumpahan minyak (oil spill)/B3, dan sedimentasi lumpur hulu.',
-        'Efek Domino Tiga Benteng Pesisir: Jika Hutan Mangrove (peredam abrasi, penyaring lumpur, penyerap blue carbon) ditebang → lumpur lolos menimbun Padang Lamun (stabilisator dasar laut & pakan dugong/penyu) → air keruh mematikan fotosintesis Terumbu Karang.',
+        'Efek Domino Tiga Benteng Pesisir (Nature-Based Solution): Sabuk Hutan Mangrove merupakan Nature-Based Solution (solusi berbasis alam) peredam abrasi, penyaring lumpur, dan penyerap blue carbon. Jika ditebang → lumpur lolos menimbun Padang Lamun (stabilisator dasar laut & pakan dugong/penyu) → air keruh mematikan fotosintesis Terumbu Karang.',
         'Paradigma Ekonomi Biru (Blue Economy): Memanfaatkan perikanan tangkap lestari, marikultur, energi laut, dan ekowisata bahari terkelola (seperti Kawasan Konservasi Perairan Raja Ampat) tanpa bom/potasium.',
         'Lembaga Data Hidrologi & Kelautan: Kementerian PUPR (debit DAS, banjir, waduk), BIG (peta garis pantai, LPI, peta DAS), KKP (stok ikan, konservasi Raja Ampat, pengawasan illegal fishing), dan PUSHIDROSAL TNI AL (survei batimetri & Peta Laut Indonesia).',
       ],
@@ -565,7 +565,8 @@ export const HIDROSFER_MODULE: SphereCurriculumModule = {
     { term: 'Daerah Aliran Sungai (DAS)', definition: 'Wilayah daratan dibatasi punggung topografi yang menampung, menyimpan, dan mengalirkan air hujan menuju satu sistem sungai utama.' },
     { term: 'Eutrofikasi', definition: 'Pengayaan nutrien berlebih (fosfat & nitrat) di perairan yang memicu ledakan alga (algal bloom) dan menghabiskan oksigen terlarut.' },
     { term: 'Infiltrasi & Perkolasi', definition: 'Infiltrasi adalah meresapnya air hujan ke pori tanah permukaan; perkolasi adalah gerakan air lebih dalam menembus batuan menuju akuifer.' },
-    { term: 'Intrusi Air Laut', definition: 'Penyusupan air laut asin ke akuifer air tanah tawar pesisir akibat penyedotan air tanah berlebih dan minimnya resapan.' },
+    { term: 'Intrusi Air Laut', definition: 'Penyusupan air laut asin ke akuifer air tanah tawar pesisir akibat penyedotan air tanah berlebih dan minimnya resapan; dipantau melalui kenaikan konduktivitas listrik dan kadar klorida.' },
+    { term: 'Muka Piezometrik', definition: 'Tinggi permukaan potensial air tanah tertekan (artesis) akibat tekanan hidrostatis di dalam akuifer.' },
     { term: 'Laut Transgresi & Ingresi', definition: 'Laut transgresi adalah laut dangkal (<200 m) akibat naiknya muka laut menggenangi benua; laut ingresi adalah laut dalam akibat patahan tektonik.' },
     { term: 'PUSHIDROSAL', definition: 'Pusat Hidro-Oseanografi TNI AL yang melaksanakan survei batimetri dasar laut dan menerbitkan Peta Laut Indonesia.' },
     { term: 'Salinitas', definition: 'Kadar garam terlarut dalam air laut, dengan nilai rata-rata global sekitar 35‰ (35 gram garam per kg air laut).' },

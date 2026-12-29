@@ -353,7 +353,7 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
         'Kombinasi arus konveksi logam cair, aliran panas dari inti dalam, dan efek rotasi Bumi (gaya Coriolis) menciptakan efek geodinamo yang menghasilkan medan magnet Bumi (magnetosfer) pelindung atmosfer dari badai radiasi angin matahari.',
       ],
       realWorldAppearance:
-        'Karena berada 2.900 km di bawah permukaan (jauh di luar jangkauan pengeboran terdalam manusia 12,26 km), visualisasi ilmiah inti luar digambarkan sebagai pusaran logam besi-nikel cair pijar kuning-emas keoranyean yang berputar dinamis membentuk garis-garis medan magnet.',
+        'Karena berada 2.900 km di bawah permukaan (jauh di luar jangkauan pengeboran terdalam manusia, Kola Superdeep Borehole 12,26 km), visualisasi ilmiah inti luar digambarkan sebagai pusaran logam besi-nikel cair pijar kuning-emas keoranyean yang berputar dinamis membentuk garis-garis medan magnet.',
       indonesiaContext:
         'Perisai medan magnet dari inti luar menjaga atmosfer tropis Indonesia tidak terkikis angin matahari, sekaligus menjadi dasar navigasi kompas pelayaran nusantara dan satelit komunikasi nasional di orbit ekuator.',
       metrics: [
@@ -473,8 +473,8 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
         'Seluruh batuan penyusun litosfer tidak statis, melainkan terus didaur ulang selama jutaan tahun antara magma, batuan beku, batuan sedimen, dan batuan metamorf melalui proses pendinginan, pelapukan, litifikasi, metamorfosis, dan peleburan.',
       bullets: [
         'Batuan Beku (Igneous Rock): Hasil pembekuan magma. Meliputi beku dalam/plutonik berkristal besar (granit, gabro), beku gang/korok berkristal porfiritik (porfir granit), dan beku luar/ekstrusif berkristal halus/amorf (basal, andesit, obsidian, pumice).',
-        'Batuan Sedimen (Sedimentary Rock): Hasil pelapukan, pengangkutan, pengendapan, dan pemadatan (litifikasi). Dibagi menjadi sedimen klastik (konglomerat, breksi, batu pasir, batu lempung), kimiawi (stalaktit, stalagmit, halit), dan organik (batu gamping/limestone, batu bara).',
-        'Batuan Metamorf / Malihan (Metamorphic Rock): Perubahan batuan asal karena suhu/tekanan tinggi tanpa meleleh total—meliputi metamorf kontak (batu gamping → marmer; batu pasir → kuarsit), dinamo (batu lempung → batu sabak/slate), dan regional (genes/gneiss, sekis).',
+        'Batuan Sedimen (Sedimentary Rock): Hasil pelapukan, pengangkutan, pengendapan, serta pemadatan (kompaksi) dan perekatan (sementasi/litifikasi). Dibagi menjadi sedimen klastik (konglomerat, breksi, batu pasir, batu serpih/lempung), kimiawi (stalaktit, stalagmit, halit), dan organik (batu gamping/limestone, batu bara).',
+        'Batuan Metamorf / Malihan (Metamorphic Rock): Perubahan batuan asal karena suhu/tekanan tinggi tanpa meleleh total—meliputi metamorf kontak (batu gamping → marmer; batu pasir → kuarsit), dinamo berfoliasi atau berlapis halus (batu serpih/lempung → batu sabak/slate), dan regional (genes/gneiss, sekis).',
         'Jalur Siklus & Jalur Pintas: Magma → batuan beku → melapuk & terlitifikasi menjadi sedimen → tertekan & memanas menjadi metamorf → meleleh (melting) di zona subduksi menjadi magma kembali; atau metamorf langsung melapuk kembali menjadi sedimen.',
       ],
       indonesiaExample:
@@ -490,7 +490,7 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
         'Epirogenesa Positif: Gerak turunnya daratan secara sangat lambat pada wilayah luas sehingga permukaan laut tampak naik (contoh: kawasan Kepulauan Maluku bagian barat daya & Laut Banda).',
         'Epirogenesa Negatif: Gerak naiknya daratan secara lambat pada wilayah luas sehingga permukaan laut tampak surut dan muncul teras pantai bertingkat (contoh: Pulau Buton, Pulau Timor, pesisir utara Papua).',
         'Orogenesa Lipatan (Folding): Tekanan horizontal cepat pada batuan sedimen plastis membentuk puncak lipatan (antiklinal) dan lembah lipatan (sinklinal) seperti Pegunungan Bukit Barisan dan Pegunungan Tengah Papua.',
-        'Orogenesa Patahan (Faulting): Batuan keras yang retak dan bergeser menghasilkan blok naik (horst), blok turun (graben/slenk seperti Lembah Semangko), serta sesar geser mendatar (strike-slip fault) seperti Sesar Sorong dan Sesar Sumatera.',
+        'Orogenesa Patahan (Faulting): Batuan keras yang retak dan bergeser menghasilkan blok naik (horst), blok turun (graben/slenk seperti Lembah Semangko), serta sesar geser mendatar (strike-slip fault) seperti Sesar Sorong, Sesar Sumatera, dan Sesar Palu-Koro. Secara global, interaksi antar lempeng membentuk batas konvergen (bertumbukan/subduksi), divergen (saling menjauh), transform (sesar geser), serta titik panas (hotspot) di tengah lempeng.',
       ],
       indonesiaExample:
         'Sesar Sorong adalah sesar geser mengiri aktif sepanjang >1.000 km yang melintasi Kepala Burung Papua Barat Daya hingga Maluku akibat dorongan Lempeng Pasifik terhadap Indo-Australia dan Eurasia.',
@@ -503,8 +503,8 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
         'Aktivitas pergerakan magma dari mantel atas menembus kerak bumi, baik membeku di bawah permukaan (intrusi/plutonisme) maupun meletus keluar sebagai erupsi gunung api (ekstrusi).',
       bullets: [
         'Bentukan Intrusi Magma: Batolit (dapur magma raksasa membeku), Lakolit (kubah cembung mengangkat lapisan atas), Sill (keping sejajar perlapisan), Korok/Dike (menerobos memotong lapisan), dan Diatrema (batuan pengisi pipa kepundan).',
-        'Sifat Erupsi: Erupsi efusif berupa lelehan lava tenang (magma encer, gas rendah), sedangkan erupsi eksplosif berupa ledakan dahsyat menyemburkan awan panas, abu, lapili, dan bom vulkanik (magma kental, tekanan gas tinggi).',
-        'Tiga Tipe Gunung Api: Perisai/Shield (lereng landai seperti Mauna Loa Hawaii), Maar (kawah corong tunggal seperti Lamongan), dan Strato/Kerucut (berlapis-lapis curam—tipe dominan di Indonesia).',
+        'Sifat Erupsi: Erupsi efusif berupa lelehan lava tenang (magma encer, gas rendah), sedangkan erupsi eksplosif berupa ledakan dahsyat akibat viskositas tinggi dan kandungan silika tinggi (SiO₂ > 65%) yang menyemburkan awan panas piroklastik (wedhus gembel), abu, lapili, dan bom vulkanik. Letusan besar dapat membentuk cekungan kawah raksasa (kaldera), diikuti gejala pasca-vulkanik seperti fumarol (uap air panas) dan solfatara (gas belerang).',
+        'Tiga Tipe Gunung Api & Status PVMBG: Perisai/Shield (lereng landai seperti Mauna Loa Hawaii), Maar (kawah corong tunggal seperti Lamongan), dan Strato/Kerucut (berlapis-lapis curam—tipe dominan di Indonesia). Tingkat aktivitas dipantau dalam Level I–IV (Normal, Waspada, Siaga, Awas) dengan zona bahaya tertinggi pada Kawasan Rawan Bencana III (KRB III).',
         'Dampak Ganda: Risiko awan panas, hujan abu, gas beracun, dan banjir lahar dingin; namun di sisi lain menyuburkan tanah (Andosol), menyediakan sumber energi panas bumi (geothermal), dan bahan bangunan.',
       ],
       indonesiaExample:
@@ -517,8 +517,8 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
       summary:
         'Getaran kulit bumi akibat pelepasan mendadak energi elastis litosfer yang merambat dari hiposentrum menuju episentrum, menuntut literasi keselamatan berbasis sains.',
       bullets: [
-        'Klasifikasi Penyebab: Gempa tektonik (>90% gempa dunia, akibat pergeseran lempeng/sesar), gempa vulkanik (aktivitas magma gunung api), dan gempa runtuhan/terban (runtuhnya gua kapur karst atau tambang).',
-        'Kedalaman & Pengukuran: Gempa dangkal (<60 km, paling merusak), menengah (60–300 km), dan dalam (>300 km). Dicatat seismograf menjadi seismogram; energi diukur dengan Magnitudo (Mw/Richter) dan kerusakan dengan Skala MMI (I–XII).',
+        'Klasifikasi Penyebab: Gempa tektonik (>90% gempa dunia, termasuk gempa megathrust di zona subduksi dan sesar darat), gempa vulkanik (aktivitas magma gunung api), dan gempa runtuhan/terban (runtuhnya gua kapur karst atau tambang).',
+        'Kedalaman, Pengukuran & Bahaya Sekunder: Gempa dangkal (<60 km, paling merusak), menengah (60–300 km), dan dalam (>300 km). Dicatat seismograf menjadi seismogram; energi diukur dengan Magnitudo (Mw/Richter) dan kerusakan dengan Skala MMI (I–XII). Peta guncangan menampilkan garis isoseista (intensitas sama) dan zona kerusakan terparah pleistoseista; pada tanah aluvial jenuh air, guncangan kuat dapat memicu likuefaksi (tanah kehilangan daya dukung seperti cairan).',
         'Syarat Tsunami Tektonik: Episentrum di dasar laut, hiposentrum dangkal (<60 km), magnitudo besar (≥M 7,0), serta mekanisme patahan vertikal (sesar naik/turun) yang memindahkan kolom air laut.',
         'Prosedur Keselamatan 3 Tahap: Pra-bencana (amankan lemari & kenali jalur evakuasi), Saat Gempa (terapkan Drop, Cover, and Hold On di bawah meja kokoh—jangan berlari di tangga!), dan Pasca-gempa (evakuasi tertib ke titik kumpul terbuka & pantau info resmi BMKG).',
       ],
@@ -532,9 +532,9 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
       summary:
         'Kekuatan perombak dan pemahat permukaan Bumi yang berasal dari luar kerak (air, angin, gelombang, es, suhu, gravitasi, dan organisme) untuk meratakan relief yang dibangun tenaga endogen.',
       bullets: [
-        'Pelapukan (Weathering — In Situ): Pelapukan fisik/mekanis (perubahan suhu, frost wedging), kimiawi (hidrolisis, oksidasi, pelarutan kapur pembentuk gua karst/stalaktit/stalagmit), dan biologis (akar pohon, lumut kerak).',
+        'Pelapukan (Weathering — In Situ): Pelapukan fisik/mekanis (perubahan suhu, frost wedging), kimiawi (hidrolisis, oksidasi, dan karstifikasi yaitu pelarutan batu gamping CaCO₃ oleh air hujan yang mengandung asam karbonat lemah pembentuk gua karst/stalaktit/stalagmit seperti di Gunungkidul), serta biologis (akar pohon, lumut kerak).',
         'Erosi (Pengikisan & Pemindahan): Ablasi oleh air hujan/sungai (percik → lembar → alur → parit → ngarai), Abrasi oleh gelombang laut (cliff, gua laut, sea stack), Deflasi/Korasi oleh angin (batu jamur), dan Eksarasi oleh gletser (lembah U, fjord).',
-        'Mass Wasting: Gerakan massa tanah/batuan menuruni lereng langsung karena gaya gravitasi—meliputi tanah longsor (landslide), aliran lumpur (mudflow), rayapan tanah (soil creep), dan jatuhan batu (rockfall).',
+        'Mass Wasting: Gerakan massa tanah/batuan menuruni lereng langsung karena gaya gravitasi—meliputi tanah longsor (landslide, sering diawali gejala retakan melengkung menyerupai tapal kuda di lereng), aliran lumpur (mudflow), rayapan tanah (soil creep), dan jatuhan batu (rockfall).',
         'Sedimentasi (Pengendapan): Fluvial (delta, dataran banjir), Marin (pantai pasir, spit, tombolo), Aeolis (gumuk pasir/sand dunes seperti Parangtritis), dan Glasial (morena).',
       ],
       indonesiaExample:
@@ -581,7 +581,9 @@ export const LITOSFER_MODULE: SphereCurriculumModule = {
     { term: 'Horst & Graben (Slenk)', definition: 'Blok kerak bumi yang terangkat tinggi (horst) dan blok yang amblas membentuk lembah (graben) akibat gaya patahan vertikal.' },
     { term: 'Kerak Sial & Sima', definition: 'Sial adalah kerak benua kaya Silisium–Aluminium (granit, ~2,7 g/cm³); Sima adalah kerak samudra kaya Silisium–Magnesium (basalt, ~3,0 g/cm³).' },
     { term: 'Leaching', definition: 'Proses pencucian unsur hara dan mineral dari lapisan tanah atas ke lapisan bawah akibat peresapan air hujan tropis yang tinggi.' },
-    { term: 'Litifikasi', definition: 'Proses pemadatan dan perekatan (sementasi) material sedimen lepas menjadi batuan sedimen yang kompak dan keras.' },
+    { term: 'Litifikasi', definition: 'Proses pemadatan (kompaksi) dan perekatan (sementasi) material sedimen lepas menjadi batuan sedimen yang kompak dan keras.' },
+    { term: 'Likuefaksi', definition: 'Fenomena tanah aluvial/berpasir jenuh air kehilangan daya dukung dan bersifat seperti cairan saat diguncang gempa kuat.' },
+    { term: 'Karstifikasi', definition: 'Pelarutan kimiawi batu gamping (CaCO₃) oleh air hujan yang mengandung asam karbonat lemah, membentuk gua, dolina, dan sungai bawah tanah (contoh: Gunungkidul).' },
     { term: 'Mass Wasting', definition: 'Perpindahan massa tanah, batuan, atau puing menuruni lereng secara langsung karena tarikan gravitasi (seperti tanah longsor dan soil creep).' },
     { term: 'Pedogenesis', definition: 'Proses pembentukan tanah yang dikendalikan oleh lima faktor: iklim, organisme, bahan induk, topografi, dan waktu.' },
     { term: 'PVMBG & MAGMA Indonesia', definition: 'Pusat Vulkanologi dan Mitigasi Bencana Geologi (Badan Geologi ESDM) beserta portal real-time pemantau gunung api, gempa, dan gerakan tanah.' },
