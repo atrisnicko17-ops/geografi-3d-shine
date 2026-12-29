@@ -1,6 +1,11 @@
-import type { RealtimeChannel } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
 import type { SphereId, TaskAssignmentMeta, TaskQuestionItem } from '../types/geosfer';
+
+export const CLOUDFLARE_API_URL =
+  (import.meta.env.VITE_CLOUDFLARE_QUIZ_API_URL as string | undefined)?.replace(/\/$/, '') ||
+  'https://geosfer-quiz-api.shinehighschool.workers.dev';
+
+const ADMIN_TOKEN_STORAGE_KEY = 'atlas_geosfer_cf_admin_token_v1';
+const ADMIN_USER_STORAGE_KEY = 'atlas_geosfer_cf_admin_user_v1';
 
 export type TaskSphereCategory = Exclude<SphereId, 'overview'> | 'evaluasi';
 export type StudentAnswerMap = Record<string, number | string>;
@@ -95,51 +100,89 @@ export function isValidUuid(value: string): boolean {
   return UUID_REGEX.test(value.trim());
 }
 
-export function formatTaskServiceError(error: unknown, fallbackMessage: string): string {
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return translateTechnicalError(error.message.trim(), fallbackMessage);
+export function getStoredAdminToken(): string | null {
+  try {
+    return typeof window !== 'undefined'
+      ? window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY)
+      : null;
+  } catch {
+    return null;
   }
-  if (isRecord(error) && typeof error.message === 'string' && error.message.trim().length > 0) {
-    const code = typeof error.code === 'string' ? error.code : '';
-    if (code === 'P0001') {
-      return error.message.trim();
-    }
-    return translateTechnicalError(error.message.trim(), fallbackMessage);
-  }
-  return fallbackMessage;
 }
 
-function translateTechnicalError(rawMessage: string, fallbackMessage: string): string {
-  const lower = rawMessage.toLowerCase();
-  if (lower.includes('invalid login credentials')) {
-    return 'Email atau kata sandi Guru tidak sesuai. Silakan periksa kembali.';
+function storeAdminSession(token: string | null, info: AdminSessionInfo): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (token && info.isAdmin) {
+      window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(info));
+    } else {
+      window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(ADMIN_USER_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
   }
-  if (lower.includes('email not confirmed')) {
-    return 'Email akun Guru belum terverifikasi di sistem autentikasi.';
+  for (const listener of authListeners) {
+    listener(info);
   }
-  if (lower.includes('too many requests') || lower.includes('rate limit')) {
-    return 'Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.';
+}
+
+const authListeners = new Set<(info: AdminSessionInfo) => void>();
+const portalSyncListeners = new Set<() => void>();
+let portalPollTimer: number | null = null;
+
+function notifyPortalChanged(): void {
+  for (const listener of portalSyncListeners) {
+    listener();
   }
-  if (lower.includes('jwt expired') || lower.includes('refresh_token_not_found')) {
-    return 'Sesi login Guru telah berakhir. Silakan masuk kembali.';
+}
+
+async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+  includeAuth = false
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  if (includeAuth) {
+    const token = getStoredAdminToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
   }
-  if (lower.includes('permission denied') || lower.includes('row-level security')) {
-    return 'Akses ditolak oleh kebijakan keamanan server. Pastikan Anda telah masuk sebagai Guru/Admin.';
+  const res = await fetch(`${CLOUDFLARE_API_URL}${path}`, {
+    ...options,
+    headers,
+  });
+  let payload: unknown = null;
+  try {
+    payload = await res.json();
+  } catch {
+    payload = null;
   }
-  if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
-    return 'Tidak dapat terhubung ke server Observatorium. Periksa koneksi internet Anda.';
+  if (!res.ok) {
+    const msg =
+      isRecord(payload) && typeof payload.error === 'string'
+        ? payload.error
+        : `Permintaan gagal (${res.status}).`;
+    if (res.status === 401 && includeAuth) {
+      storeAdminSession(null, { isAdmin: false, userId: null, email: null });
+    }
+    throw new Error(msg);
   }
-  if (
-    rawMessage.includes('Guru') ||
-    rawMessage.includes('NISN') ||
-    rawMessage.includes('Nama') ||
-    rawMessage.includes('Kelas') ||
-    rawMessage.includes('Tugas') ||
-    rawMessage.includes('Soal') ||
-    rawMessage.includes('Skor') ||
-    rawMessage.includes('Akun')
-  ) {
-    return rawMessage;
+  return payload as T;
+}
+
+export function formatTaskServiceError(error: unknown, fallbackMessage: string): string {
+  if (error instanceof Error && error.message.trim().length > 0) {
+    const lower = error.message.toLowerCase();
+    if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
+      return 'Tidak dapat terhubung ke server Cloudflare D1. Periksa koneksi internet Anda.';
+    }
+    return error.message.trim();
   }
   return fallbackMessage;
 }
@@ -230,290 +273,106 @@ function mapRowToAuditLog(row: Record<string, unknown>): AuditLogRecord {
   };
 }
 
-/**
- * Mengambil status terkini Portal Tugas Global beserta daftar seluruh paket tugas Kelas 10.
- */
 export async function fetchPortalStatus(): Promise<PortalStatusSnapshot> {
-  const [settingsResult, assignmentsResult] = await Promise.all([
-    supabase
-      .from('portal_settings')
-      .select('key, bool_value, note, updated_at')
-      .eq('key', 'global_portal_open')
-      .maybeSingle(),
-    supabase
-      .from('assignments')
-      .select(
-        'id, slug, sphere, title, subtitle, estimated_minutes, total_points, is_open, teacher_note, opened_at, due_at, order_num, updated_at'
-      )
-      .order('order_num', { ascending: true }),
-  ]);
-
-  if (settingsResult.error) {
-    throw new Error(
-      formatTaskServiceError(
-        settingsResult.error,
-        'Gagal memuat status gerbang portal tugas dari server.'
-      )
-    );
-  }
-
-  if (assignmentsResult.error) {
-    throw new Error(
-      formatTaskServiceError(
-        assignmentsResult.error,
-        'Gagal memuat daftar paket misi dan tugas Kelas 10.'
-      )
-    );
-  }
-
-  const settingRow = isRecord(settingsResult.data) ? settingsResult.data : null;
-  const assignmentRows = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : [];
+  const data = await apiRequest<{
+    globalPortalOpen: boolean;
+    portalNote: string | null;
+    updatedAt: string | null;
+    assignments: Record<string, unknown>[];
+  }>('/api/portal/status');
 
   return {
-    globalPortalOpen: settingRow ? Boolean(settingRow.bool_value) : false,
-    portalNote: settingRow && typeof settingRow.note === 'string' ? settingRow.note : null,
-    updatedAt:
-      settingRow && typeof settingRow.updated_at === 'string' ? settingRow.updated_at : null,
-    assignments: assignmentRows.filter(isRecord).map(mapRowToAssignmentMeta),
+    globalPortalOpen: Boolean(data.globalPortalOpen),
+    portalNote: data.portalNote ?? null,
+    updatedAt: data.updatedAt ?? null,
+    assignments: Array.isArray(data.assignments)
+      ? data.assignments.filter(isRecord).map(mapRowToAssignmentMeta)
+      : [],
   };
 }
 
-/**
- * Mengambil butir soal untuk satu tugas tertentu.
- * Dilindungi RLS Zero-Leakage di Supabase: anon hanya memperoleh baris jika
- * global_portal_open = true DAN assignments.is_open = true.
- */
 export async function fetchAssignmentQuestions(assignmentId: string): Promise<TaskQuestionItem[]> {
   const cleanId = assignmentId.trim();
-  if (!isValidUuid(cleanId)) {
-    return [];
-  }
+  if (!isValidUuid(cleanId)) return [];
 
-  const { data, error } = await supabase
-    .from('assignment_questions')
-    .select('id, assignment_id, order_num, question_type, prompt, context_data, options, points')
-    .eq('assignment_id', cleanId)
-    .order('order_num', { ascending: true });
+  const data = await apiRequest<{ questions: Record<string, unknown>[] }>(
+    `/api/portal/assignments/${encodeURIComponent(cleanId)}/questions`,
+    {},
+    Boolean(getStoredAdminToken())
+  );
 
-  if (error) {
-    throw new Error(
-      formatTaskServiceError(
-        error,
-        'Tidak dapat memuat butir soal. Pastikan Guru telah membuka akses tugas ini.'
-      )
-    );
-  }
-
-  if (!Array.isArray(data)) {
-    return [];
-  }
-
-  return data.filter(isRecord).map(mapRowToQuestionItem);
+  return Array.isArray(data.questions)
+    ? data.questions.filter(isRecord).map(mapRowToQuestionItem)
+    : [];
 }
 
-/**
- * Validasi batas klien & pengiriman jawaban siswa melalui RPC `submit_student_assignment`.
- */
 export async function submitStudentAssignment(
   payload: StudentSubmissionPayload
 ): Promise<SubmissionReceipt> {
   const cleanAssignmentId = payload.assignmentId.trim();
-  const cleanName = payload.studentName.trim().replace(/\s+/g, ' ');
-  const cleanClass = payload.studentClass.trim().replace(/\s+/g, ' ');
+  const cleanName = payload.studentName.trim();
+  const cleanClass = payload.studentClass.trim();
   const cleanNisn = payload.studentNisn.trim();
 
   if (!isValidUuid(cleanAssignmentId)) {
-    throw new Error('Identitas paket tugas tidak valid atau belum disinkronkan.');
+    throw new Error('ID paket tugas tidak valid.');
   }
   if (!SAFE_NAME_REGEX.test(cleanName)) {
-    throw new Error(
-      'Nama lengkap wajib diisi (2–80 karakter) dan tidak boleh mengandung tag HTML.'
-    );
+    throw new Error('Nama siswa wajib 2–80 karakter tanpa simbol HTML.');
   }
   if (!SAFE_CLASS_REGEX.test(cleanClass)) {
-    throw new Error('Kelas wajib diisi dengan benar (contoh: X-1, X-2, atau X Fase E).');
+    throw new Error('Kelas wajib 2–24 karakter (contoh: X-A).');
   }
   if (!NISN_REGEX.test(cleanNisn)) {
-    throw new Error('NISN wajib berupa 4 hingga 15 digit angka tanpa spasi atau huruf.');
+    throw new Error('NISN / No. Induk wajib berupa 4–15 digit angka.');
   }
 
-  if (payload.questions && payload.questions.length > 0) {
-    for (const question of payload.questions) {
-      const answer = payload.answers[question.id];
-      if (question.questionType === 'multiple_choice') {
-        const optionCount = question.options?.length ?? 4;
-        if (
-          typeof answer !== 'number' ||
-          !Number.isInteger(answer) ||
-          answer < 0 ||
-          answer >= optionCount
-        ) {
-          throw new Error(
-            `Soal nomor ${question.orderNum} (Pilihan Ganda) belum dipilih jawabannya.`
-          );
-        }
-      } else {
-        const essayText = typeof answer === 'string' ? answer.trim() : '';
-        if (essayText.length < 12) {
-          throw new Error(
-            `Jawaban analisis pada soal nomor ${question.orderNum} terlalu singkat (minimal 12 karakter penjelasan ilmiah).`
-          );
-        }
-        if (essayText.length > 4000) {
-          throw new Error(
-            `Jawaban analisis pada soal nomor ${question.orderNum} melebihi batas maksimum 4.000 karakter.`
-          );
-        }
-      }
-    }
-  } else if (Object.keys(payload.answers).length === 0) {
-    throw new Error('Silakan isi jawaban soal terlebih dahulu sebelum mengirim.');
-  }
-
-  const sanitizedAnswers: StudentAnswerMap = {};
-  for (const [questionId, rawValue] of Object.entries(payload.answers)) {
-    if (!isValidUuid(questionId)) {
-      continue;
-    }
-    if (typeof rawValue === 'number' && Number.isInteger(rawValue)) {
-      sanitizedAnswers[questionId] = rawValue;
-    } else if (typeof rawValue === 'string') {
-      sanitizedAnswers[questionId] = rawValue.trim().slice(0, 4000);
-    }
-  }
-
-  const { data, error } = await supabase.rpc('submit_student_assignment', {
-    p_assignment_id: cleanAssignmentId,
-    p_student_name: cleanName,
-    p_student_class: cleanClass,
-    p_student_nisn: cleanNisn,
-    p_answers: sanitizedAnswers,
+  return apiRequest<SubmissionReceipt>('/api/portal/submit', {
+    method: 'POST',
+    body: JSON.stringify({
+      assignmentId: cleanAssignmentId,
+      studentName: cleanName,
+      studentClass: cleanClass,
+      studentNisn: cleanNisn,
+      answers: payload.answers,
+    }),
   });
-
-  if (error) {
-    throw new Error(
-      formatTaskServiceError(
-        error,
-        'Gagal mengirim jawaban tugas. Pastikan akses tugas masih dibuka oleh Guru.'
-      )
-    );
-  }
-
-  const resultRecord = isRecord(data) ? data : {};
-  const submissionId =
-    typeof resultRecord.submission_id === 'string'
-      ? resultRecord.submission_id
-      : crypto.randomUUID();
-  const autoScore = Number(resultRecord.auto_score ?? 0);
-  const maxObjectiveScore = Number(resultRecord.max_objective_score ?? 0);
-
-  return {
-    ok: true,
-    submissionId,
-    autoScore,
-    maxObjectiveScore,
-    submittedAt: new Date().toISOString(),
-    studentName: cleanName,
-    studentClass: cleanClass,
-    studentNisn: cleanNisn,
-    assignmentTitle: payload.assignmentTitle ?? 'Misi Geosfer Kelas 10',
-  };
-}
-
-/**
- * Multiplexed Realtime Channel (`geosfer-portal-sync`)
- * Membagi satu koneksi WebSocket untuk seluruh komponen aktif agar hemat kuota Free-Tier
- * dan langsung membuka tampilan tugas siswa tanpa reload halaman saat Guru menekan "Buka Tugas".
- */
-const portalSyncListeners = new Set<() => void>();
-let sharedPortalChannel: RealtimeChannel | null = null;
-
-function ensurePortalChannelStarted(): void {
-  if (sharedPortalChannel !== null) {
-    return;
-  }
-
-  sharedPortalChannel = supabase
-    .channel('geosfer-portal-sync')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'portal_settings' },
-      () => {
-        portalSyncListeners.forEach((listener) => listener());
-      }
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'assignments' },
-      () => {
-        portalSyncListeners.forEach((listener) => listener());
-      }
-    )
-    .subscribe();
 }
 
 export function subscribeToPortalRealtime(onPortalChanged: () => void): () => void {
   portalSyncListeners.add(onPortalChanged);
-  ensurePortalChannelStarted();
-
+  if (portalPollTimer === null && typeof window !== 'undefined') {
+    portalPollTimer = window.setInterval(notifyPortalChanged, 45000);
+  }
   return () => {
     portalSyncListeners.delete(onPortalChanged);
-    if (portalSyncListeners.size === 0 && sharedPortalChannel !== null) {
-      const channelToClose = sharedPortalChannel;
-      sharedPortalChannel = null;
-      void supabase.removeChannel(channelToClose);
+    if (portalSyncListeners.size === 0 && portalPollTimer !== null) {
+      window.clearInterval(portalPollTimer);
+      portalPollTimer = null;
     }
   };
 }
 
-/**
- * Memeriksa apakah sesi pengguna saat ini adalah Admin terverifikasi di `public.admin_users`.
- */
 export async function checkIsCurrentAdmin(): Promise<boolean> {
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !sessionData.session?.user) {
-    return false;
-  }
-
-  const { data: rpcIsAdmin, error: rpcError } = await supabase.rpc('is_admin');
-  if (!rpcError && typeof rpcIsAdmin === 'boolean') {
-    return rpcIsAdmin;
-  }
-
-  const { data: adminRow, error: tableError } = await supabase
-    .from('admin_users')
-    .select('id')
-    .eq('id', sessionData.session.user.id)
-    .maybeSingle();
-
-  if (tableError || !adminRow) {
-    return false;
-  }
-
-  return true;
+  const session = await getCurrentAdminSession();
+  return session.isAdmin;
 }
 
 export async function getCurrentAdminSession(): Promise<AdminSessionInfo> {
-  const { data: sessionData, error } = await supabase.auth.getSession();
-  if (error || !sessionData.session?.user) {
+  const token = getStoredAdminToken();
+  if (!token) return { isAdmin: false, userId: null, email: null };
+  try {
+    const res = await apiRequest<AdminSessionInfo>('/api/auth/me', {}, true);
+    if (!res.isAdmin) {
+      storeAdminSession(null, { isAdmin: false, userId: null, email: null });
+      return { isAdmin: false, userId: null, email: null };
+    }
+    return res;
+  } catch {
     return { isAdmin: false, userId: null, email: null };
   }
-
-  const isAdmin = await checkIsCurrentAdmin();
-  if (!isAdmin) {
-    return { isAdmin: false, userId: null, email: null };
-  }
-
-  return {
-    isAdmin: true,
-    userId: sessionData.session.user.id,
-    email: sessionData.session.user.email ?? null,
-  };
 }
 
-/**
- * Autentikasi Guru/Admin Geografi dengan pemeriksaan ketat keanggotaan `public.admin_users`.
- */
 export async function signInAdmin(email: string, password: string): Promise<AdminSessionInfo> {
   const cleanEmail = email.trim().toLowerCase();
   if (!EMAIL_REGEX.test(cleanEmail)) {
@@ -523,165 +382,92 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
     throw new Error('Kata sandi wajib diisi minimal 6 karakter.');
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: cleanEmail,
-    password,
+  const res = await apiRequest<{
+    ok: boolean;
+    token: string;
+    user: { id: string; email: string; fullName: string };
+  }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: cleanEmail, password }),
   });
 
-  if (error || !data.user) {
-    throw new Error(
-      formatTaskServiceError(error, 'Gagal masuk ke Panel Guru. Periksa email dan kata sandi Anda.')
-    );
-  }
-
-  const isAdmin = await checkIsCurrentAdmin();
-  if (!isAdmin) {
-    await supabase.auth.signOut();
-    throw new Error('Akun ini tidak terdaftar sebagai Guru/Admin resmi Observatorium Geosfer.');
-  }
-
-  return {
+  const info: AdminSessionInfo = {
     isAdmin: true,
-    userId: data.user.id,
-    email: data.user.email ?? cleanEmail,
+    userId: res.user.id,
+    email: res.user.email,
   };
+  storeAdminSession(res.token, info);
+  return info;
 }
 
 export async function signOutAdmin(): Promise<void> {
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    throw new Error(formatTaskServiceError(error, 'Gagal mengakhiri sesi Guru.'));
-  }
+  storeAdminSession(null, { isAdmin: false, userId: null, email: null });
 }
 
-/**
- * Watcher sesi autentikasi waktu nyata sesuai standar OWASP:
- * otomatis me-reset UI Admin ke layar login apabila sesi berakhir atau token kedaluwarsa.
- */
 export function watchAdminAuthState(
   onSessionChanged: (sessionInfo: AdminSessionInfo) => void
 ): () => void {
-  const { data } = supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT' || !session?.user) {
-      onSessionChanged({ isAdmin: false, userId: null, email: null });
-      return;
-    }
-
-    void checkIsCurrentAdmin().then((isAdmin) => {
-      if (!isAdmin) {
-        onSessionChanged({ isAdmin: false, userId: null, email: null });
-        return;
-      }
-      onSessionChanged({
-        isAdmin: true,
-        userId: session.user.id,
-        email: session.user.email ?? null,
-      });
-    });
-  });
-
+  authListeners.add(onSessionChanged);
   return () => {
-    data.subscription.unsubscribe();
+    authListeners.delete(onSessionChanged);
   };
 }
 
-/**
- * Sakelar Utama (Master Gate) Guru untuk membuka atau mengunci akses seluruh Portal Tugas.
- */
 export async function adminToggleGlobalPortal(
   isOpen: boolean,
   note?: string | null
 ): Promise<boolean> {
-  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 500) : null;
-  const { data, error } = await supabase.rpc('admin_toggle_global_portal', {
-    p_is_open: isOpen,
-    p_note: cleanNote && cleanNote.length > 0 ? cleanNote : null,
-  });
-
-  if (error) {
-    throw new Error(
-      formatTaskServiceError(error, 'Gagal memperbarui Sakelar Utama Portal Tugas.')
-    );
-  }
-
-  if (isRecord(data) && typeof data.global_portal_open === 'boolean') {
-    return data.global_portal_open;
-  }
-  return isOpen;
+  const res = await apiRequest<{ globalPortalOpen: boolean }>(
+    '/api/admin/portal/global',
+    {
+      method: 'POST',
+      body: JSON.stringify({ isOpen, note: note?.trim().slice(0, 500) || null }),
+    },
+    true
+  );
+  notifyPortalChanged();
+  return Boolean(res.globalPortalOpen);
 }
 
-/**
- * Membuka/mengunci satu paket tugas spesifik sekaligus menyimpan catatan/instruksi Guru.
- */
 export async function adminToggleAssignment(
   assignmentId: string,
   isOpen: boolean,
   teacherNote?: string | null
 ): Promise<boolean> {
-  const cleanId = assignmentId.trim();
-  if (!isValidUuid(cleanId)) {
-    throw new Error('ID paket tugas tidak valid.');
-  }
-
-  const cleanNote = typeof teacherNote === 'string' ? teacherNote.trim().slice(0, 1000) : null;
-  const { data, error } = await supabase.rpc('admin_toggle_assignment', {
-    p_assignment_id: cleanId,
-    p_is_open: isOpen,
-    p_teacher_note: cleanNote && cleanNote.length > 0 ? cleanNote : null,
-  });
-
-  if (error) {
-    throw new Error(
-      formatTaskServiceError(error, 'Gagal memperbarui status akses paket tugas.')
-    );
-  }
-
-  if (isRecord(data) && typeof data.is_open === 'boolean') {
-    return data.is_open;
-  }
-  return isOpen;
+  const res = await apiRequest<{ isOpen: boolean }>(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/toggle`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ isOpen, note: teacherNote?.trim().slice(0, 1000) || null }),
+    },
+    true
+  );
+  notifyPortalChanged();
+  return Boolean(res.isOpen);
 }
 
-/**
- * Mengambil daftar pengumpulan jawaban siswa (hanya dapat diakses oleh Admin).
- */
 export async function fetchStudentSubmissions(
   assignmentId?: string
 ): Promise<StudentSubmissionRecord[]> {
-  let query = supabase
-    .from('student_submissions')
-    .select(
-      'id, assignment_id, student_name, student_class, student_nisn, answers, auto_score, max_objective_score, teacher_score, teacher_feedback, status, submitted_at'
-    )
-    .order('submitted_at', { ascending: false });
-
-  if (assignmentId && isValidUuid(assignmentId)) {
-    query = query.eq('assignment_id', assignmentId);
-  }
-
-  const { data, error } = await query;
-  if (error) {
-    throw new Error(
-      formatTaskServiceError(error, 'Gagal memuat daftar pengumpulan tugas siswa.')
-    );
-  }
-
-  if (!Array.isArray(data)) {
-    return [];
-  }
-
-  return data.filter(isRecord).map(mapRowToSubmissionRecord);
+  const qs =
+    assignmentId && isValidUuid(assignmentId)
+      ? `?assignmentId=${encodeURIComponent(assignmentId)}`
+      : '';
+  const data = await apiRequest<{ submissions: Record<string, unknown>[] }>(
+    `/api/admin/submissions${qs}`,
+    {},
+    true
+  );
+  return Array.isArray(data.submissions)
+    ? data.submissions.filter(isRecord).map(mapRowToSubmissionRecord)
+    : [];
 }
 
-/**
- * Menyimpan nilai akhir & umpan balik Guru pada jawaban siswa, lalu mencatat ke `audit_logs`.
- */
 export async function gradeStudentSubmission(input: GradeSubmissionInput): Promise<void> {
   const cleanSubmissionId = input.submissionId.trim();
   if (!isValidUuid(cleanSubmissionId)) {
     throw new Error('ID pengumpulan siswa tidak valid.');
   }
-
   const safeMax = Math.max(100, input.maxPoints);
   if (
     typeof input.teacherScore !== 'number' ||
@@ -692,92 +478,42 @@ export async function gradeStudentSubmission(input: GradeSubmissionInput): Promi
     throw new Error(`Skor penilaian wajib berupa angka antara 0 hingga ${safeMax}.`);
   }
 
-  const roundedScore = Math.round(input.teacherScore);
-  const cleanFeedback = input.teacherFeedback.trim().slice(0, 2000);
-
-  const { error: updateError } = await supabase
-    .from('student_submissions')
-    .update({
-      teacher_score: roundedScore,
-      teacher_feedback: cleanFeedback.length > 0 ? cleanFeedback : null,
-      status: 'dinilai',
-    })
-    .eq('id', cleanSubmissionId);
-
-  if (updateError) {
-    throw new Error(
-      formatTaskServiceError(updateError, 'Gagal menyimpan nilai dan umpan balik siswa.')
-    );
-  }
-
-  const { data: sessionData } = await supabase.auth.getSession();
-  const actorId = sessionData.session?.user?.id ?? null;
-
-  await supabase.from('audit_logs').insert({
-    actor_id: actorId,
-    action: 'grade_submission',
-    target_id: cleanSubmissionId,
-    metadata: {
-      assignment_id: input.assignmentId,
-      student_name: input.studentName.slice(0, 80),
-      teacher_score: roundedScore,
-      has_feedback: cleanFeedback.length > 0,
+  await apiRequest(
+    `/api/admin/submissions/${encodeURIComponent(cleanSubmissionId)}/grade`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        teacherScore: Math.round(input.teacherScore),
+        teacherFeedback: input.teacherFeedback.trim().slice(0, 2000),
+        studentName: input.studentName.slice(0, 80),
+      }),
     },
-  });
+    true
+  );
 }
 
-/**
- * Mengambil riwayat log audit keamanan untuk dipantau Guru/Admin.
- */
 export async function fetchAuditLogs(limit = 60): Promise<AuditLogRecord[]> {
-  const safeLimit = Math.min(Math.max(1, limit), 200);
-  const { data, error } = await supabase
-    .from('audit_logs')
-    .select('id, actor_id, action, target_id, metadata, created_at')
-    .order('created_at', { ascending: false })
-    .limit(safeLimit);
-
-  if (error) {
-    throw new Error(
-      formatTaskServiceError(error, 'Gagal memuat riwayat log audit keamanan.')
-    );
-  }
-
-  if (!Array.isArray(data)) {
-    return [];
-  }
-
-  return data.filter(isRecord).map(mapRowToAuditLog);
+  const data = await apiRequest<{ logs: Record<string, unknown>[] }>(
+    '/api/admin/audit-logs',
+    {},
+    true
+  );
+  return Array.isArray(data.logs)
+    ? data.logs.slice(0, Math.min(Math.max(1, limit), 200)).filter(isRecord).map(mapRowToAuditLog)
+    : [];
 }
 
-/**
- * Sanitasi sel CSV untuk mencegah CSV Formula Injection (OWASP).
- * Setiap nilai string yang diawali `=`, `+`, `-`, `@`, `\t`, atau `\r`
- * wajib diawali tanda petik tunggal `'` sebelum di-escape tanda kutip ganda.
- */
 export function sanitizeCsvCell(value: string | number | boolean | null | undefined): string {
-  if (value === null || value === undefined) {
-    return '""';
-  }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return String(value);
-  }
-  if (typeof value === 'boolean') {
-    return value ? '"Ya"' : '"Tidak"';
-  }
-
+  if (value === null || value === undefined) return '""';
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'boolean') return value ? '"Ya"' : '"Tidak"';
   let text = String(value);
   if (CSV_FORMULA_PREFIX_REGEX.test(text)) {
     text = `'${text}`;
   }
-
-  const escaped = text.replace(/"/g, '""');
-  return `"${escaped}"`;
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
-/**
- * Membentuk konten CSV rekap nilai siswa yang aman dari Formula Injection.
- */
 export function buildSubmissionsCsvContent(
   submissions: StudentSubmissionRecord[],
   assignmentsById: Map<string, TaskAssignmentMeta>
@@ -797,7 +533,6 @@ export function buildSubmissionsCsvContent(
   ];
 
   const headerLine = headers.map((col) => sanitizeCsvCell(col)).join(',');
-
   const rows = submissions.map((sub) => {
     const assignment = assignmentsById.get(sub.assignmentId);
     const formattedDate = new Date(sub.submittedAt).toLocaleString('id-ID', {
@@ -826,9 +561,6 @@ export function buildSubmissionsCsvContent(
   return `\uFEFF${[headerLine, ...rows].join('\r\n')}`;
 }
 
-/**
- * Mengunduh berkas `.csv` rekap nilai siswa langsung di peramban Guru.
- */
 export function downloadSubmissionsCsv(
   submissions: StudentSubmissionRecord[],
   assignments: TaskAssignmentMeta[],
@@ -840,10 +572,8 @@ export function downloadSubmissionsCsv(
   const csvContent = buildSubmissionsCsvContent(submissions, assignmentsMap);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const objectUrl = URL.createObjectURL(blob);
-
   const dateStamp = new Date().toISOString().slice(0, 10);
   const safePrefix = filenamePrefix.replace(/[^a-zA-Z0-9_-]/g, '-');
-
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
   anchor.download = `${safePrefix}-${dateStamp}.csv`;

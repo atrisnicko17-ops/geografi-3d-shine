@@ -1,16 +1,20 @@
 export interface Env {
   DB: D1Database;
-  SUPABASE_URL: string;
-  SUPABASE_ANON_KEY: string;
   ADMIN_EMAIL: string;
+  JWT_SECRET: string;
 }
 
 const ALLOWED_ORIGINS = new Set([
   'https://geografi-3d-shine.vercel.app',
   'https://mrant.vercel.app',
+  'https://mr-ant.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ]);
+
+const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24h
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
@@ -34,45 +38,138 @@ function jsonResponse(request: Request, body: unknown, status = 200): Response {
   });
 }
 
-async function verifyAdmin(request: Request, env: Env): Promise<{ ok: boolean; email?: string }> {
-  const authHeader = request.headers.get('Authorization') ?? '';
-  if (!authHeader.startsWith('Bearer ')) return { ok: false };
-  const token = authHeader.slice(7).trim();
-  if (!token) return { ok: false };
-
-  try {
-    const res = await fetch(`${env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: env.SUPABASE_ANON_KEY,
-      },
-    });
-    if (!res.ok) return { ok: false };
-    const user = (await res.json()) as { email?: string };
-    const userEmail = (user.email ?? '').toLowerCase();
-    const expected = (env.ADMIN_EMAIL ?? '').toLowerCase();
-    if (!expected || userEmail !== expected) return { ok: false };
-    return { ok: true, email: userEmail };
-  } catch {
-    return { ok: false };
-  }
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-interface AttemptPayload {
-  id?: string;
-  gameId: string;
-  gameTitle: string;
-  sphere: 'litosfer' | 'atmosfer' | 'hidrosfer';
-  studentName: string;
-  studentClass?: string | null;
-  avatarId: string;
-  correctCount: number;
-  wrongCount: number;
-  totalQuestions: number;
-  scorePercent: number;
-  elapsedMs: number;
-  answersReview?: unknown[];
-  createdAt?: string;
+function base64UrlDecode(str: string): Uint8Array {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (str.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.trim();
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  // Format: pbkdf2$<iterations>$<salt_hex>$<hash_hex>
+  const parts = storedHash.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 300000) return false;
+  const salt = hexToBytes(parts[2]);
+  const expected = hexToBytes(parts[3]);
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    key,
+    expected.length * 8
+  );
+  return timingSafeEqual(new Uint8Array(bits), expected);
+}
+
+async function signJwt(
+  payload: { sub: string; email: string; role: string },
+  secret: string
+): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const headerB64 = base64UrlEncode(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
+  const bodyB64 = base64UrlEncode(
+    encoder.encode(JSON.stringify({ ...payload, iat: now, exp: now + TOKEN_TTL_SECONDS }))
+  );
+  const data = `${headerB64}.${bodyB64}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(data)));
+  return `${data}.${base64UrlEncode(sig)}`;
+}
+
+async function verifyJwt(
+  token: string,
+  secret: string
+): Promise<{ sub: string; email: string; role: string } | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, bodyB64, sigB64] = parts;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+  const ok = await crypto.subtle.verify(
+    'HMAC',
+    key,
+    base64UrlDecode(sigB64),
+    encoder.encode(`${headerB64}.${bodyB64}`)
+  );
+  if (!ok) return null;
+  const parsed = JSON.parse(decoder.decode(base64UrlDecode(bodyB64))) as {
+    sub?: string;
+    email?: string;
+    role?: string;
+    exp?: number;
+  };
+  if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
+  if (!parsed.sub || !parsed.email || parsed.role !== 'admin') return null;
+  return { sub: parsed.sub, email: parsed.email, role: parsed.role };
+}
+
+async function requireAdmin(
+  request: Request,
+  env: Env
+): Promise<{ ok: true; user: { sub: string; email: string } } | { ok: false }> {
+  if (!env.JWT_SECRET) return { ok: false };
+  const auth = request.headers.get('Authorization') ?? '';
+  if (!auth.startsWith('Bearer ')) return { ok: false };
+  const verified = await verifyJwt(auth.slice(7).trim(), env.JWT_SECRET);
+  if (!verified) return { ok: false };
+  return { ok: true, user: { sub: verified.sub, email: verified.email } };
+}
+
+async function writeAudit(
+  env: Env,
+  actorId: string | null,
+  action: string,
+  targetId: string | null,
+  metadata: Record<string, unknown> = {}
+): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO audit_logs (id, actor_id, action, target_id, metadata_json, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
+  )
+    .bind(
+      crypto.randomUUID(),
+      actorId,
+      action,
+      targetId,
+      JSON.stringify(metadata),
+      new Date().toISOString()
+    )
+    .run();
 }
 
 export default {
@@ -85,12 +182,223 @@ export default {
     const path = url.pathname;
 
     try {
-      // Health check
+      // ── HEALTH ───────────────────────────────────────────────────────────────
       if (path === '/health' && request.method === 'GET') {
-        return jsonResponse(request, { ok: true, service: 'geosfer-quiz-api', db: 'd1' });
+        return jsonResponse(request, {
+          ok: true,
+          service: 'geosfer-api',
+          db: 'cloudflare-d1',
+          supabase: false,
+        });
       }
 
-      // Public config: quiz locks + Bank Soal overrides synced across all student phones
+      // ── AUTH (100% Cloudflare D1 + PBKDF2 + HMAC-SHA256 JWT) ─────────────────
+      if (path === '/api/auth/login' && request.method === 'POST') {
+        if (!env.JWT_SECRET) {
+          return jsonResponse(request, { error: 'Server belum dikonfigurasi JWT_SECRET.' }, 500);
+        }
+        const body = (await request.json()) as { email?: string; password?: string };
+        const email = (body.email ?? '').trim().toLowerCase();
+        const password = body.password ?? '';
+        if (!email || !password) {
+          return jsonResponse(request, { error: 'Email dan kata sandi wajib diisi.' }, 400);
+        }
+
+        const admin = await env.DB.prepare(
+          'SELECT id, email, password_hash, full_name FROM admin_users WHERE lower(email) = ?1'
+        )
+          .bind(email)
+          .first<{ id: string; email: string; password_hash: string; full_name: string }>();
+
+        if (!admin || !(await verifyPassword(password, admin.password_hash))) {
+          return jsonResponse(
+            request,
+            { error: 'Email atau kata sandi Guru tidak sesuai. Silakan periksa kembali.' },
+            401
+          );
+        }
+
+        const token = await signJwt(
+          { sub: admin.id, email: admin.email, role: 'admin' },
+          env.JWT_SECRET
+        );
+        await writeAudit(env, admin.id, 'admin_login', admin.id, { email: admin.email });
+        return jsonResponse(request, {
+          ok: true,
+          token,
+          user: { id: admin.id, email: admin.email, fullName: admin.full_name },
+        });
+      }
+
+      if (path === '/api/auth/me' && request.method === 'GET') {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) {
+          return jsonResponse(request, { isAdmin: false, userId: null, email: null }, 200);
+        }
+        return jsonResponse(request, {
+          isAdmin: true,
+          userId: auth.user.sub,
+          email: auth.user.email,
+        });
+      }
+
+      // ── PUBLIC PORTAL & ASSIGNMENTS (Zero-Leakage) ───────────────────────────
+      if (path === '/api/portal/status' && request.method === 'GET') {
+        const [setting, assignmentsRes] = await Promise.all([
+          env.DB.prepare(
+            'SELECT key, bool_value, note, updated_at FROM portal_settings WHERE key = ?1'
+          )
+            .bind('global_portal_open')
+            .first<{ bool_value: number; note: string | null; updated_at: string | null }>(),
+          env.DB.prepare(
+            `SELECT id, slug, sphere, title, subtitle, estimated_minutes, total_points,
+                    is_open, teacher_note, opened_at, due_at, order_num, updated_at
+             FROM assignments ORDER BY order_num ASC`
+          ).all(),
+        ]);
+
+        return jsonResponse(request, {
+          globalPortalOpen: setting ? setting.bool_value === 1 : false,
+          portalNote: setting?.note ?? null,
+          updatedAt: setting?.updated_at ?? null,
+          assignments: (assignmentsRes.results ?? []).map((r: Record<string, unknown>) => ({
+            ...r,
+            is_open: r.is_open === 1,
+          })),
+        });
+      }
+
+      const qMatch = path.match(/^\/api\/portal\/assignments\/([^/]+)\/questions$/);
+      if (qMatch && request.method === 'GET') {
+        const assignmentId = decodeURIComponent(qMatch[1]);
+        const [setting, assignment] = await Promise.all([
+          env.DB.prepare('SELECT bool_value FROM portal_settings WHERE key = ?1')
+            .bind('global_portal_open')
+            .first<{ bool_value: number }>(),
+          env.DB.prepare('SELECT id, is_open FROM assignments WHERE id = ?1')
+            .bind(assignmentId)
+            .first<{ id: string; is_open: number }>(),
+        ]);
+
+        // Zero-Leakage: only allow questions when global AND assignment are open (unless Admin token present)
+        const adminCheck = await requireAdmin(request, env);
+        const isUnlocked = setting?.bool_value === 1 && assignment?.is_open === 1;
+        if (!assignment || (!isUnlocked && !adminCheck.ok)) {
+          return jsonResponse(request, { questions: [] }, 200);
+        }
+
+        const qs = await env.DB.prepare(
+          `SELECT id, assignment_id, order_num, question_type, prompt, context_data, options_json, points
+           FROM assignment_questions WHERE assignment_id = ?1 ORDER BY order_num ASC`
+        )
+          .bind(assignmentId)
+          .all<Record<string, unknown>>();
+
+        const questions = (qs.results ?? []).map((row) => ({
+          id: row.id,
+          assignment_id: row.assignment_id,
+          order_num: row.order_num,
+          question_type: row.question_type,
+          prompt: row.prompt,
+          context_data: row.context_data,
+          options:
+            typeof row.options_json === 'string' && row.options_json
+              ? JSON.parse(row.options_json)
+              : undefined,
+          points: row.points,
+        }));
+        return jsonResponse(request, { questions });
+      }
+
+      if (path === '/api/portal/submit' && request.method === 'POST') {
+        const body = (await request.json()) as {
+          assignmentId?: string;
+          studentName?: string;
+          studentClass?: string;
+          studentNisn?: string;
+          answers?: Record<string, number | string>;
+        };
+        const assignmentId = (body.assignmentId ?? '').trim();
+        const studentName = (body.studentName ?? '').trim();
+        const studentClass = (body.studentClass ?? '').trim();
+        const studentNisn = (body.studentNisn ?? '').trim();
+        const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
+
+        if (studentName.length < 2 || studentClass.length < 2 || !/^\d{4,15}$/.test(studentNisn)) {
+          return jsonResponse(request, { error: 'Data identitas siswa tidak valid.' }, 400);
+        }
+
+        const [setting, assignment] = await Promise.all([
+          env.DB.prepare('SELECT bool_value FROM portal_settings WHERE key = ?1')
+            .bind('global_portal_open')
+            .first<{ bool_value: number }>(),
+          env.DB.prepare('SELECT id, title, is_open FROM assignments WHERE id = ?1')
+            .bind(assignmentId)
+            .first<{ id: string; title: string; is_open: number }>(),
+        ]);
+        if (!assignment || setting?.bool_value !== 1 || assignment.is_open !== 1) {
+          return jsonResponse(request, { error: 'Tugas ini sedang ditutup oleh Guru.' }, 403);
+        }
+
+        const qKeys = await env.DB.prepare(
+          `SELECT q.id, q.question_type, q.points, k.correct_index
+           FROM assignment_questions q
+           LEFT JOIN assignment_answer_keys k ON k.question_id = q.id
+           WHERE q.assignment_id = ?1`
+        )
+          .bind(assignmentId)
+          .all<{ id: string; question_type: string; points: number; correct_index: number | null }>();
+
+        let autoScore = 0;
+        let maxObjectiveScore = 0;
+        for (const q of qKeys.results ?? []) {
+          if (q.question_type === 'multiple_choice' && typeof q.correct_index === 'number') {
+            maxObjectiveScore += q.points;
+            if (Number(answers[q.id]) === q.correct_index) {
+              autoScore += q.points;
+            }
+          }
+        }
+
+        const id = crypto.randomUUID();
+        const submittedAt = new Date().toISOString();
+        await env.DB.prepare(
+          `INSERT INTO student_submissions (
+            id, assignment_id, student_name, student_class, student_nisn,
+            answers_json, auto_score, max_objective_score, status, submitted_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'terkirim', ?9)`
+        )
+          .bind(
+            id,
+            assignmentId,
+            studentName,
+            studentClass,
+            studentNisn,
+            JSON.stringify(answers),
+            autoScore,
+            maxObjectiveScore,
+            submittedAt
+          )
+          .run();
+
+        return jsonResponse(
+          request,
+          {
+            ok: true,
+            submissionId: id,
+            autoScore,
+            maxObjectiveScore,
+            submittedAt,
+            studentName,
+            studentClass,
+            studentNisn,
+            assignmentTitle: assignment.title,
+          },
+          201
+        );
+      }
+
+      // ── PUBLIC QUIZ CONFIG, LEADERBOARD & ATTEMPTS ───────────────────────────
       if (path === '/api/config' && request.method === 'GET') {
         const [locksRes, overridesRes] = await Promise.all([
           env.DB.prepare('SELECT game_id, locked FROM quiz_locks').all<{
@@ -104,23 +412,19 @@ export default {
         ]);
 
         const locks: Record<string, boolean> = {};
-        for (const row of locksRes.results ?? []) {
-          locks[row.game_id] = row.locked === 1;
-        }
+        for (const row of locksRes.results ?? []) locks[row.game_id] = row.locked === 1;
 
         const overrides: Record<string, unknown> = {};
         for (const row of overridesRes.results ?? []) {
           try {
             overrides[row.game_id] = JSON.parse(row.overrides_json);
           } catch {
-            // Skip malformed JSON rows safely
+            // Skip malformed JSON
           }
         }
-
         return jsonResponse(request, { locks, overrides });
       }
 
-      // Public leaderboard (no answers_review leaked)
       if (path === '/api/leaderboard' && request.method === 'GET') {
         const gameId = url.searchParams.get('gameId')?.trim() || null;
         const limitParam = Number(url.searchParams.get('limit') ?? '20');
@@ -130,28 +434,38 @@ export default {
           ? env.DB.prepare(
               `SELECT id, game_id, game_title, sphere, student_name, student_class, avatar_id,
                       correct_count, wrong_count, total_questions, score_percent, elapsed_ms, created_at
-               FROM quiz_attempts
-               WHERE game_id = ?1
-               ORDER BY correct_count DESC, elapsed_ms ASC, created_at ASC
-               LIMIT ?2`
+               FROM quiz_attempts WHERE game_id = ?1
+               ORDER BY correct_count DESC, elapsed_ms ASC, created_at ASC LIMIT ?2`
             ).bind(gameId, limit)
           : env.DB.prepare(
               `SELECT id, game_id, game_title, sphere, student_name, student_class, avatar_id,
                       correct_count, wrong_count, total_questions, score_percent, elapsed_ms, created_at
                FROM quiz_attempts
-               ORDER BY correct_count DESC, elapsed_ms ASC, created_at ASC
-               LIMIT ?1`
+               ORDER BY correct_count DESC, elapsed_ms ASC, created_at ASC LIMIT ?1`
             ).bind(limit);
 
         const res = await stmt.all();
         return jsonResponse(request, { attempts: res.results ?? [] });
       }
 
-      // Public student attempt submission (strict validation)
       if (path === '/api/attempts' && request.method === 'POST') {
-        const body = (await request.json()) as Partial<AttemptPayload>;
+        const body = (await request.json()) as {
+          id?: string;
+          gameId?: string;
+          gameTitle?: string;
+          sphere?: string;
+          studentName?: string;
+          studentClass?: string | null;
+          avatarId?: string;
+          correctCount?: number;
+          wrongCount?: number;
+          totalQuestions?: number;
+          scorePercent?: number;
+          elapsedMs?: number;
+          answersReview?: unknown[];
+        };
         const studentName = (body.studentName ?? '').trim();
-        const sphere = body.sphere;
+        const sphere = body.sphere ?? '';
         const gameId = (body.gameId ?? '').trim();
         const gameTitle = (body.gameTitle ?? '').trim();
         const avatarId = (body.avatarId ?? '').trim();
@@ -164,7 +478,7 @@ export default {
         if (
           studentName.length < 2 ||
           studentName.length > 80 ||
-          !['litosfer', 'atmosfer', 'hidrosfer'].includes(String(sphere)) ||
+          !['litosfer', 'atmosfer', 'hidrosfer'].includes(sphere) ||
           gameId.length < 2 ||
           gameId.length > 64 ||
           gameTitle.length < 2 ||
@@ -195,7 +509,9 @@ export default {
         const createdAt = new Date().toISOString();
         const studentClass =
           typeof body.studentClass === 'string' ? body.studentClass.trim().slice(0, 32) || null : null;
-        const reviewJson = JSON.stringify(Array.isArray(body.answersReview) ? body.answersReview.slice(0, 50) : []);
+        const reviewJson = JSON.stringify(
+          Array.isArray(body.answersReview) ? body.answersReview.slice(0, 50) : []
+        );
 
         await env.DB.prepare(
           `INSERT INTO quiz_attempts (
@@ -225,22 +541,109 @@ export default {
         return jsonResponse(request, { ok: true, id, createdAt }, 201);
       }
 
-      // Admin-only routes
+      // ── ADMIN-ONLY ROUTES (Cloudflare HMAC JWT) ──────────────────────────────
       if (path.startsWith('/api/admin/')) {
-        const auth = await verifyAdmin(request, env);
+        const auth = await requireAdmin(request, env);
         if (!auth.ok) {
-          return jsonResponse(request, { error: 'Akses ditolak. Login Guru diperlukan.' }, 401);
+          return jsonResponse(request, { error: 'Akses ditolak. Silakan login sebagai Guru.' }, 401);
         }
 
-        // Full attempts list for Teacher CSV export
+        if (path === '/api/admin/portal/global' && request.method === 'POST') {
+          const body = (await request.json()) as { isOpen?: boolean; note?: string | null };
+          const isOpen = Boolean(body.isOpen);
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `INSERT INTO portal_settings (key, bool_value, note, updated_at)
+             VALUES ('global_portal_open', ?1, ?2, ?3)
+             ON CONFLICT(key) DO UPDATE SET bool_value = excluded.bool_value, note = excluded.note, updated_at = excluded.updated_at`
+          )
+            .bind(isOpen ? 1 : 0, body.note ?? null, now)
+            .run();
+          await writeAudit(env, auth.user.sub, 'toggle_global_portal', 'global_portal_open', {
+            isOpen,
+            note: body.note ?? null,
+          });
+          return jsonResponse(request, { ok: true, globalPortalOpen: isOpen, updatedAt: now });
+        }
+
+        const toggleMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/toggle$/);
+        if (toggleMatch && request.method === 'POST') {
+          const assignmentId = decodeURIComponent(toggleMatch[1]);
+          const body = (await request.json()) as { isOpen?: boolean; note?: string | null };
+          const isOpen = Boolean(body.isOpen);
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `UPDATE assignments
+             SET is_open = ?1,
+                 teacher_note = ?2,
+                 opened_at = CASE WHEN ?1 = 1 THEN COALESCE(opened_at, ?3) ELSE opened_at END,
+                 updated_at = ?3
+             WHERE id = ?4`
+          )
+            .bind(isOpen ? 1 : 0, body.note ?? null, now, assignmentId)
+            .run();
+          await writeAudit(env, auth.user.sub, 'toggle_assignment', assignmentId, { isOpen });
+          return jsonResponse(request, { ok: true, assignmentId, isOpen, updatedAt: now });
+        }
+
+        if (path === '/api/admin/submissions' && request.method === 'GET') {
+          const assignmentId = url.searchParams.get('assignmentId')?.trim() || null;
+          const stmt = assignmentId
+            ? env.DB.prepare(
+                `SELECT * FROM student_submissions WHERE assignment_id = ?1 ORDER BY submitted_at DESC LIMIT 1000`
+              ).bind(assignmentId)
+            : env.DB.prepare(
+                `SELECT * FROM student_submissions ORDER BY submitted_at DESC LIMIT 1000`
+              );
+          const res = await stmt.all<Record<string, unknown>>();
+          const submissions = (res.results ?? []).map((r) => ({
+            ...r,
+            answers: typeof r.answers_json === 'string' ? JSON.parse(r.answers_json) : {},
+          }));
+          return jsonResponse(request, { submissions });
+        }
+
+        const gradeMatch = path.match(/^\/api\/admin\/submissions\/([^/]+)\/grade$/);
+        if (gradeMatch && request.method === 'PUT') {
+          const submissionId = decodeURIComponent(gradeMatch[1]);
+          const body = (await request.json()) as {
+            teacherScore?: number;
+            teacherFeedback?: string;
+            studentName?: string;
+          };
+          const score = Number(body.teacherScore);
+          if (!Number.isFinite(score) || score < 0) {
+            return jsonResponse(request, { error: 'Skor Guru tidak valid.' }, 400);
+          }
+          await env.DB.prepare(
+            `UPDATE student_submissions
+             SET teacher_score = ?1, teacher_feedback = ?2, status = 'dinilai'
+             WHERE id = ?3`
+          )
+            .bind(score, (body.teacherFeedback ?? '').trim(), submissionId)
+            .run();
+          await writeAudit(env, auth.user.sub, 'grade_submission', submissionId, {
+            studentName: body.studentName ?? '',
+            teacherScore: score,
+          });
+          return jsonResponse(request, { ok: true, submissionId });
+        }
+
+        if (path === '/api/admin/audit-logs' && request.method === 'GET') {
+          const res = await env.DB.prepare(
+            `SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100`
+          ).all<Record<string, unknown>>();
+          const logs = (res.results ?? []).map((r) => ({
+            ...r,
+            metadata: typeof r.metadata_json === 'string' ? JSON.parse(r.metadata_json) : {},
+          }));
+          return jsonResponse(request, { logs });
+        }
+
         if (path === '/api/admin/attempts' && request.method === 'GET') {
           const gameId = url.searchParams.get('gameId')?.trim() || null;
           const sphere = url.searchParams.get('sphere')?.trim() || null;
-
-          let query = `SELECT id, game_id, game_title, sphere, student_name, student_class, avatar_id,
-                              correct_count, wrong_count, total_questions, score_percent, elapsed_ms,
-                              answers_review_json, created_at
-                       FROM quiz_attempts`;
+          let query = `SELECT * FROM quiz_attempts`;
           const clauses: string[] = [];
           const params: string[] = [];
           if (gameId) {
@@ -251,16 +654,12 @@ export default {
             clauses.push(`sphere = ?${params.length + 1}`);
             params.push(sphere);
           }
-          if (clauses.length > 0) {
-            query += ` WHERE ${clauses.join(' AND ')}`;
-          }
+          if (clauses.length > 0) query += ` WHERE ${clauses.join(' AND ')}`;
           query += ` ORDER BY correct_count DESC, elapsed_ms ASC, created_at ASC LIMIT 2000`;
-
           const res = await env.DB.prepare(query).bind(...params).all();
           return jsonResponse(request, { attempts: res.results ?? [] });
         }
 
-        // Delete one attempt
         const deleteMatch = path.match(/^\/api\/admin\/attempts\/([^/]+)$/);
         if (deleteMatch && request.method === 'DELETE') {
           const id = decodeURIComponent(deleteMatch[1]);
@@ -268,7 +667,6 @@ export default {
           return jsonResponse(request, { ok: true, deletedId: id });
         }
 
-        // Update quiz locks
         if (path === '/api/admin/locks' && request.method === 'PUT') {
           const body = (await request.json()) as { locks?: Record<string, boolean> };
           if (!body.locks || typeof body.locks !== 'object') {
@@ -282,13 +680,13 @@ export default {
                ON CONFLICT(game_id) DO UPDATE SET locked = excluded.locked, updated_at = excluded.updated_at`
             ).bind(gameId.slice(0, 64), locked ? 1 : 0, now)
           );
-          if (stmts.length > 0) {
-            await env.DB.batch(stmts);
-          }
+          if (stmts.length > 0) await env.DB.batch(stmts);
+          await writeAudit(env, auth.user.sub, 'update_quiz_locks', 'quiz_locks', {
+            count: stmts.length,
+          });
           return jsonResponse(request, { ok: true, updated: stmts.length });
         }
 
-        // Update Bank Soal overrides for one game
         const overrideMatch = path.match(/^\/api\/admin\/overrides\/([^/]+)$/);
         if (overrideMatch && request.method === 'PUT') {
           const gameId = decodeURIComponent(overrideMatch[1]).slice(0, 64);
@@ -301,13 +699,20 @@ export default {
           )
             .bind(gameId, JSON.stringify(body.override ?? {}), now)
             .run();
+          await writeAudit(env, auth.user.sub, 'update_quiz_override', gameId, {});
           return jsonResponse(request, { ok: true, gameId });
         }
       }
 
       return jsonResponse(request, { error: 'Not Found' }, 404);
     } catch (err) {
-      console.error(JSON.stringify({ level: 'error', path, message: err instanceof Error ? err.message : String(err) }));
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          path,
+          message: err instanceof Error ? err.message : String(err),
+        })
+      );
       return jsonResponse(request, { error: 'Internal Server Error' }, 500);
     }
   },

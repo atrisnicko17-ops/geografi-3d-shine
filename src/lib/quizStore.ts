@@ -7,7 +7,6 @@ import {
   type RescueScenario,
   type SphereQuizCategory,
 } from '../data/quizGamesData';
-import { supabase } from './supabase';
 
 export const QUIZ_ATTEMPTS_STORAGE_KEY = 'atlas_geosfer_quiz_attempts_v1';
 export const QUIZ_PROFILE_STORAGE_KEY = 'atlas_geosfer_quiz_profile_v1';
@@ -269,35 +268,7 @@ export async function submitQuizAttempt(
     // Fallback ke Supabase bila Worker API sedang tidak terjangkau
   }
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return { record, syncedRemote: false };
-  }
-
-  try {
-    const { error } = await supabase.from('quiz_attempts').insert({
-      game_id: record.gameId,
-      game_title: record.gameTitle,
-      sphere: record.sphere,
-      student_name: record.studentName,
-      student_class: record.studentClass || null,
-      avatar_id: record.avatarId,
-      correct_count: record.correctCount,
-      wrong_count: record.wrongCount,
-      total_questions: record.totalQuestions,
-      score_percent: record.scorePercent,
-      elapsed_ms: record.elapsedMs,
-      answers_review: record.answersReview,
-    });
-
-    if (error) {
-      return { record, syncedRemote: false };
-    }
-    return { record, syncedRemote: true };
-  } catch {
-    return { record, syncedRemote: false };
-  }
+  return { record, syncedRemote: false };
 }
 
 /**

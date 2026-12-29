@@ -124,7 +124,7 @@ function summarizeAuditMetadata(metadata: Record<string, unknown>): string {
   }
   const entries = Object.entries(metadata);
   if (entries.length === 0) {
-    return 'Tercatat oleh sistem keamanan Supabase';
+    return 'Tercatat oleh sistem keamanan Cloudflare D1';
   }
   return entries
     .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
