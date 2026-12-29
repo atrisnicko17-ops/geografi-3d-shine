@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "geosfer-quiz-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-29",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "geosfer-quiz-d1",
+      "database_id": "5b50dade-9ba1-4c16-93c9-68c9350c95d8"
+    }
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://nxovueuajbbjleaxuzpv.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54b3Z1ZXVhamJiamxlYXh1enB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NTM2NzcsImV4cCI6MjExNDAyOTY3N30.lojL5Ni-4f1SpRmYUg6ZhIf8WFrj0k91jhm9XQA-qa4",
+    "ADMIN_EMAIL": "atris.nicko17@admin.sma.belajar.id"
+  }
+}

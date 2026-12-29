@@ -227,15 +227,47 @@ export function saveQuizAttemptLocal(input: SaveQuizAttemptInput): QuizAttemptRe
   return record;
 }
 
+export const CLOUDFLARE_QUIZ_API_URL =
+  (import.meta.env.VITE_CLOUDFLARE_QUIZ_API_URL as string | undefined)?.replace(/\/$/, '') ||
+  'https://geosfer-quiz-api.shinehighschool.workers.dev';
+
 /**
  * Menyimpan hasil kuis secara lokal terlebih dahulu (instan & offline-safe),
- * lalu mencoba sinkronisasi opsional ke Supabase bila lingkungan dikonfigurasi.
- * Tidak pernah melempar error ke UI jika remote offline atau tabel belum dimigrasi.
+ * lalu mengirim ke Cloudflare D1 (`geosfer-quiz-api`) agar terekap lintas-HP siswa.
+ * Tidak pernah melempar error ke UI jika jaringan offline.
  */
 export async function submitQuizAttempt(
   input: SaveQuizAttemptInput
 ): Promise<SubmitQuizAttemptResult> {
   const record = saveQuizAttemptLocal(input);
+
+  // Utama: kirim ke Cloudflare D1 Worker API (Free-Tier, tanpa batas proyek Supabase)
+  try {
+    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/attempts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: record.id,
+        gameId: record.gameId,
+        gameTitle: record.gameTitle,
+        sphere: record.sphere,
+        studentName: record.studentName,
+        studentClass: record.studentClass || null,
+        avatarId: record.avatarId,
+        correctCount: record.correctCount,
+        wrongCount: record.wrongCount,
+        totalQuestions: record.totalQuestions,
+        scorePercent: record.scorePercent,
+        elapsedMs: record.elapsedMs,
+        answersReview: record.answersReview,
+      }),
+    });
+    if (res.ok) {
+      return { record, syncedRemote: true };
+    }
+  } catch {
+    // Fallback ke Supabase bila Worker API sedang tidak terjangkau
+  }
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -265,6 +297,155 @@ export async function submitQuizAttempt(
     return { record, syncedRemote: true };
   } catch {
     return { record, syncedRemote: false };
+  }
+}
+
+/**
+ * Mengambil papan peringkat publik lintas-HP dari Cloudflare D1.
+ */
+export async function fetchCloudLeaderboard(
+  gameId?: string,
+  limit = 20
+): Promise<QuizAttemptRecord[] | null> {
+  try {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (gameId) params.set('gameId', gameId);
+    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/leaderboard?${params.toString()}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      attempts?: Array<{
+        id: string;
+        game_id: string;
+        game_title: string;
+        sphere: SphereQuizCategory;
+        student_name: string;
+        student_class: string | null;
+        avatar_id: string;
+        correct_count: number;
+        wrong_count: number;
+        total_questions: number;
+        score_percent: number;
+        elapsed_ms: number;
+        created_at: string;
+      }>;
+    };
+    if (!Array.isArray(data.attempts)) return null;
+    return data.attempts.map((row) => ({
+      id: row.id,
+      gameId: row.game_id,
+      gameTitle: row.game_title,
+      sphere: row.sphere,
+      studentName: row.student_name,
+      studentClass: row.student_class ?? '',
+      avatarId: row.avatar_id,
+      correctCount: row.correct_count,
+      wrongCount: row.wrong_count,
+      totalQuestions: row.total_questions,
+      scorePercent: row.score_percent,
+      elapsedMs: row.elapsed_ms,
+      createdAt: row.created_at,
+      answersReview: [],
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sinkronisasi konfigurasi kunci kuis & Bank Soal dari Cloudflare D1 ke localStorage.
+ */
+export async function syncQuizConfigFromCloud(): Promise<boolean> {
+  if (!canUseStorage()) return false;
+  try {
+    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/config`);
+    if (!res.ok) return false;
+    const data = (await res.json()) as {
+      locks?: Record<string, boolean>;
+      overrides?: Record<string, unknown>;
+    };
+    if (data.locks && typeof data.locks === 'object' && Object.keys(data.locks).length > 0) {
+      window.localStorage.setItem(QUIZ_LOCKS_STORAGE_KEY, JSON.stringify(data.locks));
+    }
+    if (
+      data.overrides &&
+      typeof data.overrides === 'object' &&
+      Object.keys(data.overrides).length > 0
+    ) {
+      window.localStorage.setItem(QUIZ_OVERRIDES_STORAGE_KEY, JSON.stringify(data.overrides));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Mengambil seluruh rekap nilai siswa (khusus Guru terverifikasi via token Supabase).
+ */
+export async function fetchAdminAttemptsFromCloud(
+  accessToken: string,
+  gameId?: string,
+  sphere?: SphereQuizCategory
+): Promise<QuizAttemptRecord[] | null> {
+  try {
+    const params = new URLSearchParams();
+    if (gameId) params.set('gameId', gameId);
+    if (sphere) params.set('sphere', sphere);
+    const res = await fetch(
+      `${CLOUDFLARE_QUIZ_API_URL}/api/admin/attempts?${params.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      attempts?: Array<{
+        id: string;
+        game_id: string;
+        game_title: string;
+        sphere: SphereQuizCategory;
+        student_name: string;
+        student_class: string | null;
+        avatar_id: string;
+        correct_count: number;
+        wrong_count: number;
+        total_questions: number;
+        score_percent: number;
+        elapsed_ms: number;
+        answers_review_json?: string;
+        created_at: string;
+      }>;
+    };
+    if (!Array.isArray(data.attempts)) return null;
+    return data.attempts.map((row) => {
+      let review: AnswerReviewItem[] = [];
+      if (row.answers_review_json) {
+        try {
+          const parsed = JSON.parse(row.answers_review_json);
+          if (Array.isArray(parsed)) review = parsed as AnswerReviewItem[];
+        } catch {
+          review = [];
+        }
+      }
+      return {
+        id: row.id,
+        gameId: row.game_id,
+        gameTitle: row.game_title,
+        sphere: row.sphere,
+        studentName: row.student_name,
+        studentClass: row.student_class ?? '',
+        avatarId: row.avatar_id,
+        correctCount: row.correct_count,
+        wrongCount: row.wrong_count,
+        totalQuestions: row.total_questions,
+        scorePercent: row.score_percent,
+        elapsedMs: row.elapsed_ms,
+        createdAt: row.created_at,
+        answersReview: review,
+      };
+    });
+  } catch {
+    return null;
   }
 }
 
