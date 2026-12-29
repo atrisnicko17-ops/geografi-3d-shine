@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock,
+  Film,
   Globe2,
   Landmark,
   Layers,
@@ -23,6 +24,7 @@ export type AppViewId =
   | 'litosfer'
   | 'atmosfer'
   | 'hidrosfer'
+  | 'video'
   | 'sejarah'
   | 'regulasi'
   | 'referensi'
@@ -105,6 +107,18 @@ const EXPLORE_ITEMS: NavGroupItem[] = [
 ];
 
 const KNOWLEDGE_ITEMS: NavGroupItem[] = [
+  {
+    id: 'video',
+    label: 'Video Pembelajaran',
+    accent: '#9A3412',
+    activeBg: '#FFF3ED',
+    Icon: Film,
+    subItems: [
+      { id: 'litosfer', label: 'Bab 4 · Litosfer (07:00)' },
+      { id: 'atmosfer', label: 'Bab 5 · Atmosfer (06:45)' },
+      { id: 'hidrosfer', label: 'Bab 6 · Hidrosfer (06:28)' },
+    ],
+  },
   {
     id: 'sejarah',
     label: 'Sejarah & Fakta',

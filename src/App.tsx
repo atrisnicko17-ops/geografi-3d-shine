@@ -20,6 +20,7 @@ import {
   type InstitutionSubTab,
 } from './components/views/InstitutionsView';
 import { SphereStudyView } from './components/views/SphereStudyView';
+import { VideoLearningView } from './components/views/VideoLearningView';
 import { StudentTaskSection } from './components/tasks/StudentTaskSection';
 import { AdminControlModal } from './components/tasks/AdminControlModal';
 
@@ -28,6 +29,7 @@ const VIEW_TITLE: Record<AppViewId, { title: string; subtitle: string }> = {
   litosfer: { title: 'Litosfer', subtitle: 'Bab 4 · Struktur batuan, tektonik & vulkanisme' },
   atmosfer: { title: 'Atmosfer', subtitle: 'Bab 5 · Lapisan udara, cuaca, iklim & garis Kármán' },
   hidrosfer: { title: 'Hidrosfer', subtitle: 'Bab 6 · Siklus air, DAS, akuifer & laut' },
+  video: { title: 'Video Pembelajaran', subtitle: '3 video HD tersinkronisasi per konsep (Edisi v2)' },
   sejarah: { title: 'Sejarah & Fakta', subtitle: 'Citra evolusi Bumi, Pangea & 24 fakta ilmiah' },
   regulasi: { title: 'Regulasi & Lembaga RI', subtitle: 'Struktur kementerian, UU & tautan resmi' },
   referensi: { title: 'Referensi Web', subtitle: '36 tautan belajar resmi (9 per kategori, tanpa PDF)' },
@@ -100,6 +102,8 @@ export default function App() {
     }
     if (view === 'litosfer' || view === 'atmosfer' || view === 'hidrosfer') {
       setActiveSubId('nyata');
+    } else if (view === 'video') {
+      setActiveSubId('litosfer');
     } else if (view === 'sejarah') {
       setActiveSubId('timeline');
     } else if (view === 'regulasi') {
@@ -247,6 +251,16 @@ export default function App() {
             <SphereStudyView
               module={activeModule}
               mode={inspectorTab}
+            />
+          )}
+
+          {activeView === 'video' && (
+            <VideoLearningView
+              initialVideoId={
+                activeSubId === 'atmosfer' || activeSubId === 'hidrosfer'
+                  ? activeSubId
+                  : 'litosfer'
+              }
             />
           )}
 
