@@ -23,7 +23,12 @@ import { SphereStudyView } from './components/views/SphereStudyView';
 import { VideoLearningView } from './components/views/VideoLearningView';
 import { InteractiveQuizView } from './components/views/InteractiveQuizView';
 import { StudentTaskSection } from './components/tasks/StudentTaskSection';
-import { AdminControlModal } from './components/tasks/AdminControlModal';
+import { TeacherDashboardView } from './components/views/TeacherDashboardView';
+import {
+  getCurrentAdminSession,
+  watchAdminAuthState,
+  type AdminSessionInfo,
+} from './services/taskService';
 import type { SphereQuizCategory } from './data/quizGamesData';
 
 const VIEW_TITLE: Record<AppViewId, { title: string; subtitle: string }> = {
@@ -54,6 +59,16 @@ export default function App() {
   });
 
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
+  const [adminSession, setAdminSession] = useState<AdminSessionInfo>({
+    isAdmin: false,
+    userId: null,
+    email: null,
+  });
+
+  useEffect(() => {
+    void getCurrentAdminSession().then(setAdminSession);
+    return watchAdminAuthState(setAdminSession);
+  }, []);
   const [portalRefreshTrigger, setPortalRefreshTrigger] = useState<number>(0);
   const [portalLiveBadge, setPortalLiveBadge] = useState<{
     globalPortalOpen: boolean;
@@ -137,6 +152,17 @@ export default function App() {
     activeSubId === 'teori' || activeSubId === 'data' || activeSubId === 'topik'
       ? activeSubId
       : 'nyata';
+
+  if (isAdminModalOpen) {
+    return (
+      <TeacherDashboardView
+        adminSession={adminSession}
+        onSessionChanged={setAdminSession}
+        onBackToAtlas={() => setIsAdminModalOpen(false)}
+        onPortalUpdated={() => setPortalRefreshTrigger((prev) => prev + 1)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen lg:h-screen w-full text-[#1F1B16] flex">
@@ -307,12 +333,6 @@ export default function App() {
           )}
         </main>
       </div>
-
-      <AdminControlModal
-        isOpen={isAdminModalOpen}
-        onClose={() => setIsAdminModalOpen(false)}
-        onPortalStateChanged={() => setPortalRefreshTrigger((prev) => prev + 1)}
-      />
     </div>
   );
 }

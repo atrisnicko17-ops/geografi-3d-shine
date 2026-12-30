@@ -98,6 +98,8 @@ export interface TaskAssignmentMeta {
   teacherNote: string | null;
   openedAt: string | null;
   dueAt: string | null;
+  requiresToken?: boolean;
+  accessToken?: string | null;
 }
 
 export interface TaskQuestionItem {

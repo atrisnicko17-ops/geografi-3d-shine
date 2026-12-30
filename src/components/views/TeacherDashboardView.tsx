@@ -1,0 +1,1365 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  ClipboardList,
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  KeyRound,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  Trophy,
+  Unlock,
+} from 'lucide-react';
+import {
+  QUIZ_GAMES,
+  SPHERE_QUIZ_META,
+  type QuizGameItem,
+  type SphereQuizCategory,
+} from '../../data/quizGamesData';
+import {
+  deleteQuestionOverride,
+  downloadQuizAttemptsCsv,
+  formatElapsedMs,
+  getEditableQuestionsForGame,
+  getLeaderboard,
+  isGameLocked,
+  resetGameOverrides,
+  saveQuestionOverride,
+  setQuizLock,
+  setSphereLock,
+  supportsQuestionOverrides,
+  type EditableQuizQuestion,
+} from '../../lib/quizStore';
+import {
+  adminToggleAssignment,
+  adminToggleGlobalPortal,
+  changeAdminPassword,
+  downloadSubmissionsCsv,
+  fetchAdminAssignments,
+  fetchAuditLogs,
+  fetchPortalStatus,
+  fetchStudentSubmissions,
+  formatTaskServiceError,
+  gradeStudentSubmission,
+  signInAdmin,
+  signOutAdmin,
+  updateAssignmentToken,
+  type AdminSessionInfo,
+  type AuditLogRecord,
+  type StudentSubmissionRecord,
+} from '../../services/taskService';
+import type { TaskAssignmentMeta } from '../../types/geosfer';
+
+type TeacherTab = 'ringkasan' | 'blok-tes' | 'nilai' | 'kuis' | 'rekap-kuis' | 'keamanan';
+
+export interface TeacherDashboardViewProps {
+  adminSession: AdminSessionInfo;
+  onSessionChanged: (session: AdminSessionInfo) => void;
+  onBackToAtlas: () => void;
+  onPortalUpdated?: () => void;
+}
+
+const SPHERE_LABELS: Record<string, string> = {
+  litosfer: 'Bab 4 · Litosfer',
+  atmosfer: 'Bab 5 · Atmosfer',
+  hidrosfer: 'Bab 6 · Hidrosfer',
+  evaluasi: 'Terpadu · Fase E',
+};
+
+const TAB_ITEMS: Array<{ id: TeacherTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'ringkasan', label: 'Ringkasan & Portal', icon: LayoutDashboard },
+  { id: 'blok-tes', label: 'Blok Tes & Token', icon: KeyRound },
+  { id: 'nilai', label: 'Nilai & Pengumpulan', icon: ClipboardList },
+  { id: 'kuis', label: 'Kelola Kuis & Soal', icon: FileSpreadsheet },
+  { id: 'rekap-kuis', label: 'Rekap Kuis', icon: Trophy },
+  { id: 'keamanan', label: 'Keamanan & Sandi', icon: ShieldCheck },
+];
+
+export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
+  adminSession,
+  onSessionChanged,
+  onBackToAtlas,
+  onPortalUpdated,
+}) => {
+  const [activeTab, setActiveTab] = useState<TeacherTab>('ringkasan');
+
+  // Login form state
+  const [loginEmail, setLoginEmail] = useState('atris.nicko17@admin.sma.belajar.id');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPwd, setShowLoginPwd] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  // Portal & Block Tests data
+  const [globalOpen, setGlobalOpen] = useState(false);
+  const [portalNote, setPortalNote] = useState('');
+  const [assignments, setAssignments] = useState<TaskAssignmentMeta[]>([]);
+  const [submissions, setSubmissions] = useState<StudentSubmissionRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  // Token editing
+  const [tokenDrafts, setTokenDrafts] = useState<Record<string, string>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Submissions grading
+  const [subFilter, setSubFilter] = useState<string>('all');
+  const [gradingId, setGradingId] = useState<string | null>(null);
+  const [gradeScore, setGradeScore] = useState<string>('');
+  const [gradeFeedback, setGradeFeedback] = useState<string>('');
+
+  // Quiz lock & Bank Soal state
+  const [lockTick, setLockTick] = useState(0);
+  const [selectedQuizId, setSelectedQuizId] = useState<string>(
+    () => QUIZ_GAMES.find(supportsQuestionOverrides)?.id ?? QUIZ_GAMES[0].id
+  );
+  const [editingQuestion, setEditingQuestion] = useState<EditableQuizQuestion | null>(null);
+  const [isNewQuestion, setIsNewQuestion] = useState(false);
+
+  // Quiz recap filters
+  const [recapSphere, setRecapSphere] = useState<'all' | SphereQuizCategory>('all');
+  const [recapGame, setRecapGame] = useState<string>('all');
+  const [recapSearch, setRecapSearch] = useState('');
+
+  // Change password state
+  const [curPwd, setCurPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [pwdBusy, setPwdBusy] = useState(false);
+
+  const showToast = useCallback((kind: 'ok' | 'err', text: string) => {
+    setToast({ kind, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.text === text ? null : prev));
+    }, 3800);
+  }, []);
+
+  const loadAllTeacherData = useCallback(async () => {
+    if (!adminSession.isAdmin) return;
+    setLoadingData(true);
+    try {
+      const [portal, adminAsg, subs, logs] = await Promise.all([
+        fetchPortalStatus(),
+        fetchAdminAssignments(),
+        fetchStudentSubmissions(),
+        fetchAuditLogs(60),
+      ]);
+      setGlobalOpen(portal.globalPortalOpen);
+      setPortalNote(portal.portalNote ?? '');
+      setAssignments(adminAsg);
+      setSubmissions(subs);
+      setAuditLogs(logs);
+      const nextDrafts: Record<string, string> = {};
+      for (const a of adminAsg) {
+        nextDrafts[a.id] = a.accessToken ?? '';
+      }
+      setTokenDrafts(nextDrafts);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal memuat data Panel Guru.'));
+    } finally {
+      setLoadingData(false);
+    }
+  }, [adminSession.isAdmin, showToast]);
+
+  useEffect(() => {
+    if (adminSession.isAdmin) {
+      void loadAllTeacherData();
+    }
+  }, [adminSession.isAdmin, loadAllTeacherData]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginBusy(true);
+    setLoginError(null);
+    try {
+      const info = await signInAdmin(loginEmail, loginPassword);
+      setLoginPassword('');
+      onSessionChanged(info);
+    } catch (err) {
+      setLoginError(formatTaskServiceError(err, 'Login Guru gagal.'));
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOutAdmin();
+    onSessionChanged({ isAdmin: false, userId: null, email: null });
+    onBackToAtlas();
+  };
+
+  const handleToggleGlobalPortal = async (next: boolean) => {
+    try {
+      const updated = await adminToggleGlobalPortal(next, portalNote || null);
+      setGlobalOpen(updated);
+      onPortalUpdated?.();
+      showToast('ok', updated ? 'Gerbang Portal Tugas dibuka.' : 'Gerbang Portal Tugas ditutup.');
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal mengubah status portal.'));
+    }
+  };
+
+  const handleToggleAssignment = async (item: TaskAssignmentMeta) => {
+    try {
+      const next = !item.isOpen;
+      await adminToggleAssignment(item.id, next, item.teacherNote);
+      setAssignments((prev) => prev.map((a) => (a.id === item.id ? { ...a, isOpen: next } : a)));
+      onPortalUpdated?.();
+      showToast('ok', `${item.title} ${next ? 'dibuka' : 'dikunci'}.`);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal memperbarui status Blok Tes.'));
+    }
+  };
+
+  const handleRotateToken = async (item: TaskAssignmentMeta) => {
+    try {
+      const res = await updateAssignmentToken(item.id, { rotate: true, requiresToken: true });
+      setAssignments((prev) =>
+        prev.map((a) =>
+          a.id === item.id
+            ? { ...a, accessToken: res.accessToken, requiresToken: res.requiresToken }
+            : a
+        )
+      );
+      setTokenDrafts((prev) => ({ ...prev, [item.id]: res.accessToken ?? '' }));
+      showToast('ok', `Token baru dibuat: ${res.accessToken}`);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal mengacak token.'));
+    }
+  };
+
+  const handleSaveCustomToken = async (item: TaskAssignmentMeta) => {
+    const val = (tokenDrafts[item.id] ?? '').trim().toUpperCase();
+    if (val.length < 4) {
+      showToast('err', 'Token minimal 4 karakter huruf/angka.');
+      return;
+    }
+    try {
+      const res = await updateAssignmentToken(item.id, { accessToken: val, requiresToken: true });
+      setAssignments((prev) =>
+        prev.map((a) =>
+          a.id === item.id
+            ? { ...a, accessToken: res.accessToken, requiresToken: res.requiresToken }
+            : a
+        )
+      );
+      setTokenDrafts((prev) => ({ ...prev, [item.id]: res.accessToken ?? '' }));
+      showToast('ok', `Token ${item.title} disimpan.`);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal menyimpan token.'));
+    }
+  };
+
+  const handleToggleRequiresToken = async (item: TaskAssignmentMeta) => {
+    try {
+      const next = !item.requiresToken;
+      const res = await updateAssignmentToken(item.id, { requiresToken: next });
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === item.id ? { ...a, requiresToken: res.requiresToken } : a))
+      );
+      showToast(
+        'ok',
+        next ? `Token wajib diaktifkan untuk ${item.title}.` : `Token dinonaktifkan untuk ${item.title}.`
+      );
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal mengubah pengaturan token.'));
+    }
+  };
+
+  const handleCopyToken = async (id: string, token: string) => {
+    try {
+      await navigator.clipboard.writeText(token);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      showToast('err', 'Tidak dapat menyalin token.');
+    }
+  };
+
+  const handleSaveGrade = async (sub: StudentSubmissionRecord) => {
+    const num = Number(gradeScore);
+    const maxPts = assignments.find((a) => a.id === sub.assignmentId)?.totalPoints ?? 100;
+    try {
+      await gradeStudentSubmission({
+        submissionId: sub.id,
+        assignmentId: sub.assignmentId,
+        studentName: sub.studentName,
+        teacherScore: num,
+        maxPoints: maxPts,
+        teacherFeedback: gradeFeedback,
+      });
+      setSubmissions((prev) =>
+        prev.map((s) =>
+          s.id === sub.id
+            ? { ...s, teacherScore: Math.round(num), teacherFeedback: gradeFeedback, status: 'dinilai' }
+            : s
+        )
+      );
+      setGradingId(null);
+      showToast('ok', `Nilai ${sub.studentName} tersimpan.`);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal menyimpan nilai.'));
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPwd !== confirmPwd) {
+      showToast('err', 'Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    setPwdBusy(true);
+    try {
+      const msg = await changeAdminPassword(curPwd, newPwd);
+      setCurPwd('');
+      setNewPwd('');
+      setConfirmPwd('');
+      showToast('ok', msg);
+      const logs = await fetchAuditLogs(60);
+      setAuditLogs(logs);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal mengganti kata sandi.'));
+    } finally {
+      setPwdBusy(false);
+    }
+  };
+
+  const filteredSubmissions = useMemo(
+    () =>
+      subFilter === 'all' ? submissions : submissions.filter((s) => s.assignmentId === subFilter),
+    [submissions, subFilter]
+  );
+
+  const selectedQuizGame: QuizGameItem = useMemo(
+    () => QUIZ_GAMES.find((g) => g.id === selectedQuizId) ?? QUIZ_GAMES[0],
+    [selectedQuizId]
+  );
+
+  const editableQuestions = useMemo(
+    () => getEditableQuestionsForGame(selectedQuizGame),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedQuizGame, lockTick]
+  );
+
+  const quizRecapList = useMemo(() => {
+    const all = getLeaderboard(
+      recapGame === 'all' ? undefined : recapGame,
+      recapSphere === 'all' ? undefined : recapSphere
+    );
+    const q = recapSearch.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter(
+      (a) =>
+        a.studentName.toLowerCase().includes(q) ||
+        a.studentClass.toLowerCase().includes(q) ||
+        a.gameTitle.toLowerCase().includes(q)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recapGame, recapSphere, recapSearch, lockTick]);
+
+  const openQuizCount = useMemo(
+    () => QUIZ_GAMES.filter((g) => !isGameLocked(g.id, g.sphere)).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lockTick]
+  );
+
+  // ── Full-page Login View when unauthenticated ──────────────────────────────
+  if (!adminSession.isAdmin) {
+    return (
+      <div className="min-h-screen w-full bg-[#F6F7F2] text-[#1F1B16] flex flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-[#1F1B16]/10 bg-[#FFFFFF] px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={onBackToAtlas}
+            className="inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Kembali ke Atlas</span>
+          </button>
+          <span className="text-xs font-medium text-[#6E655A]">Panel Guru · Cloudflare D1</span>
+        </header>
+
+        <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
+          <div className="w-full max-w-[420px] rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-6 sm:p-8 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1F1B16] text-[#FFFFFF]">
+              <ShieldCheck className="h-5 w-5" strokeWidth={1.6} />
+            </div>
+            <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#1F1B16]">
+              Masuk Panel Guru
+            </h1>
+            <p className="mt-1 text-sm text-[#6E655A]">
+              Kelola Blok Tes, token ujian siswa, rekap nilai, Bank Soal, dan kata sandi akun.
+            </p>
+
+            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#5A5248] mb-1.5">
+                  Email Guru
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  autoComplete="email"
+                  className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2.5 text-sm text-[#1F1B16] focus:border-[#1F1B16] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5A5248] mb-1.5">
+                  Kata sandi
+                </label>
+                <div className="relative">
+                  <input
+                    type={showLoginPwd ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    autoComplete="current-password"
+                    className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2.5 pr-10 text-sm text-[#1F1B16] focus:border-[#1F1B16] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPwd((v) => !v)}
+                    aria-label={showLoginPwd ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6E655A] hover:text-[#1F1B16] cursor-pointer"
+                  >
+                    {showLoginPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {loginError && (
+                <p className="rounded-lg border border-[#B91C1C]/20 bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+                  {loginError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="w-full rounded-lg bg-[#1F1B16] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#332E27] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                {loginBusy ? 'Memverifikasi...' : 'Masuk sebagai Guru'}
+              </button>
+            </form>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // ── Authenticated Full-Page Teacher Dashboard ──────────────────────────────
+  return (
+    <div className="min-h-screen h-screen w-full overflow-hidden bg-[#F6F7F2] text-[#1F1B16] flex flex-col">
+      {/* Top Bar */}
+      <header className="shrink-0 flex h-14 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#FFFFFF] px-4 sm:px-6">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onBackToAtlas}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Kembali ke Atlas</span>
+          </button>
+          <div className="hidden sm:block h-5 w-px bg-[#1F1B16]/12" />
+          <div className="min-w-0 hidden sm:block">
+            <h1 className="text-sm font-semibold text-[#1F1B16] leading-none">
+              Panel Kontrol Guru
+            </h1>
+            <p className="mt-0.5 text-[11px] text-[#6E655A] truncate">{adminSession.email}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadAllTeacherData()}
+            disabled={loadingData}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 px-2.5 py-1.5 text-xs font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Muat ulang</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#B91C1C]/20 bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-medium text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Keluar</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Split Workspace */}
+      <div className="flex flex-1 min-h-0 flex-col md:flex-row">
+        {/* Sidebar Sub-Menus (Desktop) / Horizontal Tabs (Mobile) */}
+        <aside className="shrink-0 border-b md:border-b-0 md:border-r border-[#1F1B16]/10 bg-[#ECEEE8] md:w-[240px] p-2 md:p-4 overflow-x-auto md:overflow-y-auto">
+          <nav className="flex md:flex-col gap-1">
+            {TAB_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#FFFFFF] text-[#1F1B16] border border-[#1F1B16]/10 shadow-xs'
+                      : 'text-[#5A5248] hover:bg-[#FFFFFF]/60 hover:text-[#1F1B16] border border-transparent'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Content Canvas */}
+        <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-[1160px] space-y-6">
+            {toast && (
+              <div
+                className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
+                  toast.kind === 'ok'
+                    ? 'border-[#15803D]/25 bg-[#F0FDF4] text-[#166534]'
+                    : 'border-[#B91C1C]/25 bg-[#FEF2F2] text-[#991B1B]'
+                }`}
+              >
+                {toast.text}
+              </div>
+            )}
+
+            {/* ── TAB 1: RINGKASAN & PORTAL ────────────────────────────────── */}
+            {activeTab === 'ringkasan' && (
+              <section className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#1F1B16]">Ringkasan & Portal</h2>
+                  <p className="mt-1 text-sm text-[#6E655A]">
+                    Kontrol utama gerbang Blok Tes siswa dan statistik singkat Observatorium.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6E655A]">Portal Tugas</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                      {globalOpen ? 'Terbuka' : 'Terkunci'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6E655A]">Blok Tes dibuka</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                      {assignments.filter((a) => a.isOpen).length} / {assignments.length}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6E655A]">Jawaban masuk</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                      {submissions.length}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6E655A]">Kuis latihan terbuka</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                      {openQuizCount} / {QUIZ_GAMES.length}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#1F1B16]">
+                        Sakelar Utama Portal Blok Tes
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[#6E655A]">
+                        Saat ditutup, siswa tidak bisa mengakses Blok Tes mana pun meskipun memiliki token.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleGlobalPortal(!globalOpen)}
+                      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                        globalOpen
+                          ? 'bg-[#15803D] text-white hover:bg-[#166534]'
+                          : 'bg-[#1F1B16] text-white hover:bg-[#332E27]'
+                      }`}
+                    >
+                      {globalOpen ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                      <span>{globalOpen ? 'Portal sedang dibuka · Tutup' : 'Buka Portal Utama'}</span>
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                      Pengumuman untuk siswa (opsional)
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={portalNote}
+                        onChange={(e) => setPortalNote(e.target.value)}
+                        placeholder="Contoh: Blok Tes Bab 4 dibuka hari ini sampai pukul 12.00"
+                        className="flex-1 rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs focus:border-[#1F1B16] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleGlobalPortal(globalOpen)}
+                        className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                      >
+                        Simpan catatan
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* ── TAB 2: BLOK TES & TOKEN UJIAN ────────────────────────────── */}
+            {activeTab === 'blok-tes' && (
+              <section className="space-y-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#1F1B16]">Blok Tes & Token Ujian</h2>
+                  <p className="mt-1 text-sm text-[#6E655A]">
+                    Buka atau kunci setiap Blok Tes per materi dan bagikan token/sandi unik kepada siswa saat ujian dimulai.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {assignments.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 flex flex-col gap-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-medium text-[#6E655A]">
+                            {SPHERE_LABELS[item.sphere] ?? item.sphere}
+                          </span>
+                          <h3 className="mt-0.5 text-sm font-semibold text-[#1F1B16]">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#6E655A] leading-relaxed">
+                            {item.subtitle}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-medium ${
+                            item.isOpen
+                              ? 'bg-[#F0FDF4] text-[#166534] border border-[#15803D]/20'
+                              : 'bg-[#ECEEE8] text-[#5A5248] border border-[#1F1B16]/10'
+                          }`}
+                        >
+                          {item.isOpen ? 'Dibuka' : 'Terkunci'}
+                        </span>
+                      </div>
+
+                      <div className="rounded-lg border border-[#1F1B16]/10 bg-[#F6F7F2] p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-[#5A5248]">
+                            Token / Sandi Siswa
+                          </span>
+                          <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5A5248] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(item.requiresToken)}
+                              onChange={() => void handleToggleRequiresToken(item)}
+                            />
+                            <span>Wajib token</span>
+                          </label>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={tokenDrafts[item.id] ?? item.accessToken ?? ''}
+                            onChange={(e) =>
+                              setTokenDrafts((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value.toUpperCase(),
+                              }))
+                            }
+                            maxLength={12}
+                            className="flex-1 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-1.5 font-mono text-sm font-semibold tracking-widest text-[#1F1B16] uppercase"
+                          />
+                          <button
+                            type="button"
+                            title="Salin token"
+                            onClick={() =>
+                              void handleCopyToken(
+                                item.id,
+                                tokenDrafts[item.id] ?? item.accessToken ?? ''
+                              )
+                            }
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                          >
+                            {copiedId === item.id ? (
+                              <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            title="Acak token baru"
+                            onClick={() => void handleRotateToken(item)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveCustomToken(item)}
+                          className="w-full rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                        >
+                          Simpan token
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-[11px] text-[#6E655A] tabular-nums">
+                          {item.estimatedMinutes} menit · {item.totalPoints} poin
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleAssignment(item)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                            item.isOpen
+                              ? 'border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8]'
+                              : 'bg-[#1F1B16] text-white hover:bg-[#332E27]'
+                          }`}
+                        >
+                          {item.isOpen ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                          <span>{item.isOpen ? 'Kunci Blok Tes' : 'Buka Blok Tes'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ── TAB 3: NILAI & PENGUMPULAN ───────────────────────────────── */}
+            {activeTab === 'nilai' && (
+              <section className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#1F1B16]">Nilai & Pengumpulan</h2>
+                    <p className="mt-1 text-sm text-[#6E655A]">
+                      Daftar jawaban Blok Tes siswa yang masuk ke Cloudflare D1.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => downloadSubmissionsCsv(filteredSubmissions, assignments)}
+                    disabled={filteredSubmissions.length === 0}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1B16] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Unduh CSV Nilai</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={subFilter}
+                    onChange={(e) => setSubFilter(e.target.value)}
+                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs text-[#1F1B16]"
+                  >
+                    <option value="all">Semua Blok Tes ({submissions.length})</option>
+                    {assignments.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#1F1B16]/10 bg-[#F6F7F2] text-[#5A5248]">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Siswa</th>
+                        <th className="px-4 py-3 font-medium">Kelas / NISN</th>
+                        <th className="px-4 py-3 font-medium">Blok Tes</th>
+                        <th className="px-4 py-3 font-medium text-right">Skor PG</th>
+                        <th className="px-4 py-3 font-medium text-right">Nilai Guru</th>
+                        <th className="px-4 py-3 font-medium">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1F1B16]/8">
+                      {filteredSubmissions.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-[#6E655A]">
+                            Belum ada pengumpulan Blok Tes untuk filter ini.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredSubmissions.map((sub) => {
+                          const asg = assignments.find((a) => a.id === sub.assignmentId);
+                          const isEditing = gradingId === sub.id;
+                          return (
+                            <tr key={sub.id}>
+                              <td className="px-4 py-3 font-medium text-[#1F1B16]">
+                                {sub.studentName}
+                              </td>
+                              <td className="px-4 py-3 text-[#6E655A] tabular-nums">
+                                {sub.studentClass} · {sub.studentNisn}
+                              </td>
+                              <td className="px-4 py-3 text-[#5A5248]">
+                                {asg?.title ?? sub.assignmentId}
+                              </td>
+                              <td className="px-4 py-3 text-right tabular-nums text-[#1F1B16]">
+                                {sub.autoScore}/{sub.maxObjectiveScore}
+                              </td>
+                              <td className="px-4 py-3 text-right tabular-nums">
+                                {isEditing ? (
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={asg?.totalPoints ?? 100}
+                                    value={gradeScore}
+                                    onChange={(e) => setGradeScore(e.target.value)}
+                                    className="w-16 rounded border border-[#1F1B16]/20 px-2 py-1 text-right text-xs"
+                                  />
+                                ) : sub.teacherScore !== null ? (
+                                  <span className="font-semibold text-[#166534]">
+                                    {sub.teacherScore}
+                                  </span>
+                                ) : (
+                                  <span className="text-[#6E655A]">-</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3">
+                                {isEditing ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      placeholder="Catatan..."
+                                      value={gradeFeedback}
+                                      onChange={(e) => setGradeFeedback(e.target.value)}
+                                      className="w-28 rounded border border-[#1F1B16]/20 px-2 py-1 text-xs"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleSaveGrade(sub)}
+                                      className="rounded bg-[#1F1B16] px-2 py-1 text-[11px] text-white cursor-pointer"
+                                    >
+                                      Simpan
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setGradingId(null)}
+                                      className="rounded border border-[#1F1B16]/15 px-2 py-1 text-[11px] cursor-pointer"
+                                    >
+                                      Batal
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setGradingId(sub.id);
+                                      setGradeScore(String(sub.teacherScore ?? sub.autoScore));
+                                      setGradeFeedback(sub.teacherFeedback ?? '');
+                                    }}
+                                    className="text-xs font-medium text-[#1F1B16] underline underline-offset-2 cursor-pointer"
+                                  >
+                                    Nilai
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {/* ── TAB 4: KELOLA KUIS & BANK SOAL ──────────────────────────── */}
+            {activeTab === 'kuis' && (
+              <section className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#1F1B16]">Kelola Kuis & Bank Soal</h2>
+                  <p className="mt-1 text-sm text-[#6E655A]">
+                    Buka/kunci 18 kuis latihan per bab atau per game, dan sunting soal langsung.
+                  </p>
+                </div>
+
+                {/* Sphere Quick Locks */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {(['litosfer', 'atmosfer', 'hidrosfer'] as SphereQuizCategory[]).map((sphere) => {
+                    const games = QUIZ_GAMES.filter((g) => g.sphere === sphere);
+                    const unlocked = games.filter((g) => !isGameLocked(g.id, sphere)).length;
+                    const meta = SPHERE_QUIZ_META[sphere];
+                    return (
+                      <div
+                        key={sphere}
+                        className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-sm font-semibold text-[#1F1B16]">{meta.label}</h3>
+                          <span className="text-xs tabular-nums text-[#6E655A]">
+                            {unlocked}/{games.length} terbuka
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSphereLock(sphere, false);
+                              setLockTick((t) => t + 1);
+                              showToast('ok', `Semua kuis ${meta.label} dibuka.`);
+                            }}
+                            className="flex-1 rounded-lg bg-[#1F1B16] px-2.5 py-1.5 text-[11px] font-medium text-white cursor-pointer"
+                          >
+                            Buka semua
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSphereLock(sphere, true);
+                              setLockTick((t) => t + 1);
+                              showToast('ok', `Semua kuis ${meta.label} dikunci.`);
+                            }}
+                            className="flex-1 rounded-lg border border-[#1F1B16]/15 px-2.5 py-1.5 text-[11px] font-medium text-[#1F1B16] cursor-pointer"
+                          >
+                            Kunci semua
+                          </button>
+                        </div>
+                        <div className="divide-y divide-[#1F1B16]/8">
+                          {games.map((g) => {
+                            const locked = isGameLocked(g.id, sphere);
+                            return (
+                              <div
+                                key={g.id}
+                                className="flex items-center justify-between gap-2 py-2 text-xs"
+                              >
+                                <span className="truncate text-[#1F1B16]">{g.title}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setQuizLock(g.id, !locked);
+                                    setLockTick((t) => t + 1);
+                                  }}
+                                  className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                                    locked
+                                      ? 'bg-[#ECEEE8] text-[#5A5248]'
+                                      : 'bg-[#F0FDF4] text-[#166534]'
+                                  }`}
+                                >
+                                  {locked ? 'Terkunci' : 'Terbuka'}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bank Soal CRUD */}
+                <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#1F1B16]">Bank Soal</h3>
+                      <p className="text-xs text-[#6E655A]">
+                        Tambah, ubah, hapus, atau kembalikan soal ke bawaan.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        value={selectedQuizId}
+                        onChange={(e) => {
+                          setSelectedQuizId(e.target.value);
+                          setEditingQuestion(null);
+                        }}
+                        className="rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-1.5 text-xs text-[#1F1B16]"
+                      >
+                        {QUIZ_GAMES.filter(supportsQuestionOverrides).map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.title}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewQuestion(true);
+                          setEditingQuestion({
+                            id: `custom-${Date.now()}`,
+                            prompt: '',
+                            options: ['', '', '', ''],
+                            correctIndex: 0,
+                            explanation: '',
+                            timeLimitSec: 40,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#1F1B16] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Tambah soal</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetGameOverrides(selectedQuizId);
+                          setLockTick((t) => t + 1);
+                          showToast('ok', 'Soal dikembalikan ke bawaan.');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#1F1B16]/15 px-3 py-1.5 text-xs font-medium text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {editingQuestion && (
+                    <div className="rounded-xl border border-[#1F1B16]/15 bg-[#F6F7F2] p-4 space-y-3">
+                      <h4 className="text-xs font-semibold text-[#1F1B16]">
+                        {isNewQuestion ? 'Soal baru' : 'Ubah soal'}
+                      </h4>
+                      <textarea
+                        rows={2}
+                        placeholder="Tulis pertanyaan..."
+                        value={editingQuestion.prompt}
+                        onChange={(e) =>
+                          setEditingQuestion({ ...editingQuestion, prompt: e.target.value })
+                        }
+                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] p-2.5 text-xs"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {editingQuestion.options.map((opt, idx) => (
+                          <label key={idx} className="flex items-center gap-2 text-xs">
+                            <input
+                              type="radio"
+                              checked={editingQuestion.correctIndex === idx}
+                              onChange={() =>
+                                setEditingQuestion({ ...editingQuestion, correctIndex: idx })
+                              }
+                            />
+                            <input
+                              type="text"
+                              value={opt}
+                              placeholder={`Pilihan ${String.fromCharCode(65 + idx)}`}
+                              onChange={(e) => {
+                                const next = [...editingQuestion.options];
+                                next[idx] = e.target.value;
+                                setEditingQuestion({ ...editingQuestion, options: next });
+                              }}
+                              className="flex-1 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-xs"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <textarea
+                        rows={2}
+                        placeholder="Pembahasan singkat (ditampilkan setelah siswa selesai)..."
+                        value={editingQuestion.explanation}
+                        onChange={(e) =>
+                          setEditingQuestion({ ...editingQuestion, explanation: e.target.value })
+                        }
+                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] p-2.5 text-xs"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!editingQuestion.prompt.trim()) return;
+                            saveQuestionOverride(selectedQuizId, editingQuestion);
+                            setEditingQuestion(null);
+                            setLockTick((t) => t + 1);
+                            showToast('ok', 'Soal berhasil disimpan.');
+                          }}
+                          className="rounded-lg bg-[#1F1B16] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
+                        >
+                          Simpan soal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingQuestion(null)}
+                          className="rounded-lg border border-[#1F1B16]/15 px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="divide-y divide-[#1F1B16]/8">
+                    {editableQuestions.map((q, idx) => (
+                      <div key={q.id} className="flex items-start justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-[#1F1B16]">
+                            <span className="mr-1.5 tabular-nums text-[#6E655A]">{idx + 1}.</span>
+                            {q.prompt}
+                          </p>
+                          <p className="mt-1 text-[11px] text-[#6E655A]">
+                            Kunci: {String.fromCharCode(65 + q.correctIndex)} ·{' '}
+                            {q.options[q.correctIndex]}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsNewQuestion(false);
+                              setEditingQuestion({ ...q, options: [...q.options] });
+                            }}
+                            className="p-1.5 rounded-lg border border-[#1F1B16]/10 text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                            title="Ubah soal"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteQuestionOverride(selectedQuizId, q.id);
+                              setLockTick((t) => t + 1);
+                              showToast('ok', 'Soal dihapus.');
+                            }}
+                            className="p-1.5 rounded-lg border border-[#1F1B16]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
+                            title="Hapus soal"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* ── TAB 5: REKAP KUIS ────────────────────────────────────────── */}
+            {activeTab === 'rekap-kuis' && (
+              <section className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#1F1B16]">Rekap Kuis</h2>
+                    <p className="mt-1 text-sm text-[#6E655A]">
+                      Urutan peringkat berdasarkan jawaban benar terbanyak, lalu waktu tercepat.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => downloadQuizAttemptsCsv(quizRecapList)}
+                    disabled={quizRecapList.length === 0}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1B16] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Unduh CSV Kuis</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={recapSphere}
+                    onChange={(e) => {
+                      setRecapSphere(e.target.value as 'all' | SphereQuizCategory);
+                      setRecapGame('all');
+                    }}
+                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
+                  >
+                    <option value="all">Semua bab</option>
+                    <option value="litosfer">Bab 4 · Litosfer</option>
+                    <option value="atmosfer">Bab 5 · Atmosfer</option>
+                    <option value="hidrosfer">Bab 6 · Hidrosfer</option>
+                  </select>
+                  <select
+                    value={recapGame}
+                    onChange={(e) => setRecapGame(e.target.value)}
+                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
+                  >
+                    <option value="all">Semua game ({QUIZ_GAMES.length})</option>
+                    {QUIZ_GAMES.filter((g) => recapSphere === 'all' || g.sphere === recapSphere).map(
+                      (g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.title}
+                        </option>
+                      )
+                    )}
+                  </select>
+                  <input
+                    type="search"
+                    placeholder="Cari nama atau kelas"
+                    value={recapSearch}
+                    onChange={(e) => setRecapSearch(e.target.value)}
+                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#1F1B16]/10 bg-[#F6F7F2] text-[#5A5248]">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">#</th>
+                        <th className="px-4 py-3 font-medium">Siswa</th>
+                        <th className="px-4 py-3 font-medium">Game</th>
+                        <th className="px-4 py-3 font-medium text-right">Benar</th>
+                        <th className="px-4 py-3 font-medium text-right">Skor</th>
+                        <th className="px-4 py-3 font-medium text-right">Waktu</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1F1B16]/8">
+                      {quizRecapList.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-[#6E655A]">
+                            Belum ada percobaan kuis yang tersimpan.
+                          </td>
+                        </tr>
+                      ) : (
+                        quizRecapList.map((a, idx) => (
+                          <tr key={a.id}>
+                            <td className="px-4 py-3 tabular-nums text-[#6E655A]">{idx + 1}</td>
+                            <td className="px-4 py-3 font-medium text-[#1F1B16]">
+                              {a.studentName}{' '}
+                              {a.studentClass && (
+                                <span className="font-normal text-[#6E655A]">({a.studentClass})</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-[#5A5248]">{a.gameTitle}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-[#166534]">
+                              {a.correctCount}/{a.totalQuestions}
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums text-[#1F1B16]">
+                              {a.scorePercent}%
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums font-mono text-[#5A5248]">
+                              {formatElapsedMs(a.elapsedMs)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {/* ── TAB 6: KEAMANAN & GANTI SANDI ────────────────────────────── */}
+            {activeTab === 'keamanan' && (
+              <section className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#1F1B16]">Keamanan & Sandi</h2>
+                  <p className="mt-1 text-sm text-[#6E655A]">
+                    Perbarui kata sandi akun Guru dan pantau catatan aktivitas Cloudflare D1.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  <form
+                    onSubmit={handleChangePassword}
+                    className="lg:col-span-5 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4"
+                  >
+                    <h3 className="text-sm font-semibold text-[#1F1B16]">Ganti kata sandi Guru</h3>
+                    <div>
+                      <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                        Kata sandi saat ini
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        value={curPwd}
+                        onChange={(e) => setCurPwd(e.target.value)}
+                        autoComplete="current-password"
+                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                        Kata sandi baru (min. 8 karakter, huruf & angka)
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={newPwd}
+                        onChange={(e) => setNewPwd(e.target.value)}
+                        autoComplete="new-password"
+                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                        Ulangi kata sandi baru
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={confirmPwd}
+                        onChange={(e) => setConfirmPwd(e.target.value)}
+                        autoComplete="new-password"
+                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={pwdBusy}
+                      className="w-full rounded-lg bg-[#1F1B16] px-4 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-60 cursor-pointer"
+                    >
+                      {pwdBusy ? 'Menyimpan...' : 'Perbarui kata sandi'}
+                    </button>
+                  </form>
+
+                  <div className="lg:col-span-7 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#1F1B16]">Log audit keamanan</h3>
+                    <div className="divide-y divide-[#1F1B16]/8 max-h-[380px] overflow-y-auto">
+                      {auditLogs.length === 0 ? (
+                        <p className="py-4 text-xs text-[#6E655A]">Belum ada aktivitas tercatat.</p>
+                      ) : (
+                        auditLogs.map((log) => (
+                          <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                            <div className="min-w-0">
+                              <p className="font-medium text-[#1F1B16]">{log.action}</p>
+                              <p className="text-[11px] text-[#6E655A] truncate">
+                                {log.targetId ?? '-'}
+                              </p>
+                            </div>
+                            <span className="shrink-0 tabular-nums text-[11px] text-[#6E655A]">
+                              {new Date(log.createdAt).toLocaleString('id-ID', {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              })}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};

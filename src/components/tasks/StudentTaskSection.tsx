@@ -25,6 +25,7 @@ import {
   isValidUuid,
   subscribeToPortalRealtime,
   submitStudentAssignment,
+  unlockAssignmentWithToken,
   type StudentAnswerMap,
   type SubmissionReceipt,
 } from '../../services/taskService';
@@ -227,6 +228,10 @@ export function StudentTaskSection({
   const [receiptsByAssignment, setReceiptsByAssignment] = useState<
     Record<string, SubmissionReceipt>
   >({});
+  const [tokenInput, setTokenInput] = useState('');
+  const [unlockingToken, setUnlockingToken] = useState(false);
+  const [tokenError, setTokenError] = useState<string | null>(null);
+  const [examTokensByAssignment, setExamTokensByAssignment] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -322,10 +327,19 @@ export function StudentTaskSection({
       isValidUuid(selectedAssignment.id)
   );
 
-  // Automatically fetch questions whenever selected assignment becomes unlocked in real time
+  // Automatically fetch questions whenever selected assignment becomes unlocked (unless token-protected)
   useEffect(() => {
     if (!selectedAssignment || !isSelectedUnlocked) {
       setQuestionsError(null);
+      return;
+    }
+
+    if (selectedAssignment.requiresToken && !examTokensByAssignment[selectedAssignment.id]) {
+      setQuestionsError(null);
+      return;
+    }
+
+    if (questionsByAssignment[selectedAssignment.id]?.length) {
       return;
     }
 
@@ -357,7 +371,24 @@ export function StudentTaskSection({
     return () => {
       cancelled = true;
     };
-  }, [selectedAssignment, isSelectedUnlocked]);
+  }, [selectedAssignment, isSelectedUnlocked, examTokensByAssignment, questionsByAssignment]);
+
+  const handleUnlockWithToken = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAssignment) return;
+    setUnlockingToken(true);
+    setTokenError(null);
+    try {
+      const res = await unlockAssignmentWithToken(selectedAssignment.id, tokenInput);
+      setExamTokensByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: res.examToken }));
+      setQuestionsByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: res.questions }));
+      setTokenInput('');
+    } catch (err) {
+      setTokenError(err instanceof Error ? err.message : 'Token / sandi Blok Tes tidak valid.');
+    } finally {
+      setUnlockingToken(false);
+    }
+  };
 
   const activeQuestions = useMemo<TaskQuestionItem[]>(() => {
     if (!selectedAssignment || !isSelectedUnlocked) {
@@ -465,6 +496,7 @@ export function StudentTaskSection({
         studentName,
         studentClass,
         studentNisn,
+        examToken: examTokensByAssignment[selectedAssignment.id] ?? '',
         answers: activeAnswers,
         questions: activeQuestions,
       });
@@ -857,8 +889,87 @@ export function StudentTaskSection({
                         Catatan: Soal analisis kasus singkat akan diperiksa oleh Guru untuk
                         menentukan nilai akhir lengkap beserta umpan balik tertulis.
                       </p>
+
+                      {typeof activeReceipt.correctCount === 'number' &&
+                        typeof activeReceipt.wrongCount === 'number' && (
+                          <div className="pt-3 border-t border-[#17664B]/60 space-y-3">
+                            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                              <span className="rounded-lg bg-[#052E16] border border-[#15803D] px-2.5 py-1 text-[#86EFAC]">
+                                Benar: {activeReceipt.correctCount}
+                              </span>
+                              <span className="rounded-lg bg-[#4C0519] border border-[#BE123C] px-2.5 py-1 text-[#FDA4AF]">
+                                Salah: {activeReceipt.wrongCount}
+                              </span>
+                            </div>
+                            {Array.isArray(activeReceipt.review) && activeReceipt.review.length > 0 && (
+                              <div className="space-y-2">
+                                {activeReceipt.review.map((rev) => (
+                                  <div
+                                    key={rev.questionId}
+                                    className={`rounded-xl border p-3 text-xs ${
+                                      rev.isCorrect
+                                        ? 'border-[#15803D]/60 bg-[#052E16]/60 text-[#DCFCE7]'
+                                        : 'border-[#BE123C]/60 bg-[#4C0519]/50 text-[#FFE4E6]'
+                                    }`}
+                                  >
+                                    <p className="font-semibold">
+                                      {rev.orderNum}. {rev.prompt}
+                                    </p>
+                                    <p className="mt-1 opacity-90">
+                                      Jawabanmu: <strong>{rev.userAnswer}</strong>
+                                      {!rev.isCorrect && (
+                                        <>
+                                          {' '}· Kunci: <strong>{rev.correctAnswer}</strong>
+                                        </>
+                                      )}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                     </div>
                   </div>
+                ) : selectedAssignment.requiresToken &&
+                  !examTokensByAssignment[selectedAssignment.id] ? (
+                  /* KONDISI 2B: TOKEN / SANDI UJIAN WAJIB */
+                  <form
+                    onSubmit={(e) => void handleUnlockWithToken(e)}
+                    className="p-6 sm:p-8 max-w-md mx-auto space-y-4"
+                  >
+                    <div className="flex items-center gap-2.5 text-[#38BDF8]">
+                      <Lock className="w-5 h-5" />
+                      <h4 className="font-display text-lg font-semibold text-[#EEF5FA]">
+                        Masukkan Token / Sandi Blok Tes
+                      </h4>
+                    </div>
+                    <p className="text-sm text-[#9EB5C9] leading-relaxed">
+                      Blok Tes <strong>{selectedAssignment.title}</strong> sudah dibuka oleh Guru.
+                      Masukkan kode token yang diberikan Guru untuk membuka soal.
+                    </p>
+                    <input
+                      type="text"
+                      required
+                      value={tokenInput}
+                      onChange={(e) => setTokenInput(e.target.value.toUpperCase())}
+                      placeholder="Contoh: LIT10A"
+                      maxLength={12}
+                      className="w-full rounded-xl border border-[#24405E] bg-[#09131D] px-4 py-3 font-mono text-base font-bold tracking-widest text-[#EEF5FA] uppercase focus:border-[#38BDF8] focus:outline-none"
+                    />
+                    {tokenError && (
+                      <p className="rounded-xl border border-[#BE123C]/50 bg-[#4C0519]/40 px-3 py-2 text-xs text-[#FECDD3]">
+                        {tokenError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={unlockingToken || tokenInput.trim().length < 4}
+                      className="w-full min-h-[46px] rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] disabled:opacity-50 text-[#04131E] font-semibold text-sm transition-colors cursor-pointer"
+                    >
+                      {unlockingToken ? 'Memeriksa token...' : 'Buka Soal Blok Tes'}
+                    </button>
+                  </form>
                 ) : (
                   /* KONDISI 3: DIBUKA OLEH GURU — FORM IDENTITAS & DAFTAR SOAL INTERAKTIF */
                   <form onSubmit={(e) => void handleSubmitAssignment(e)} className="p-6 sm:p-7 space-y-7">

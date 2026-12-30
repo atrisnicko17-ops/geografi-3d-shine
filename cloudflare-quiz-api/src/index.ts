@@ -66,6 +66,79 @@ function hexToBytes(hex: string): Uint8Array {
   return out;
 }
 
+async function hashPassword(password: string): Promise<string> {
+  const iterations = 100000;
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const bits = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 256)
+  );
+  const toHex = (arr: Uint8Array) =>
+    Array.from(arr)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  return `pbkdf2$${iterations}$${toHex(salt)}$${toHex(bits)}`;
+}
+
+function generateExamCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => alphabet[b % alphabet.length])
+    .join('');
+}
+
+async function signExamToken(assignmentId: string, secret: string): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const headerB64 = base64UrlEncode(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'EXAM' })));
+  const bodyB64 = base64UrlEncode(
+    encoder.encode(JSON.stringify({ aid: assignmentId, iat: now, exp: now + 60 * 60 * 4 }))
+  );
+  const data = `${headerB64}.${bodyB64}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(data)));
+  return `${data}.${base64UrlEncode(sig)}`;
+}
+
+async function verifyExamToken(token: string, assignmentId: string, secret: string): Promise<boolean> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  const [headerB64, bodyB64, sigB64] = parts;
+  try {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const ok = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      base64UrlDecode(sigB64),
+      encoder.encode(`${headerB64}.${bodyB64}`)
+    );
+    if (!ok) return false;
+    const parsed = JSON.parse(decoder.decode(base64UrlDecode(bodyB64))) as {
+      aid?: string;
+      exp?: number;
+    };
+    return parsed.aid === assignmentId && Boolean(parsed.exp && parsed.exp >= Math.floor(Date.now() / 1000));
+  } catch {
+    return false;
+  }
+}
+
 async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   // Format: pbkdf2$<iterations>$<salt_hex>$<hash_hex>
   const parts = storedHash.split('$');
@@ -242,6 +315,47 @@ export default {
         });
       }
 
+      if (path === '/api/auth/change-password' && request.method === 'POST') {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) {
+          return jsonResponse(request, { error: 'Akses ditolak. Silakan login sebagai Guru.' }, 401);
+        }
+        const body = (await request.json()) as {
+          currentPassword?: string;
+          newPassword?: string;
+        };
+        const currentPassword = body.currentPassword ?? '';
+        const newPassword = body.newPassword ?? '';
+        if (!currentPassword || newPassword.length < 8) {
+          return jsonResponse(
+            request,
+            { error: 'Kata sandi baru wajib minimal 8 karakter.' },
+            400
+          );
+        }
+        if (!/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+          return jsonResponse(
+            request,
+            { error: 'Kata sandi baru wajib mengandung kombinasi huruf dan angka.' },
+            400
+          );
+        }
+        const admin = await env.DB.prepare(
+          'SELECT id, password_hash FROM admin_users WHERE id = ?1'
+        )
+          .bind(auth.user.sub)
+          .first<{ id: string; password_hash: string }>();
+        if (!admin || !(await verifyPassword(currentPassword, admin.password_hash))) {
+          return jsonResponse(request, { error: 'Kata sandi saat ini tidak sesuai.' }, 400);
+        }
+        const newHash = await hashPassword(newPassword);
+        await env.DB.prepare('UPDATE admin_users SET password_hash = ?1 WHERE id = ?2')
+          .bind(newHash, admin.id)
+          .run();
+        await writeAudit(env, admin.id, 'change_password', admin.id, { email: auth.user.email });
+        return jsonResponse(request, { ok: true, message: 'Kata sandi Guru berhasil diperbarui.' });
+      }
+
       // ── PUBLIC PORTAL & ASSIGNMENTS (Zero-Leakage) ───────────────────────────
       if (path === '/api/portal/status' && request.method === 'GET') {
         const [setting, assignmentsRes] = await Promise.all([
@@ -252,7 +366,7 @@ export default {
             .first<{ bool_value: number; note: string | null; updated_at: string | null }>(),
           env.DB.prepare(
             `SELECT id, slug, sphere, title, subtitle, estimated_minutes, total_points,
-                    is_open, teacher_note, opened_at, due_at, order_num, updated_at
+                    is_open, requires_token, teacher_note, opened_at, due_at, order_num, updated_at
              FROM assignments ORDER BY order_num ASC`
           ).all(),
         ]);
@@ -264,8 +378,77 @@ export default {
           assignments: (assignmentsRes.results ?? []).map((r: Record<string, unknown>) => ({
             ...r,
             is_open: r.is_open === 1,
+            requires_token: r.requires_token === 1,
           })),
         });
+      }
+
+      // Public student unlock endpoint for token-protected Block Tests
+      const unlockMatch = path.match(/^\/api\/portal\/assignments\/([^/]+)\/unlock$/);
+      if (unlockMatch && request.method === 'POST') {
+        const assignmentId = decodeURIComponent(unlockMatch[1]);
+        const body = (await request.json().catch(() => ({}))) as { token?: string };
+        const submittedCode = (body.token ?? '').trim().toUpperCase();
+
+        const [setting, assignment] = await Promise.all([
+          env.DB.prepare('SELECT bool_value FROM portal_settings WHERE key = ?1')
+            .bind('global_portal_open')
+            .first<{ bool_value: number }>(),
+          env.DB.prepare(
+            'SELECT id, title, is_open, requires_token, access_token FROM assignments WHERE id = ?1'
+          )
+            .bind(assignmentId)
+            .first<{
+              id: string;
+              title: string;
+              is_open: number;
+              requires_token: number;
+              access_token: string | null;
+            }>(),
+        ]);
+
+        if (!assignment || setting?.bool_value !== 1 || assignment.is_open !== 1) {
+          return jsonResponse(request, { error: 'Blok Tes ini belum dibuka oleh Guru.' }, 403);
+        }
+
+        if (assignment.requires_token === 1) {
+          const expected = (assignment.access_token ?? '').trim().toUpperCase();
+          if (
+            !expected ||
+            submittedCode.length !== expected.length ||
+            !timingSafeEqual(encoder.encode(submittedCode), encoder.encode(expected))
+          ) {
+            return jsonResponse(
+              request,
+              { error: 'Token / sandi Blok Tes tidak sesuai. Periksa kembali token dari Guru.' },
+              403
+            );
+          }
+        }
+
+        const qs = await env.DB.prepare(
+          `SELECT id, assignment_id, order_num, question_type, prompt, context_data, options_json, points
+           FROM assignment_questions WHERE assignment_id = ?1 ORDER BY order_num ASC`
+        )
+          .bind(assignmentId)
+          .all<Record<string, unknown>>();
+
+        const questions = (qs.results ?? []).map((row) => ({
+          id: row.id,
+          assignment_id: row.assignment_id,
+          order_num: row.order_num,
+          question_type: row.question_type,
+          prompt: row.prompt,
+          context_data: row.context_data,
+          options:
+            typeof row.options_json === 'string' && row.options_json
+              ? JSON.parse(row.options_json)
+              : undefined,
+          points: row.points,
+        }));
+
+        const examToken = env.JWT_SECRET ? await signExamToken(assignmentId, env.JWT_SECRET) : '';
+        return jsonResponse(request, { ok: true, examToken, questions });
       }
 
       const qMatch = path.match(/^\/api\/portal\/assignments\/([^/]+)\/questions$/);
@@ -275,16 +458,19 @@ export default {
           env.DB.prepare('SELECT bool_value FROM portal_settings WHERE key = ?1')
             .bind('global_portal_open')
             .first<{ bool_value: number }>(),
-          env.DB.prepare('SELECT id, is_open FROM assignments WHERE id = ?1')
+          env.DB.prepare('SELECT id, is_open, requires_token FROM assignments WHERE id = ?1')
             .bind(assignmentId)
-            .first<{ id: string; is_open: number }>(),
+            .first<{ id: string; is_open: number; requires_token: number }>(),
         ]);
 
-        // Zero-Leakage: only allow questions when global AND assignment are open (unless Admin token present)
+        // Zero-Leakage: only allow questions directly when global + assignment are open AND no token required (or Admin)
         const adminCheck = await requireAdmin(request, env);
-        const isUnlocked = setting?.bool_value === 1 && assignment?.is_open === 1;
+        const isUnlocked =
+          setting?.bool_value === 1 &&
+          assignment?.is_open === 1 &&
+          assignment?.requires_token === 0;
         if (!assignment || (!isUnlocked && !adminCheck.ok)) {
-          return jsonResponse(request, { questions: [] }, 200);
+          return jsonResponse(request, { questions: [], requiresToken: assignment?.requires_token === 1 }, 200);
         }
 
         const qs = await env.DB.prepare(
@@ -316,12 +502,14 @@ export default {
           studentName?: string;
           studentClass?: string;
           studentNisn?: string;
+          examToken?: string;
           answers?: Record<string, number | string>;
         };
         const assignmentId = (body.assignmentId ?? '').trim();
         const studentName = (body.studentName ?? '').trim();
         const studentClass = (body.studentClass ?? '').trim();
         const studentNisn = (body.studentNisn ?? '').trim();
+        const examToken = (body.examToken ?? '').trim();
         const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
 
         if (studentName.length < 2 || studentClass.length < 2 || !/^\d{4,15}$/.test(studentNisn)) {
@@ -332,31 +520,75 @@ export default {
           env.DB.prepare('SELECT bool_value FROM portal_settings WHERE key = ?1')
             .bind('global_portal_open')
             .first<{ bool_value: number }>(),
-          env.DB.prepare('SELECT id, title, is_open FROM assignments WHERE id = ?1')
+          env.DB.prepare('SELECT id, title, is_open, requires_token FROM assignments WHERE id = ?1')
             .bind(assignmentId)
-            .first<{ id: string; title: string; is_open: number }>(),
+            .first<{ id: string; title: string; is_open: number; requires_token: number }>(),
         ]);
         if (!assignment || setting?.bool_value !== 1 || assignment.is_open !== 1) {
           return jsonResponse(request, { error: 'Tugas ini sedang ditutup oleh Guru.' }, 403);
         }
+        if (assignment.requires_token === 1 && env.JWT_SECRET) {
+          const validExam = await verifyExamToken(examToken, assignmentId, env.JWT_SECRET);
+          if (!validExam) {
+            return jsonResponse(
+              request,
+              { error: 'Sesi token Blok Tes tidak valid atau sudah berakhir. Silakan masukkan token ulang.' },
+              403
+            );
+          }
+        }
 
         const qKeys = await env.DB.prepare(
-          `SELECT q.id, q.question_type, q.points, k.correct_index
+          `SELECT q.id, q.order_num, q.prompt, q.question_type, q.options_json, q.points, k.correct_index
            FROM assignment_questions q
            LEFT JOIN assignment_answer_keys k ON k.question_id = q.id
-           WHERE q.assignment_id = ?1`
+           WHERE q.assignment_id = ?1
+           ORDER BY q.order_num ASC`
         )
           .bind(assignmentId)
-          .all<{ id: string; question_type: string; points: number; correct_index: number | null }>();
+          .all<{
+            id: string;
+            order_num: number;
+            prompt: string;
+            question_type: string;
+            options_json: string | null;
+            points: number;
+            correct_index: number | null;
+          }>();
 
         let autoScore = 0;
         let maxObjectiveScore = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        const review: Array<{
+          questionId: string;
+          orderNum: number;
+          prompt: string;
+          isCorrect: boolean;
+          userAnswer: string;
+          correctAnswer: string;
+        }> = [];
+
         for (const q of qKeys.results ?? []) {
           if (q.question_type === 'multiple_choice' && typeof q.correct_index === 'number') {
             maxObjectiveScore += q.points;
-            if (Number(answers[q.id]) === q.correct_index) {
+            const opts = q.options_json ? (JSON.parse(q.options_json) as string[]) : [];
+            const picked = Number(answers[q.id]);
+            const isCorrect = Number.isInteger(picked) && picked === q.correct_index;
+            if (isCorrect) {
               autoScore += q.points;
+              correctCount += 1;
+            } else {
+              wrongCount += 1;
             }
+            review.push({
+              questionId: q.id,
+              orderNum: q.order_num,
+              prompt: q.prompt,
+              isCorrect,
+              userAnswer: Number.isInteger(picked) && opts[picked] ? opts[picked] : '(Tidak dijawab)',
+              correctAnswer: opts[q.correct_index] ?? '-',
+            });
           }
         }
 
@@ -388,6 +620,10 @@ export default {
             submissionId: id,
             autoScore,
             maxObjectiveScore,
+            correctCount,
+            wrongCount,
+            totalObjective: correctCount + wrongCount,
+            review,
             submittedAt,
             studentName,
             studentClass,
@@ -564,6 +800,78 @@ export default {
             note: body.note ?? null,
           });
           return jsonResponse(request, { ok: true, globalPortalOpen: isOpen, updatedAt: now });
+        }
+
+        if (path === '/api/admin/assignments' && request.method === 'GET') {
+          const res = await env.DB.prepare(
+            `SELECT id, slug, sphere, title, subtitle, estimated_minutes, total_points,
+                    is_open, requires_token, access_token, teacher_note, opened_at, due_at, order_num, updated_at
+             FROM assignments ORDER BY order_num ASC`
+          ).all<Record<string, unknown>>();
+          return jsonResponse(request, {
+            assignments: (res.results ?? []).map((r) => ({
+              ...r,
+              is_open: r.is_open === 1,
+              requires_token: r.requires_token === 1,
+            })),
+          });
+        }
+
+        const tokenMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/token$/);
+        if (tokenMatch && request.method === 'POST') {
+          const assignmentId = decodeURIComponent(tokenMatch[1]);
+          const body = (await request.json().catch(() => ({}))) as {
+            accessToken?: string;
+            rotate?: boolean;
+            requiresToken?: boolean;
+          };
+          const now = new Date().toISOString();
+          let nextToken: string | undefined;
+          if (body.rotate) {
+            nextToken = generateExamCode();
+          } else if (typeof body.accessToken === 'string' && body.accessToken.trim().length >= 4) {
+            nextToken = body.accessToken
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, '')
+              .slice(0, 12);
+          }
+
+          if (nextToken && typeof body.requiresToken === 'boolean') {
+            await env.DB.prepare(
+              `UPDATE assignments SET access_token = ?1, requires_token = ?2, updated_at = ?3 WHERE id = ?4`
+            )
+              .bind(nextToken, body.requiresToken ? 1 : 0, now, assignmentId)
+              .run();
+          } else if (nextToken) {
+            await env.DB.prepare(
+              `UPDATE assignments SET access_token = ?1, updated_at = ?2 WHERE id = ?3`
+            )
+              .bind(nextToken, now, assignmentId)
+              .run();
+          } else if (typeof body.requiresToken === 'boolean') {
+            await env.DB.prepare(
+              `UPDATE assignments SET requires_token = ?1, updated_at = ?2 WHERE id = ?3`
+            )
+              .bind(body.requiresToken ? 1 : 0, now, assignmentId)
+              .run();
+          }
+
+          const updated = await env.DB.prepare(
+            `SELECT id, access_token, requires_token FROM assignments WHERE id = ?1`
+          )
+            .bind(assignmentId)
+            .first<{ id: string; access_token: string | null; requires_token: number }>();
+          await writeAudit(env, auth.user.sub, 'update_assignment_token', assignmentId, {
+            rotated: Boolean(body.rotate),
+            requiresToken: updated?.requires_token === 1,
+          });
+          return jsonResponse(request, {
+            ok: true,
+            assignmentId,
+            accessToken: updated?.access_token ?? null,
+            requiresToken: updated?.requires_token === 1,
+          });
         }
 
         const toggleMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/toggle$/);

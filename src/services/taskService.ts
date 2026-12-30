@@ -23,8 +23,18 @@ export interface StudentSubmissionPayload {
   studentName: string;
   studentClass: string;
   studentNisn: string;
+  examToken?: string;
   answers: StudentAnswerMap;
   questions?: TaskQuestionItem[];
+}
+
+export interface SubmissionReviewItem {
+  questionId: string;
+  orderNum: number;
+  prompt: string;
+  isCorrect: boolean;
+  userAnswer: string;
+  correctAnswer: string;
 }
 
 export interface SubmissionReceipt {
@@ -32,6 +42,10 @@ export interface SubmissionReceipt {
   submissionId: string;
   autoScore: number;
   maxObjectiveScore: number;
+  correctCount?: number;
+  wrongCount?: number;
+  totalObjective?: number;
+  review?: SubmissionReviewItem[];
   submittedAt: string;
   studentName: string;
   studentClass: string;
@@ -207,6 +221,8 @@ function mapRowToAssignmentMeta(row: Record<string, unknown>): TaskAssignmentMet
     teacherNote: typeof row.teacher_note === 'string' ? row.teacher_note : null,
     openedAt: typeof row.opened_at === 'string' ? row.opened_at : null,
     dueAt: typeof row.due_at === 'string' ? row.due_at : null,
+    requiresToken: Boolean(row.requires_token),
+    accessToken: typeof row.access_token === 'string' ? row.access_token : null,
   };
 }
 
@@ -306,6 +322,77 @@ export async function fetchAssignmentQuestions(assignmentId: string): Promise<Ta
     : [];
 }
 
+export async function unlockAssignmentWithToken(
+  assignmentId: string,
+  token: string
+): Promise<{ examToken: string; questions: TaskQuestionItem[] }> {
+  const cleanId = assignmentId.trim();
+  const data = await apiRequest<{
+    ok: boolean;
+    examToken: string;
+    questions: Record<string, unknown>[];
+  }>(`/api/portal/assignments/${encodeURIComponent(cleanId)}/unlock`, {
+    method: 'POST',
+    body: JSON.stringify({ token: token.trim().toUpperCase() }),
+  });
+
+  return {
+    examToken: data.examToken ?? '',
+    questions: Array.isArray(data.questions)
+      ? data.questions.filter(isRecord).map(mapRowToQuestionItem)
+      : [],
+  };
+}
+
+export async function fetchAdminAssignments(): Promise<TaskAssignmentMeta[]> {
+  const data = await apiRequest<{ assignments: Record<string, unknown>[] }>(
+    '/api/admin/assignments',
+    {},
+    true
+  );
+  return Array.isArray(data.assignments)
+    ? data.assignments.filter(isRecord).map(mapRowToAssignmentMeta)
+    : [];
+}
+
+export async function updateAssignmentToken(
+  assignmentId: string,
+  payload: { accessToken?: string; rotate?: boolean; requiresToken?: boolean }
+): Promise<{ accessToken: string | null; requiresToken: boolean }> {
+  const data = await apiRequest<{
+    ok: boolean;
+    accessToken: string | null;
+    requiresToken: boolean;
+  }>(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/token`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    true
+  );
+  notifyPortalChanged();
+  return {
+    accessToken: data.accessToken ?? null,
+    requiresToken: Boolean(data.requiresToken),
+  };
+}
+
+export async function changeAdminPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<string> {
+  const res = await apiRequest<{ ok: boolean; message?: string }>(
+    '/api/auth/change-password',
+    {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    },
+    true
+  );
+  return res.message ?? 'Kata sandi Guru berhasil diperbarui.';
+}
+
 export async function submitStudentAssignment(
   payload: StudentSubmissionPayload
 ): Promise<SubmissionReceipt> {
@@ -334,6 +421,7 @@ export async function submitStudentAssignment(
       studentName: cleanName,
       studentClass: cleanClass,
       studentNisn: cleanNisn,
+      examToken: payload.examToken ?? '',
       answers: payload.answers,
     }),
   });

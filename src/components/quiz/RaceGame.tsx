@@ -542,10 +542,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {currentOptions.map((opt, displayIdx) => {
             const style = OPTION_STYLES[displayIdx % OPTION_STYLES.length];
-            const isCorrectOption = opt.originalIndex === current.correctIndex;
-            const isSelectedWrong =
-              isAnswered && selectedOrigIdx === opt.originalIndex && !isCorrectOption;
-            const showCorrect = isAnswered && isCorrectOption;
+            const isPicked = isAnswered && selectedOrigIdx === opt.originalIndex;
 
             return (
               <button
@@ -559,31 +556,23 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                     : 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]'
                 }`}
                 style={{
-                  backgroundColor: showCorrect
-                    ? '#ECFDF5'
-                    : isSelectedWrong
-                    ? '#FFF1F2'
+                  backgroundColor: isPicked
+                    ? '#F3F4F6'
                     : isAnswered
                     ? '#F9FAF7'
                     : style.bg,
-                  borderColor: showCorrect
-                    ? '#10B981'
-                    : isSelectedWrong
-                    ? '#F43F5E'
+                  borderColor: isPicked
+                    ? '#1F1B16'
                     : isAnswered
                     ? 'rgba(31,27,22,0.1)'
                     : style.border,
-                  opacity: isAnswered && !showCorrect && !isSelectedWrong ? 0.6 : 1,
+                  opacity: isAnswered && !isPicked ? 0.55 : 1,
                 }}
               >
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
                   style={{
-                    backgroundColor: showCorrect
-                      ? '#059669'
-                      : isSelectedWrong
-                      ? '#E11D48'
-                      : style.labelBg,
+                    backgroundColor: isPicked ? '#1F1B16' : style.labelBg,
                   }}
                 >
                   {style.key}
@@ -597,41 +586,30 @@ export const RaceGame: React.FC<RaceGameProps> = ({
         </div>
 
         {isAnswered ? (
-          <div
-            className={`rounded-2xl border p-4 animate-panel-in ${
-              isCorrectCurrent
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                : 'border-rose-300 bg-rose-50 text-rose-950'
-            }`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="rounded-2xl border border-[#1F1B16]/12 bg-[#F6F7F2] p-4 animate-panel-in text-[#1F1B16]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="font-bold text-sm flex items-center gap-1.5">
-                  {isCorrectCurrent ? (
+                <p className="font-semibold text-sm flex items-center gap-1.5">
+                  {timedOut ? (
                     <>
-                      <Zap className="h-4 w-4 text-emerald-600" />
-                      <span>Turbo Boost! Avatarmu melaju kencang (Posisi #{playerRank}/4).</span>
-                    </>
-                  ) : timedOut ? (
-                    <>
-                      <Clock className="h-4 w-4 text-rose-600" />
-                      <span>Waktu habis! Kunci: {correctKey}.</span>
+                      <Clock className="h-4 w-4 text-[#6E655A]" />
+                      <span>Waktu habis — jawaban dilewati.</span>
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-4 w-4 text-rose-600" />
-                      <span>Tersandung! Kunci: {correctKey}.</span>
+                      <Zap className="h-4 w-4 text-[#1F1B16]" />
+                      <span>Jawaban tersimpan · Posisi sementara #{playerRank}/4</span>
                     </>
                   )}
                 </p>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed opacity-90 break-words">
-                  {current.explanation}
+                <p className="mt-1 text-xs text-[#6E655A]">
+                  Kunci jawaban dan pembahasan lengkap dibuka setelah seluruh soal selesai.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer shrink-0 hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer shrink-0 hover:brightness-110 active:scale-[0.98]"
                 style={{ backgroundColor: game.accentColor }}
               >
                 <span>
