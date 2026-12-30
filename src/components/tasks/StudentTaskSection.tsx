@@ -222,6 +222,10 @@ export function StudentTaskSection({
   const [studentName, setStudentName] = useState<string>('');
   const [studentClass, setStudentClass] = useState<string>('X-1');
   const [studentNisn, setStudentNisn] = useState<string>('');
+  const [examDate, setExamDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [cheatViolations, setCheatViolations] = useState<number>(0);
+  const [violationLog, setViolationLog] = useState<string[]>([]);
+  const [cheatBanner, setCheatBanner] = useState<string | null>(null);
   const [answersByAssignment, setAnswersByAssignment] = useState<
     Record<string, StudentAnswerMap>
   >({});
@@ -384,6 +388,14 @@ export function StudentTaskSection({
       setExamTokensByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: res.examToken }));
       setQuestionsByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: res.questions }));
       setTokenInput('');
+      setCheatViolations(0);
+      setViolationLog([]);
+      setCheatBanner(null);
+      try {
+        await document.documentElement.requestFullscreen?.();
+      } catch {
+        // Fullscreen optional if browser blocks gesture
+      }
     } catch (err) {
       setTokenError(err instanceof Error ? err.message : 'Token / sandi Blok Tes tidak valid.');
     } finally {
@@ -440,6 +452,117 @@ export function StudentTaskSection({
     return () => window.clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAssignment?.id, isSelectedUnlocked, activeReceipt, examTokensByAssignment]);
+
+  const isExamLockdownActive = Boolean(
+    selectedAssignment &&
+      isSelectedUnlocked &&
+      !activeReceipt &&
+      (!selectedAssignment.requiresToken || examTokensByAssignment[selectedAssignment.id])
+  );
+
+  // Anti-cheat Exam Lockdown: block copy/cut/paste/shortcuts, warn on tab switch, auto-submit on 3rd strike
+  useEffect(() => {
+    if (!isExamLockdownActive) return;
+
+    const recordViolation = (reason: string) => {
+      setCheatViolations((prev) => {
+        const next = prev + 1;
+        setViolationLog((logs) => [
+          ...logs,
+          `${new Date().toLocaleTimeString('id-ID')} - ${reason}`,
+        ]);
+        if (next >= 3) {
+          setCheatBanner(
+            `Pelanggaran ke-${next}: Terdeteksi meninggalkan halaman ujian. Jawaban akan dikirim otomatis.`
+          );
+        } else {
+          setCheatBanner(
+            `Peringatan Anti-Nyontek (${next}/3): Jangan keluar tab atau menyalin soal! Pada pelanggaran ke-3 ujian otomatis dikumpulkan.`
+          );
+        }
+        return next;
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        recordViolation('Pindah tab / buka aplikasi lain');
+      }
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (
+        e.key === 'F12' ||
+        ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'p', 'u', 's'].includes(k))
+      ) {
+        e.preventDefault();
+        setCheatBanner('Salin, tempel, cetak, dan pintasan inspeksi dinonaktifkan selama ujian.');
+      }
+    };
+    const onClipboard = (e: Event) => {
+      e.preventDefault();
+      setCheatBanner('Aksi salin/tempel/klik kanan diblokir selama Blok Tes berlangsung.');
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('copy', onClipboard);
+    document.addEventListener('cut', onClipboard);
+    document.addEventListener('paste', onClipboard);
+    document.addEventListener('contextmenu', onClipboard);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('copy', onClipboard);
+      document.removeEventListener('cut', onClipboard);
+      document.removeEventListener('paste', onClipboard);
+      document.removeEventListener('contextmenu', onClipboard);
+    };
+  }, [isExamLockdownActive]);
+
+  // Auto-submit on 3rd anti-cheat violation (if identity fields are filled)
+  useEffect(() => {
+    if (
+      !isExamLockdownActive ||
+      cheatViolations < 3 ||
+      !selectedAssignment ||
+      isSubmitting ||
+      activeReceipt
+    ) {
+      return;
+    }
+    if (studentName.trim().length >= 2 && /^\d{4,15}$/.test(studentNisn.trim())) {
+      setIsSubmitting(true);
+      void submitStudentAssignment({
+        assignmentId: selectedAssignment.id,
+        assignmentTitle: selectedAssignment.title,
+        studentName,
+        studentClass,
+        studentNisn,
+        examDate,
+        cheatViolations,
+        violationLog,
+        examToken: examTokensByAssignment[selectedAssignment.id] ?? '',
+        answers: activeAnswers,
+        questions: activeQuestions,
+      })
+        .then((receipt) => {
+          setReceiptsByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: receipt }));
+        })
+        .catch(() => {
+          // Keep banner visible if missing network
+        })
+        .finally(() => setIsSubmitting(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cheatViolations, isExamLockdownActive]);
 
   const answeredCount = useMemo<number>(() => {
     if (activeQuestions.length === 0) {
@@ -526,6 +649,9 @@ export function StudentTaskSection({
         studentName,
         studentClass,
         studentNisn,
+        examDate,
+        cheatViolations,
+        violationLog,
         examToken: examTokensByAssignment[selectedAssignment.id] ?? '',
         answers: activeAnswers,
         questions: activeQuestions,
@@ -1002,7 +1128,18 @@ export function StudentTaskSection({
                   </form>
                 ) : (
                   /* KONDISI 3: DIBUKA OLEH GURU — FORM IDENTITAS & DAFTAR SOAL INTERAKTIF */
-                  <form onSubmit={(e) => void handleSubmitAssignment(e)} className="p-6 sm:p-7 space-y-7">
+                  <form
+                    onSubmit={(e) => void handleSubmitAssignment(e)}
+                    className="p-6 sm:p-7 space-y-7 select-none"
+                  >
+                    {cheatBanner && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-[#F59E0B] bg-[#451A03]/90 px-4 py-3 text-xs font-semibold text-[#FDE68A]"
+                      >
+                        {cheatBanner}
+                      </div>
+                    )}
                     {/* Batas Waktu Ujian Live */}
                     {examRemainingSec !== null && (
                       <div
@@ -1124,6 +1261,23 @@ export function StudentTaskSection({
                             className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0E1A26] border border-[#1D334A] text-sm text-[#EEF5FA] placeholder-[#67829B] tabular-nums focus:outline-none focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8]"
                           />
                         </div>
+
+                        <div>
+                          <label
+                            htmlFor="student-exam-date-input"
+                            className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                          >
+                            Tanggal Ujian
+                          </label>
+                          <input
+                            id="student-exam-date-input"
+                            type="date"
+                            required
+                            value={examDate}
+                            onChange={(e) => setExamDate(e.target.value)}
+                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0E1A26] border border-[#1D334A] text-sm text-[#EEF5FA] focus:outline-none focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8]"
+                          />
+                        </div>
                       </div>
                     </fieldset>
 
@@ -1193,8 +1347,14 @@ export function StudentTaskSection({
                                   </span>
                                   <span>
                                     {question.questionType === 'multiple_choice'
-                                      ? 'Pilihan Ganda'
-                                      : 'Analisis Kasus Singkat'}
+                                      ? 'Pilihan Ganda (A–E)'
+                                      : question.questionType === 'true_false'
+                                        ? 'Benar / Salah'
+                                        : question.questionType === 'matching'
+                                          ? 'Mencocokkan'
+                                          : question.questionType === 'essay'
+                                            ? 'Uraian Panjang'
+                                            : 'Analisis Kasus Singkat'}
                                   </span>
                                 </span>
                                 <span className="text-xs font-semibold text-[#FDE68A] tabular-nums">
@@ -1212,15 +1372,28 @@ export function StudentTaskSection({
                                 {question.prompt}
                               </p>
 
-                              {question.questionType === 'multiple_choice' ? (
+                              {question.questionType === 'multiple_choice' ||
+                              question.questionType === 'true_false' ? (
                                 <div
                                   role="radiogroup"
                                   aria-label={`Pilihan jawaban soal nomor ${question.orderNum}`}
-                                  className="space-y-2.5 pt-1"
+                                  className={
+                                    question.questionType === 'true_false'
+                                      ? 'grid grid-cols-2 gap-3 pt-1'
+                                      : 'space-y-2.5 pt-1'
+                                  }
                                 >
-                                  {(question.options ?? []).map((optionText, optIdx) => {
+                                  {(question.questionType === 'true_false'
+                                    ? ['Benar', 'Salah']
+                                    : question.options ?? []
+                                  ).map((optionText, optIdx) => {
                                     const isChecked = currentVal === optIdx;
-                                    const letter = OPTION_LETTERS[optIdx] ?? String(optIdx + 1);
+                                    const letter =
+                                      question.questionType === 'true_false'
+                                        ? optIdx === 0
+                                          ? 'B'
+                                          : 'S'
+                                        : OPTION_LETTERS[optIdx] ?? String(optIdx + 1);
 
                                     return (
                                       <button
@@ -1251,17 +1424,73 @@ export function StudentTaskSection({
                                     );
                                   })}
                                 </div>
+                              ) : question.questionType === 'matching' ? (
+                                (() => {
+                                  const rawLines = (question.options ?? []).filter((l) =>
+                                    l.includes('=')
+                                  );
+                                  const pairs = rawLines.map((line) => {
+                                    const [l, r] = line.split('=').map((s) => (s ?? '').trim());
+                                    return { left: l, right: r };
+                                  });
+                                  const rightChoices = pairs.map((p) => p.right);
+                                  let currentMap: Record<string, string> = {};
+                                  if (typeof currentVal === 'string' && currentVal.startsWith('{')) {
+                                    try {
+                                      currentMap = JSON.parse(currentVal) as Record<string, string>;
+                                    } catch {
+                                      currentMap = {};
+                                    }
+                                  }
+                                  return (
+                                    <div className="space-y-2.5 pt-1">
+                                      {pairs.map((pair, pi) => (
+                                        <div
+                                          key={pi}
+                                          className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-[#1D334A] bg-[#0E1A26] p-3"
+                                        >
+                                          <span className="text-sm font-medium text-[#EEF5FA] sm:w-1/2">
+                                            {pair.left}
+                                          </span>
+                                          <select
+                                            value={currentMap[pair.left] ?? ''}
+                                            onChange={(e) => {
+                                              const next = {
+                                                ...currentMap,
+                                                [pair.left]: e.target.value,
+                                              };
+                                              handleChangeAnalysis(
+                                                question.id,
+                                                JSON.stringify(next)
+                                              );
+                                            }}
+                                            className="flex-1 rounded-lg border border-[#24405E] bg-[#09131D] px-3 py-2 text-xs text-[#EEF5FA]"
+                                          >
+                                            <option value="">-- Pilih pasangan --</option>
+                                            {rightChoices.map((rc, ri) => (
+                                              <option key={ri} value={rc}>
+                                                {rc}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  );
+                                })()
                               ) : (
                                 <div className="space-y-2 pt-1">
                                   <label
                                     htmlFor={`analysis-${question.id}`}
                                     className="block text-xs font-medium text-[#9EB5C9]"
                                   >
-                                    Tuliskan analisis ilmiahmu secara ringkas dan sistematis:
+                                    {question.questionType === 'essay'
+                                      ? 'Tuliskan uraian jawaban lengkapmu secara terstruktur:'
+                                      : 'Tuliskan analisis ilmiahmu secara ringkas dan sistematis:'}
                                   </label>
                                   <textarea
                                     id={`analysis-${question.id}`}
-                                    rows={4}
+                                    rows={question.questionType === 'essay' ? 6 : 4}
                                     maxLength={4000}
                                     value={typeof currentVal === 'string' ? currentVal : ''}
                                     onChange={(e) =>

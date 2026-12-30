@@ -106,7 +106,7 @@ export interface TaskQuestionItem {
   id: string;
   assignmentId: string;
   orderNum: number;
-  questionType: 'multiple_choice' | 'short_analysis';
+  questionType: 'multiple_choice' | 'true_false' | 'matching' | 'short_analysis' | 'essay';
   prompt: string;
   contextData?: string;
   options?: string[];

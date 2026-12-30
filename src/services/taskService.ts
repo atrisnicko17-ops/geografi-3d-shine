@@ -23,6 +23,9 @@ export interface StudentSubmissionPayload {
   studentName: string;
   studentClass: string;
   studentNisn: string;
+  examDate?: string;
+  cheatViolations?: number;
+  violationLog?: string[];
   examToken?: string;
   answers: StudentAnswerMap;
   questions?: TaskQuestionItem[];
@@ -59,6 +62,8 @@ export interface StudentSubmissionRecord {
   studentName: string;
   studentClass: string;
   studentNisn: string;
+  examDate?: string | null;
+  cheatViolations?: number;
   answers: StudentAnswerMap;
   autoScore: number;
   maxObjectiveScore: number;
@@ -227,10 +232,21 @@ function mapRowToAssignmentMeta(row: Record<string, unknown>): TaskAssignmentMet
 }
 
 function mapRowToQuestionItem(row: Record<string, unknown>): TaskQuestionItem {
-  const qType = row.question_type === 'short_analysis' ? 'short_analysis' : 'multiple_choice';
+  const validTypes = new Set([
+    'multiple_choice',
+    'true_false',
+    'matching',
+    'short_analysis',
+    'essay',
+  ]);
+  const qType = (
+    typeof row.question_type === 'string' && validTypes.has(row.question_type)
+      ? row.question_type
+      : 'multiple_choice'
+  ) as TaskQuestionItem['questionType'];
   const rawOptions = row.options;
   const parsedOptions = Array.isArray(rawOptions)
-    ? rawOptions.map((item) => String(item))
+    ? rawOptions.map((item) => (typeof item === 'string' ? item : JSON.stringify(item)))
     : undefined;
 
   return {
@@ -264,6 +280,8 @@ function mapRowToSubmissionRecord(row: Record<string, unknown>): StudentSubmissi
     studentName: String(row.student_name ?? ''),
     studentClass: String(row.student_class ?? ''),
     studentNisn: String(row.student_nisn ?? ''),
+    examDate: typeof row.exam_date === 'string' ? row.exam_date : null,
+    cheatViolations: typeof row.cheat_violations === 'number' ? row.cheat_violations : 0,
     answers: parsedAnswers,
     autoScore: Number(row.auto_score ?? 0),
     maxObjectiveScore: Number(row.max_objective_score ?? 0),
@@ -348,7 +366,7 @@ export interface AdminBlockTestQuestion {
   id: string;
   assignmentId: string;
   orderNum: number;
-  questionType: 'multiple_choice' | 'short_analysis';
+  questionType: 'multiple_choice' | 'true_false' | 'matching' | 'short_analysis' | 'essay';
   prompt: string;
   contextData: string;
   options: string[];
@@ -496,6 +514,9 @@ export async function submitStudentAssignment(
       studentName: cleanName,
       studentClass: cleanClass,
       studentNisn: cleanNisn,
+      examDate: payload.examDate ?? new Date().toISOString().slice(0, 10),
+      cheatViolations: payload.cheatViolations ?? 0,
+      violationLog: payload.violationLog ?? [],
       examToken: payload.examToken ?? '',
       answers: payload.answers,
     }),

@@ -889,7 +889,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   questionType: 'multiple_choice',
                                   prompt: '',
                                   contextData: '',
-                                  options: ['', '', '', ''],
+                                  options: ['', '', '', '', ''],
                                   points: 20,
                                   correctIndex: 0,
                                   modelAnswer: '',
@@ -907,16 +907,29 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               <div className="flex flex-wrap gap-2">
                                 <select
                                   value={btEditQ.questionType}
-                                  onChange={(e) =>
+                                  onChange={(e) => {
+                                    const qt = e.target.value as AdminBlockTestQuestion['questionType'];
                                     setBtEditQ({
                                       ...btEditQ,
-                                      questionType: e.target.value as 'multiple_choice' | 'short_analysis',
-                                    })
-                                  }
+                                      questionType: qt,
+                                      options:
+                                        qt === 'multiple_choice'
+                                          ? ['', '', '', '', '']
+                                          : qt === 'true_false'
+                                            ? ['Benar', 'Salah']
+                                            : qt === 'matching'
+                                              ? ['Kiri 1 = Kanan 1', 'Kiri 2 = Kanan 2', 'Kiri 3 = Kanan 3']
+                                              : [],
+                                      correctIndex: 0,
+                                    });
+                                  }}
                                   className="rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
                                 >
-                                  <option value="multiple_choice">Pilihan Ganda</option>
+                                  <option value="multiple_choice">Pilihan Ganda (5 Opsi A–E)</option>
+                                  <option value="true_false">Benar / Salah</option>
+                                  <option value="matching">Mencocokkan (Pasangan)</option>
                                   <option value="short_analysis">Analisis Singkat</option>
+                                  <option value="essay">Uraian Panjang</option>
                                 </select>
                                 <input
                                   type="number"
@@ -939,8 +952,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               />
                               {btEditQ.questionType === 'multiple_choice' ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                  {btEditQ.options.map((opt, oi) => (
-                                    <label key={oi} className="flex items-center gap-1.5 text-xs">
+                                  {['A', 'B', 'C', 'D', 'E'].map((letter, oi) => (
+                                    <label key={letter} className="flex items-center gap-1.5 text-xs">
                                       <input
                                         type="radio"
                                         checked={btEditQ.correctIndex === oi}
@@ -948,10 +961,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                       />
                                       <input
                                         type="text"
-                                        value={opt}
-                                        placeholder={`Opsi ${String.fromCharCode(65 + oi)}`}
+                                        value={btEditQ.options[oi] ?? ''}
+                                        placeholder={`Opsi ${letter} (wajib)`}
                                         onChange={(e) => {
-                                          const next = [...btEditQ.options];
+                                          const next = [0, 1, 2, 3, 4].map(
+                                            (i) => btEditQ.options[i] ?? ''
+                                          );
                                           next[oi] = e.target.value;
                                           setBtEditQ({ ...btEditQ, options: next });
                                         }}
@@ -960,12 +975,56 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                     </label>
                                   ))}
                                 </div>
+                              ) : btEditQ.questionType === 'true_false' ? (
+                                <div className="flex items-center gap-4 text-xs">
+                                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input
+                                      type="radio"
+                                      checked={btEditQ.correctIndex === 0}
+                                      onChange={() => setBtEditQ({ ...btEditQ, correctIndex: 0 })}
+                                    />
+                                    <span>Kunci: Benar</span>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input
+                                      type="radio"
+                                      checked={btEditQ.correctIndex === 1}
+                                      onChange={() => setBtEditQ({ ...btEditQ, correctIndex: 1 })}
+                                    />
+                                    <span>Kunci: Salah</span>
+                                  </label>
+                                </div>
+                              ) : btEditQ.questionType === 'matching' ? (
+                                <div className="space-y-1.5">
+                                  <p className="text-[11px] text-[#6E655A]">
+                                    Tulis 1 pasangan per baris dengan format: <code>Istilah = Jawaban</code>
+                                  </p>
+                                  <textarea
+                                    rows={3}
+                                    value={btEditQ.options.join('\n')}
+                                    onChange={(e) => {
+                                      const lines = e.target.value.split('\n');
+                                      const map: Record<string, string> = {};
+                                      for (const line of lines) {
+                                        const [l, r] = line.split('=').map((s) => (s ?? '').trim());
+                                        if (l && r) map[l] = r;
+                                      }
+                                      setBtEditQ({
+                                        ...btEditQ,
+                                        options: lines,
+                                        modelAnswer: JSON.stringify(map),
+                                      });
+                                    }}
+                                    placeholder={'Sial = Kerak benua\nSima = Kerak samudra'}
+                                    className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] p-2 font-mono text-xs"
+                                  />
+                                </div>
                               ) : (
                                 <input
                                   type="text"
                                   value={btEditQ.modelAnswer}
                                   onChange={(e) => setBtEditQ({ ...btEditQ, modelAnswer: e.target.value })}
-                                  placeholder="Pedoman jawaban singkat Guru"
+                                  placeholder="Pedoman jawaban Guru (opsional)"
                                   className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
                                 />
                               )}
@@ -997,8 +1056,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   </p>
                                   <p className="text-[11px] text-[#6E655A]">
                                     {q.questionType === 'multiple_choice'
-                                      ? `PG · ${q.points} poin · Kunci ${String.fromCharCode(65 + q.correctIndex)}`
-                                      : `Uraian · ${q.points} poin`}
+                                      ? `PG A–E · ${q.points} poin · Kunci ${String.fromCharCode(65 + q.correctIndex)}`
+                                      : q.questionType === 'true_false'
+                                        ? `Benar/Salah · ${q.points} poin · Kunci ${q.correctIndex === 0 ? 'Benar' : 'Salah'}`
+                                        : q.questionType === 'matching'
+                                          ? `Mencocokkan · ${q.points} poin`
+                                          : q.questionType === 'essay'
+                                            ? `Uraian · ${q.points} poin`
+                                            : `Analisis · ${q.points} poin`}
                                   </p>
                                 </div>
                                 <div className="flex shrink-0 gap-1">
@@ -1011,7 +1076,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                         questionType: q.questionType,
                                         prompt: q.prompt,
                                         contextData: q.contextData,
-                                        options: q.options.length ? [...q.options] : ['', '', '', ''],
+                                        options:
+                                          q.questionType === 'multiple_choice'
+                                            ? [0, 1, 2, 3, 4].map((i) => q.options[i] ?? '')
+                                            : q.options.length
+                                              ? [...q.options]
+                                              : [],
                                         points: q.points,
                                         correctIndex: q.correctIndex,
                                         modelAnswer: q.modelAnswer,
@@ -1083,6 +1153,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         <th className="px-4 py-3 font-medium">Siswa</th>
                         <th className="px-4 py-3 font-medium">Kelas / NISN</th>
                         <th className="px-4 py-3 font-medium">Blok Tes</th>
+                        <th className="px-4 py-3 font-medium text-right">Anti-Nyontek</th>
                         <th className="px-4 py-3 font-medium text-right">Skor PG</th>
                         <th className="px-4 py-3 font-medium text-right">Nilai Guru</th>
                         <th className="px-4 py-3 font-medium">Aksi</th>
@@ -1091,7 +1162,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     <tbody className="divide-y divide-[#1F1B16]/8">
                       {filteredSubmissions.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-4 py-8 text-center text-[#6E655A]">
+                          <td colSpan={7} className="px-4 py-8 text-center text-[#6E655A]">
                             Belum ada pengumpulan Blok Tes untuk filter ini.
                           </td>
                         </tr>
@@ -1109,6 +1180,20 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               </td>
                               <td className="px-4 py-3 text-[#5A5248]">
                                 {asg?.title ?? sub.assignmentId}
+                                {sub.examDate && (
+                                  <span className="block text-[10px] text-[#6E655A]">
+                                    Tgl: {sub.examDate}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right tabular-nums">
+                                {(sub.cheatViolations ?? 0) > 0 ? (
+                                  <span className="rounded bg-[#FEF2F2] border border-[#B91C1C]/20 px-1.5 py-0.5 text-[11px] font-semibold text-[#991B1B]">
+                                    {sub.cheatViolations}× pindah tab
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-[#166534]">Bersih</span>
+                                )}
                               </td>
                               <td className="px-4 py-3 text-right tabular-nums text-[#1F1B16]">
                                 {sub.autoScore}/{sub.maxObjectiveScore}
@@ -1516,7 +1601,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     <tbody className="divide-y divide-[#1F1B16]/8">
                       {quizRecapList.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-4 py-8 text-center text-[#6E655A]">
+                          <td colSpan={7} className="px-4 py-8 text-center text-[#6E655A]">
                             Belum ada percobaan kuis yang tersimpan.
                           </td>
                         </tr>

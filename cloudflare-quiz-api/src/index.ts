@@ -625,6 +625,9 @@ export default {
           studentName?: string;
           studentClass?: string;
           studentNisn?: string;
+          examDate?: string;
+          cheatViolations?: number;
+          violationLog?: string[];
           examToken?: string;
           answers?: Record<string, number | string>;
         };
@@ -632,6 +635,11 @@ export default {
         const studentName = (body.studentName ?? '').trim();
         const studentClass = (body.studentClass ?? '').trim();
         const studentNisn = (body.studentNisn ?? '').trim();
+        const examDate = (body.examDate ?? '').trim().slice(0, 20) || new Date().toISOString().slice(0, 10);
+        const cheatViolations = Math.min(Math.max(Math.round(Number(body.cheatViolations ?? 0)), 0), 50);
+        const violationLogJson = JSON.stringify(
+          Array.isArray(body.violationLog) ? body.violationLog.slice(0, 20).map(String) : []
+        );
         const examToken = (body.examToken ?? '').trim();
         const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
 
@@ -662,7 +670,7 @@ export default {
         }
 
         const qKeys = await env.DB.prepare(
-          `SELECT q.id, q.order_num, q.prompt, q.question_type, q.options_json, q.points, k.correct_index
+          `SELECT q.id, q.order_num, q.prompt, q.question_type, q.options_json, q.points, k.correct_index, k.model_answer
            FROM assignment_questions q
            LEFT JOIN assignment_answer_keys k ON k.question_id = q.id
            WHERE q.assignment_id = ?1
@@ -677,6 +685,7 @@ export default {
             options_json: string | null;
             points: number;
             correct_index: number | null;
+            model_answer: string | null;
           }>();
 
         let autoScore = 0;
@@ -693,11 +702,19 @@ export default {
         }> = [];
 
         for (const q of qKeys.results ?? []) {
-          if (q.question_type === 'multiple_choice' && typeof q.correct_index === 'number') {
+          if (
+            (q.question_type === 'multiple_choice' || q.question_type === 'true_false') &&
+            typeof q.correct_index === 'number'
+          ) {
             maxObjectiveScore += q.points;
-            const opts = q.options_json ? (JSON.parse(q.options_json) as string[]) : [];
+            const opts = q.options_json
+              ? (JSON.parse(q.options_json) as string[])
+              : q.question_type === 'true_false'
+                ? ['Benar', 'Salah']
+                : [];
             const picked = Number(answers[q.id]);
-            const isCorrect = Number.isInteger(picked) && picked === q.correct_index;
+            const isCorrect =
+              answers[q.id] !== undefined && Number.isInteger(picked) && picked === q.correct_index;
             if (isCorrect) {
               autoScore += q.points;
               correctCount += 1;
@@ -709,9 +726,41 @@ export default {
               orderNum: q.order_num,
               prompt: q.prompt,
               isCorrect,
-              userAnswer: Number.isInteger(picked) && opts[picked] ? opts[picked] : '(Tidak dijawab)',
+              userAnswer:
+                answers[q.id] !== undefined && Number.isInteger(picked) && opts[picked]
+                  ? opts[picked]
+                  : '(Tidak dijawab)',
               correctAnswer: opts[q.correct_index] ?? '-',
             });
+          } else if (q.question_type === 'matching' && q.model_answer) {
+            maxObjectiveScore += q.points;
+            try {
+              const expectedMap = JSON.parse(q.model_answer) as Record<string, string>;
+              const studentVal = answers[q.id];
+              const studentMap =
+                typeof studentVal === 'string' && studentVal.trim().startsWith('{')
+                  ? (JSON.parse(studentVal) as Record<string, string>)
+                  : {};
+              const keys = Object.keys(expectedMap);
+              const matched = keys.filter(
+                (k) => (studentMap[k] ?? '').trim() === (expectedMap[k] ?? '').trim()
+              ).length;
+              const isAllCorrect = keys.length > 0 && matched === keys.length;
+              const earned = keys.length > 0 ? Math.round((matched / keys.length) * q.points) : 0;
+              autoScore += earned;
+              if (isAllCorrect) correctCount += 1;
+              else wrongCount += 1;
+              review.push({
+                questionId: q.id,
+                orderNum: q.order_num,
+                prompt: q.prompt,
+                isCorrect: isAllCorrect,
+                userAnswer: `${matched}/${keys.length} pasangan benar`,
+                correctAnswer: keys.map((k) => `${k} → ${expectedMap[k]}`).join('; '),
+              });
+            } catch {
+              // Skip malformed matching key
+            }
           }
         }
 
@@ -719,9 +768,10 @@ export default {
         const submittedAt = new Date().toISOString();
         await env.DB.prepare(
           `INSERT INTO student_submissions (
-            id, assignment_id, student_name, student_class, student_nisn,
+            id, assignment_id, student_name, student_class, student_nisn, exam_date,
+            cheat_violations, violation_log_json,
             answers_json, auto_score, max_objective_score, status, submitted_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'terkirim', ?9)`
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'terkirim', ?12)`
         )
           .bind(
             id,
@@ -729,6 +779,9 @@ export default {
             studentName,
             studentClass,
             studentNisn,
+            examDate,
+            cheatViolations,
+            violationLogJson,
             JSON.stringify(answers),
             autoScore,
             maxObjectiveScore,
@@ -1053,7 +1106,7 @@ export default {
         if (adminQsMatch && request.method === 'POST') {
           const assignmentId = decodeURIComponent(adminQsMatch[1]);
           const body = (await request.json()) as {
-            questionType?: 'multiple_choice' | 'short_analysis';
+            questionType?: 'multiple_choice' | 'true_false' | 'matching' | 'short_analysis' | 'essay';
             prompt?: string;
             contextData?: string;
             options?: string[];
@@ -1065,7 +1118,18 @@ export default {
           if (!prompt) {
             return jsonResponse(request, { error: 'Pertanyaan wajib diisi.' }, 400);
           }
-          const qType = body.questionType === 'short_analysis' ? 'short_analysis' : 'multiple_choice';
+          const validTypes = new Set(['multiple_choice', 'true_false', 'matching', 'short_analysis', 'essay']);
+          const qType = validTypes.has(String(body.questionType)) ? String(body.questionType) : 'multiple_choice';
+          if (qType === 'multiple_choice') {
+            const cleanedOpts = (body.options ?? []).map((o) => String(o).trim()).filter(Boolean);
+            if (cleanedOpts.length < 5) {
+              return jsonResponse(
+                request,
+                { error: 'Soal Pilihan Ganda Blok Tes wajib memiliki tepat 5 pilihan jawaban (A–E).' },
+                400
+              );
+            }
+          }
           const countRow = await env.DB.prepare(
             'SELECT COALESCE(MAX(order_num), 0) AS max_ord FROM assignment_questions WHERE assignment_id = ?1'
           )
@@ -1074,8 +1138,22 @@ export default {
           const orderNum = (countRow?.max_ord ?? 0) + 1;
           const qid = crypto.randomUUID();
           const optionsJson =
-            qType === 'multiple_choice' ? JSON.stringify((body.options ?? []).slice(0, 5)) : null;
+            qType === 'multiple_choice'
+              ? JSON.stringify((body.options ?? []).slice(0, 5))
+              : qType === 'true_false'
+                ? JSON.stringify(['Benar', 'Salah'])
+                : qType === 'matching'
+                  ? JSON.stringify((body.options ?? []).slice(0, 10))
+                  : null;
           const points = Math.min(Math.max(Math.round(Number(body.points ?? 10)), 1), 100);
+          const correctIdx =
+            qType === 'multiple_choice' || qType === 'true_false'
+              ? Number(body.correctIndex ?? 0)
+              : null;
+          const modelAns =
+            qType === 'matching' || qType === 'short_analysis' || qType === 'essay'
+              ? body.modelAnswer?.trim() || null
+              : null;
 
           await env.DB.batch([
             env.DB.prepare(
@@ -1094,13 +1172,9 @@ export default {
             env.DB.prepare(
               `INSERT INTO assignment_answer_keys (question_id, correct_index, model_answer)
                VALUES (?1, ?2, ?3)`
-            ).bind(
-              qid,
-              qType === 'multiple_choice' ? Number(body.correctIndex ?? 0) : null,
-              qType === 'short_analysis' ? body.modelAnswer?.trim() || null : null
-            ),
+            ).bind(qid, correctIdx, modelAns),
           ]);
-          await writeAudit(env, auth.user.sub, 'add_block_test_question', qid, { assignmentId });
+          await writeAudit(env, auth.user.sub, 'add_block_test_question', qid, { assignmentId, qType });
           return jsonResponse(request, { ok: true, id: qid, orderNum }, 201);
         }
 
@@ -1109,7 +1183,7 @@ export default {
           const assignmentId = decodeURIComponent(adminQItemMatch[1]);
           const qid = decodeURIComponent(adminQItemMatch[2]);
           const body = (await request.json()) as {
-            questionType?: 'multiple_choice' | 'short_analysis';
+            questionType?: 'multiple_choice' | 'true_false' | 'matching' | 'short_analysis' | 'essay';
             prompt?: string;
             contextData?: string;
             options?: string[];
@@ -1117,10 +1191,35 @@ export default {
             correctIndex?: number;
             modelAnswer?: string;
           };
-          const qType = body.questionType === 'short_analysis' ? 'short_analysis' : 'multiple_choice';
+          const validTypes = new Set(['multiple_choice', 'true_false', 'matching', 'short_analysis', 'essay']);
+          const qType = validTypes.has(String(body.questionType)) ? String(body.questionType) : 'multiple_choice';
+          if (qType === 'multiple_choice') {
+            const cleanedOpts = (body.options ?? []).map((o) => String(o).trim()).filter(Boolean);
+            if (cleanedOpts.length < 5) {
+              return jsonResponse(
+                request,
+                { error: 'Soal Pilihan Ganda Blok Tes wajib memiliki tepat 5 pilihan jawaban (A–E).' },
+                400
+              );
+            }
+          }
           const optionsJson =
-            qType === 'multiple_choice' ? JSON.stringify((body.options ?? []).slice(0, 5)) : null;
+            qType === 'multiple_choice'
+              ? JSON.stringify((body.options ?? []).slice(0, 5))
+              : qType === 'true_false'
+                ? JSON.stringify(['Benar', 'Salah'])
+                : qType === 'matching'
+                  ? JSON.stringify((body.options ?? []).slice(0, 10))
+                  : null;
           const points = Math.min(Math.max(Math.round(Number(body.points ?? 10)), 1), 100);
+          const correctIdx =
+            qType === 'multiple_choice' || qType === 'true_false'
+              ? Number(body.correctIndex ?? 0)
+              : null;
+          const modelAns =
+            qType === 'matching' || qType === 'short_analysis' || qType === 'essay'
+              ? body.modelAnswer?.trim() || null
+              : null;
 
           await env.DB.batch([
             env.DB.prepare(
@@ -1142,13 +1241,9 @@ export default {
                ON CONFLICT(question_id) DO UPDATE SET
                  correct_index = excluded.correct_index,
                  model_answer = excluded.model_answer`
-            ).bind(
-              qid,
-              qType === 'multiple_choice' ? Number(body.correctIndex ?? 0) : null,
-              qType === 'short_analysis' ? body.modelAnswer?.trim() || null : null
-            ),
+            ).bind(qid, correctIdx, modelAns),
           ]);
-          await writeAudit(env, auth.user.sub, 'edit_block_test_question', qid, { assignmentId });
+          await writeAudit(env, auth.user.sub, 'edit_block_test_question', qid, { assignmentId, qType });
           return jsonResponse(request, { ok: true, id: qid });
         }
 
