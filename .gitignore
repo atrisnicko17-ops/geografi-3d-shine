@@ -7,3 +7,6 @@ dist-ssr
 !.env.example
 .vercel
 .wrangler
+__pycache__/
+*.pyc
+video-materi-v2/work/
