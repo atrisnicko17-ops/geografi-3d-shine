@@ -223,6 +223,70 @@ async function requireAdmin(
   return { ok: true, user: { sub: verified.sub, email: verified.email } };
 }
 
+const MAX_STRIKES = 2;
+const LOCKOUT_SECONDS = 15 * 60; // 15 minutes
+
+function getClientIp(request: Request): string {
+  return (
+    request.headers.get('CF-Connecting-IP') ??
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ??
+    'unknown'
+  ).slice(0, 64);
+}
+
+async function checkRateLimit(
+  env: Env,
+  bucketKey: string
+): Promise<{ blocked: boolean; retryAfterSec: number }> {
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    'SELECT fail_count, locked_until FROM rate_limits WHERE bucket_key = ?1'
+  )
+    .bind(bucketKey)
+    .first<{ fail_count: number; locked_until: number }>();
+  if (row && row.locked_until > now) {
+    return { blocked: true, retryAfterSec: row.locked_until - now };
+  }
+  return { blocked: false, retryAfterSec: 0 };
+}
+
+async function recordStrike(
+  env: Env,
+  bucketKey: string,
+  action: string
+): Promise<{ locked: boolean; failCount: number; retryAfterSec: number }> {
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    'SELECT fail_count, locked_until FROM rate_limits WHERE bucket_key = ?1'
+  )
+    .bind(bucketKey)
+    .first<{ fail_count: number; locked_until: number }>();
+  const baseCount = row && row.locked_until <= now && row.locked_until > 0 ? 0 : row?.fail_count ?? 0;
+  const failCount = baseCount + 1;
+  const locked = failCount >= MAX_STRIKES;
+  const lockedUntil = locked ? now + LOCKOUT_SECONDS : 0;
+
+  await env.DB.prepare(
+    `INSERT INTO rate_limits (bucket_key, fail_count, locked_until, updated_at)
+     VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT(bucket_key) DO UPDATE SET
+       fail_count = excluded.fail_count,
+       locked_until = excluded.locked_until,
+       updated_at = excluded.updated_at`
+  )
+    .bind(bucketKey, failCount, lockedUntil, new Date().toISOString())
+    .run();
+
+  if (locked) {
+    await writeAudit(env, null, 'anti_spam_lockout', bucketKey, { action, failCount });
+  }
+  return { locked, failCount, retryAfterSec: locked ? LOCKOUT_SECONDS : 0 };
+}
+
+async function clearRateLimit(env: Env, bucketKey: string): Promise<void> {
+  await env.DB.prepare('DELETE FROM rate_limits WHERE bucket_key = ?1').bind(bucketKey).run();
+}
+
 async function writeAudit(
   env: Env,
   actorId: string | null,
@@ -270,6 +334,20 @@ export default {
         if (!env.JWT_SECRET) {
           return jsonResponse(request, { error: 'Server belum dikonfigurasi JWT_SECRET.' }, 500);
         }
+        const ip = getClientIp(request);
+        const rateKey = `login:${ip}`;
+        const rl = await checkRateLimit(env, rateKey);
+        if (rl.blocked) {
+          const mins = Math.max(1, Math.ceil(rl.retryAfterSec / 60));
+          return jsonResponse(
+            request,
+            {
+              error: `Terlalu banyak percobaan salah (anti-spam aktif). Akses login diblokir sementara selama ${mins} menit.`,
+            },
+            429
+          );
+        }
+
         const body = (await request.json()) as { email?: string; password?: string };
         const email = (body.email ?? '').trim().toLowerCase();
         const password = body.password ?? '';
@@ -284,13 +362,28 @@ export default {
           .first<{ id: string; email: string; password_hash: string; full_name: string }>();
 
         if (!admin || !(await verifyPassword(password, admin.password_hash))) {
+          const strike = await recordStrike(env, rateKey, 'admin_login_failed');
+          if (strike.locked) {
+            return jsonResponse(
+              request,
+              {
+                error:
+                  '2 kali salah! Akses dianggap spam dan dikunci selama 15 menit demi keamanan.',
+              },
+              429
+            );
+          }
           return jsonResponse(
             request,
-            { error: 'Email atau kata sandi Guru tidak sesuai. Silakan periksa kembali.' },
+            {
+              error:
+                'Email atau kata sandi Guru tidak sesuai. Sisa 1 percobaan sebelum terkunci 15 menit.',
+            },
             401
           );
         }
 
+        await clearRateLimit(env, rateKey);
         const token = await signJwt(
           { sub: admin.id, email: admin.email, role: 'admin' },
           env.JWT_SECRET
@@ -383,10 +476,24 @@ export default {
         });
       }
 
-      // Public student unlock endpoint for token-protected Block Tests
+      // Public student unlock endpoint for token-protected Block Tests (2-strike anti-spam)
       const unlockMatch = path.match(/^\/api\/portal\/assignments\/([^/]+)\/unlock$/);
       if (unlockMatch && request.method === 'POST') {
         const assignmentId = decodeURIComponent(unlockMatch[1]);
+        const ip = getClientIp(request);
+        const rateKey = `unlock:${assignmentId}:${ip}`;
+        const rl = await checkRateLimit(env, rateKey);
+        if (rl.blocked) {
+          const mins = Math.max(1, Math.ceil(rl.retryAfterSec / 60));
+          return jsonResponse(
+            request,
+            {
+              error: `Terlalu banyak salah token (anti-spam aktif). Tunggu ${mins} menit sebelum mencoba lagi.`,
+            },
+            429
+          );
+        }
+
         const body = (await request.json().catch(() => ({}))) as { token?: string };
         const submittedCode = (body.token ?? '').trim().toUpperCase();
 
@@ -418,13 +525,29 @@ export default {
             submittedCode.length !== expected.length ||
             !timingSafeEqual(encoder.encode(submittedCode), encoder.encode(expected))
           ) {
+            const strike = await recordStrike(env, rateKey, 'unlock_token_failed');
+            if (strike.locked) {
+              return jsonResponse(
+                request,
+                {
+                  error:
+                    'Token salah 2 kali! Akses dianggap spam dan diblokir sementara 15 menit.',
+                },
+                429
+              );
+            }
             return jsonResponse(
               request,
-              { error: 'Token / sandi Blok Tes tidak sesuai. Periksa kembali token dari Guru.' },
+              {
+                error:
+                  'Token Blok Tes tidak sesuai. Sisa 1 percobaan sebelum diblokir 15 menit.',
+              },
               403
             );
           }
         }
+
+        await clearRateLimit(env, rateKey);
 
         const qs = await env.DB.prepare(
           `SELECT id, assignment_id, order_num, question_type, prompt, context_data, options_json, points
@@ -872,6 +995,174 @@ export default {
             accessToken: updated?.access_token ?? null,
             requiresToken: updated?.requires_token === 1,
           });
+        }
+
+        // Admin Block Test Timer & Settings Update
+        const settingsMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/settings$/);
+        if (settingsMatch && request.method === 'PUT') {
+          const assignmentId = decodeURIComponent(settingsMatch[1]);
+          const body = (await request.json()) as {
+            estimatedMinutes?: number;
+            teacherNote?: string | null;
+          };
+          const mins = Math.min(Math.max(Math.round(Number(body.estimatedMinutes ?? 35)), 5), 180);
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `UPDATE assignments SET estimated_minutes = ?1, teacher_note = ?2, updated_at = ?3 WHERE id = ?4`
+          )
+            .bind(mins, body.teacherNote ?? null, now, assignmentId)
+            .run();
+          await writeAudit(env, auth.user.sub, 'update_assignment_timer', assignmentId, {
+            estimatedMinutes: mins,
+          });
+          return jsonResponse(request, { ok: true, assignmentId, estimatedMinutes: mins });
+        }
+
+        // Admin Block Test Question Editor (CRUD)
+        const adminQsMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/questions$/);
+        if (adminQsMatch && request.method === 'GET') {
+          const assignmentId = decodeURIComponent(adminQsMatch[1]);
+          const res = await env.DB.prepare(
+            `SELECT q.id, q.assignment_id, q.order_num, q.question_type, q.prompt, q.context_data,
+                    q.options_json, q.points, k.correct_index, k.model_answer
+             FROM assignment_questions q
+             LEFT JOIN assignment_answer_keys k ON k.question_id = q.id
+             WHERE q.assignment_id = ?1
+             ORDER BY q.order_num ASC`
+          )
+            .bind(assignmentId)
+            .all<Record<string, unknown>>();
+          const questions = (res.results ?? []).map((r) => ({
+            id: r.id,
+            assignmentId: r.assignment_id,
+            orderNum: r.order_num,
+            questionType: r.question_type,
+            prompt: r.prompt,
+            contextData: r.context_data ?? '',
+            options:
+              typeof r.options_json === 'string' && r.options_json
+                ? JSON.parse(r.options_json)
+                : ['', '', '', ''],
+            points: r.points,
+            correctIndex: typeof r.correct_index === 'number' ? r.correct_index : 0,
+            modelAnswer: r.model_answer ?? '',
+          }));
+          return jsonResponse(request, { questions });
+        }
+
+        if (adminQsMatch && request.method === 'POST') {
+          const assignmentId = decodeURIComponent(adminQsMatch[1]);
+          const body = (await request.json()) as {
+            questionType?: 'multiple_choice' | 'short_analysis';
+            prompt?: string;
+            contextData?: string;
+            options?: string[];
+            points?: number;
+            correctIndex?: number;
+            modelAnswer?: string;
+          };
+          const prompt = (body.prompt ?? '').trim();
+          if (!prompt) {
+            return jsonResponse(request, { error: 'Pertanyaan wajib diisi.' }, 400);
+          }
+          const qType = body.questionType === 'short_analysis' ? 'short_analysis' : 'multiple_choice';
+          const countRow = await env.DB.prepare(
+            'SELECT COALESCE(MAX(order_num), 0) AS max_ord FROM assignment_questions WHERE assignment_id = ?1'
+          )
+            .bind(assignmentId)
+            .first<{ max_ord: number }>();
+          const orderNum = (countRow?.max_ord ?? 0) + 1;
+          const qid = crypto.randomUUID();
+          const optionsJson =
+            qType === 'multiple_choice' ? JSON.stringify((body.options ?? []).slice(0, 5)) : null;
+          const points = Math.min(Math.max(Math.round(Number(body.points ?? 10)), 1), 100);
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO assignment_questions (id, assignment_id, order_num, question_type, prompt, context_data, options_json, points)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+            ).bind(
+              qid,
+              assignmentId,
+              orderNum,
+              qType,
+              prompt,
+              body.contextData?.trim() || null,
+              optionsJson,
+              points
+            ),
+            env.DB.prepare(
+              `INSERT INTO assignment_answer_keys (question_id, correct_index, model_answer)
+               VALUES (?1, ?2, ?3)`
+            ).bind(
+              qid,
+              qType === 'multiple_choice' ? Number(body.correctIndex ?? 0) : null,
+              qType === 'short_analysis' ? body.modelAnswer?.trim() || null : null
+            ),
+          ]);
+          await writeAudit(env, auth.user.sub, 'add_block_test_question', qid, { assignmentId });
+          return jsonResponse(request, { ok: true, id: qid, orderNum }, 201);
+        }
+
+        const adminQItemMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/questions\/([^/]+)$/);
+        if (adminQItemMatch && request.method === 'PUT') {
+          const assignmentId = decodeURIComponent(adminQItemMatch[1]);
+          const qid = decodeURIComponent(adminQItemMatch[2]);
+          const body = (await request.json()) as {
+            questionType?: 'multiple_choice' | 'short_analysis';
+            prompt?: string;
+            contextData?: string;
+            options?: string[];
+            points?: number;
+            correctIndex?: number;
+            modelAnswer?: string;
+          };
+          const qType = body.questionType === 'short_analysis' ? 'short_analysis' : 'multiple_choice';
+          const optionsJson =
+            qType === 'multiple_choice' ? JSON.stringify((body.options ?? []).slice(0, 5)) : null;
+          const points = Math.min(Math.max(Math.round(Number(body.points ?? 10)), 1), 100);
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `UPDATE assignment_questions
+               SET question_type = ?1, prompt = ?2, context_data = ?3, options_json = ?4, points = ?5
+               WHERE id = ?6 AND assignment_id = ?7`
+            ).bind(
+              qType,
+              (body.prompt ?? '').trim(),
+              body.contextData?.trim() || null,
+              optionsJson,
+              points,
+              qid,
+              assignmentId
+            ),
+            env.DB.prepare(
+              `INSERT INTO assignment_answer_keys (question_id, correct_index, model_answer)
+               VALUES (?1, ?2, ?3)
+               ON CONFLICT(question_id) DO UPDATE SET
+                 correct_index = excluded.correct_index,
+                 model_answer = excluded.model_answer`
+            ).bind(
+              qid,
+              qType === 'multiple_choice' ? Number(body.correctIndex ?? 0) : null,
+              qType === 'short_analysis' ? body.modelAnswer?.trim() || null : null
+            ),
+          ]);
+          await writeAudit(env, auth.user.sub, 'edit_block_test_question', qid, { assignmentId });
+          return jsonResponse(request, { ok: true, id: qid });
+        }
+
+        if (adminQItemMatch && request.method === 'DELETE') {
+          const assignmentId = decodeURIComponent(adminQItemMatch[1]);
+          const qid = decodeURIComponent(adminQItemMatch[2]);
+          await env.DB.batch([
+            env.DB.prepare('DELETE FROM assignment_answer_keys WHERE question_id = ?1').bind(qid),
+            env.DB.prepare(
+              'DELETE FROM assignment_questions WHERE id = ?1 AND assignment_id = ?2'
+            ).bind(qid, assignmentId),
+          ]);
+          await writeAudit(env, auth.user.sub, 'delete_block_test_question', qid, { assignmentId });
+          return jsonResponse(request, { ok: true, deletedId: qid });
         }
 
         const toggleMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/toggle$/);

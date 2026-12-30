@@ -232,6 +232,7 @@ export function StudentTaskSection({
   const [unlockingToken, setUnlockingToken] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
   const [examTokensByAssignment, setExamTokensByAssignment] = useState<Record<string, string>>({});
+  const [examRemainingSec, setExamRemainingSec] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -410,6 +411,35 @@ export function StudentTaskSection({
     }
     return receiptsByAssignment[selectedAssignment.id] ?? null;
   }, [selectedAssignment, receiptsByAssignment]);
+
+  // Live exam countdown timer when a student has unlocked a Block Test
+  useEffect(() => {
+    const isActiveExam =
+      selectedAssignment &&
+      isSelectedUnlocked &&
+      !activeReceipt &&
+      (!selectedAssignment.requiresToken || Boolean(examTokensByAssignment[selectedAssignment.id]));
+
+    if (!isActiveExam || !selectedAssignment) {
+      setExamRemainingSec(null);
+      return;
+    }
+
+    const totalSec = Math.max(60, (selectedAssignment.estimatedMinutes || 35) * 60);
+    setExamRemainingSec(totalSec);
+    const interval = window.setInterval(() => {
+      setExamRemainingSec((prev) => {
+        if (prev === null || prev <= 1) {
+          window.clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAssignment?.id, isSelectedUnlocked, activeReceipt, examTokensByAssignment]);
 
   const answeredCount = useMemo<number>(() => {
     if (activeQuestions.length === 0) {
@@ -973,6 +1003,29 @@ export function StudentTaskSection({
                 ) : (
                   /* KONDISI 3: DIBUKA OLEH GURU — FORM IDENTITAS & DAFTAR SOAL INTERAKTIF */
                   <form onSubmit={(e) => void handleSubmitAssignment(e)} className="p-6 sm:p-7 space-y-7">
+                    {/* Batas Waktu Ujian Live */}
+                    {examRemainingSec !== null && (
+                      <div
+                        className={`sticky top-2 z-20 flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-semibold backdrop-blur-md ${
+                          examRemainingSec === 0
+                            ? 'border-[#BE123C] bg-[#4C0519]/90 text-[#FECDD3]'
+                            : examRemainingSec <= 300
+                            ? 'border-[#F59E0B] bg-[#451A03]/90 text-[#FDE68A]'
+                            : 'border-[#1F537D] bg-[#0B2236]/90 text-[#BAE6FD]'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          {examRemainingSec === 0
+                            ? 'Waktu ujian telah habis — silakan kirim jawabanmu sekarang.'
+                            : 'Sisa waktu ujian Blok Tes'}
+                        </span>
+                        <span className="font-mono text-sm tabular-nums">
+                          {String(Math.floor(examRemainingSec / 60)).padStart(2, '0')}:
+                          {String(examRemainingSec % 60).padStart(2, '0')}
+                        </span>
+                      </div>
+                    )}
                     {/* Catatan / Instruksi Guru */}
                     {selectedAssignment.teacherNote && (
                       <div className="rounded-xl bg-[#0B2236] border border-[#1F537D] p-4 flex items-start gap-3">

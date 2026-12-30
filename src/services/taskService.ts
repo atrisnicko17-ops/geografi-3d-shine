@@ -344,6 +344,81 @@ export async function unlockAssignmentWithToken(
   };
 }
 
+export interface AdminBlockTestQuestion {
+  id: string;
+  assignmentId: string;
+  orderNum: number;
+  questionType: 'multiple_choice' | 'short_analysis';
+  prompt: string;
+  contextData: string;
+  options: string[];
+  points: number;
+  correctIndex: number;
+  modelAnswer: string;
+}
+
+export async function updateAssignmentSettings(
+  assignmentId: string,
+  estimatedMinutes: number,
+  teacherNote?: string | null
+): Promise<{ estimatedMinutes: number }> {
+  const res = await apiRequest<{ ok: boolean; estimatedMinutes: number }>(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/settings`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ estimatedMinutes, teacherNote: teacherNote ?? null }),
+    },
+    true
+  );
+  notifyPortalChanged();
+  return { estimatedMinutes: res.estimatedMinutes };
+}
+
+export async function fetchAdminAssignmentQuestions(
+  assignmentId: string
+): Promise<AdminBlockTestQuestion[]> {
+  const data = await apiRequest<{ questions: AdminBlockTestQuestion[] }>(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/questions`,
+    {},
+    true
+  );
+  return Array.isArray(data.questions) ? data.questions : [];
+}
+
+export async function addAdminBlockTestQuestion(
+  assignmentId: string,
+  payload: Omit<AdminBlockTestQuestion, 'id' | 'assignmentId' | 'orderNum'>
+): Promise<{ id: string; orderNum: number }> {
+  return apiRequest<{ ok: boolean; id: string; orderNum: number }>(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/questions`,
+    { method: 'POST', body: JSON.stringify(payload) },
+    true
+  );
+}
+
+export async function updateAdminBlockTestQuestion(
+  assignmentId: string,
+  questionId: string,
+  payload: Omit<AdminBlockTestQuestion, 'id' | 'assignmentId' | 'orderNum'>
+): Promise<void> {
+  await apiRequest(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/questions/${encodeURIComponent(questionId.trim())}`,
+    { method: 'PUT', body: JSON.stringify(payload) },
+    true
+  );
+}
+
+export async function deleteAdminBlockTestQuestion(
+  assignmentId: string,
+  questionId: string
+): Promise<void> {
+  await apiRequest(
+    `/api/admin/assignments/${encodeURIComponent(assignmentId.trim())}/questions/${encodeURIComponent(questionId.trim())}`,
+    { method: 'DELETE' },
+    true
+  );
+}
+
 export async function fetchAdminAssignments(): Promise<TaskAssignmentMeta[]> {
   const data = await apiRequest<{ assignments: Record<string, unknown>[] }>(
     '/api/admin/assignments',

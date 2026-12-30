@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Layers,
   RotateCcw,
+  Search,
   Sparkles,
   Waves,
   Wind,
@@ -49,6 +50,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
 }) => {
   const [selectedEraIndex, setSelectedEraIndex] = useState<number>(3);
   const [expandedFactId, setExpandedFactId] = useState<string | null>(null);
+  const [factSearch, setFactSearch] = useState<string>('');
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -66,6 +68,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
 
   useEffect(() => {
     setExpandedFactId(null);
+    setFactSearch('');
   }, [subMode]);
 
   const clampPan = (nx: number, ny: number, z: number) => {
@@ -87,7 +90,16 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
   // STRICT SUB-MENU SEPARATION: Facts views ONLY render collapsible accordion titles!
   if (subMode === 'litosfer' || subMode === 'atmosfer' || subMode === 'hidrosfer') {
     const style = SPHERE_STYLE[subMode];
-    const facts = SCIENTIFIC_FACTS.filter((f) => f.sphere === subMode);
+    const allFacts = SCIENTIFIC_FACTS.filter((f) => f.sphere === subMode);
+    const query = factSearch.trim().toLowerCase();
+    const facts = query
+      ? allFacts.filter(
+          (f) =>
+            f.title.toLowerCase().includes(query) ||
+            f.fact.toLowerCase().includes(query) ||
+            f.metric.toLowerCase().includes(query)
+        )
+      : allFacts;
 
     return (
       <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -108,9 +120,24 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                 Klik salah satu judul fakta di bawah untuk membuka penjelasan lengkap, keterkaitannya di Indonesia, dan tautan sumber resmi.
               </p>
             </div>
+            <div className="relative w-full sm:w-64 shrink-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E655A]" />
+              <input
+                type="search"
+                value={factSearch}
+                onChange={(e) => setFactSearch(e.target.value)}
+                placeholder="Cari fakta (mis. ozon, Arlindo)"
+                className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#1F1B16] focus:border-[#1F1B16] focus:outline-none"
+              />
+            </div>
           </div>
 
           <div className="space-y-2.5">
+            {facts.length === 0 && (
+              <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-6 text-center text-sm text-[#6E655A]">
+                Tidak ada fakta yang cocok dengan kata kunci &ldquo;{factSearch}&rdquo;.
+              </div>
+            )}
             {facts.map((item, idx) => {
               const isOpen = expandedFactId === item.id;
               return (

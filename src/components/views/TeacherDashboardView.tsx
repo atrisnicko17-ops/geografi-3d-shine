@@ -34,6 +34,8 @@ import {
   getEditableQuestionsForGame,
   getLeaderboard,
   isGameLocked,
+  pushQuizLocksToCloud,
+  pushQuizOverrideToCloud,
   resetGameOverrides,
   saveQuestionOverride,
   setQuizLock,
@@ -42,19 +44,26 @@ import {
   type EditableQuizQuestion,
 } from '../../lib/quizStore';
 import {
+  addAdminBlockTestQuestion,
   adminToggleAssignment,
   adminToggleGlobalPortal,
   changeAdminPassword,
+  deleteAdminBlockTestQuestion,
   downloadSubmissionsCsv,
+  fetchAdminAssignmentQuestions,
   fetchAdminAssignments,
   fetchAuditLogs,
   fetchPortalStatus,
   fetchStudentSubmissions,
   formatTaskServiceError,
+  getStoredAdminToken,
   gradeStudentSubmission,
   signInAdmin,
   signOutAdmin,
+  updateAdminBlockTestQuestion,
+  updateAssignmentSettings,
   updateAssignmentToken,
+  type AdminBlockTestQuestion,
   type AdminSessionInfo,
   type AuditLogRecord,
   type StudentSubmissionRecord,
@@ -110,9 +119,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   const [loadingData, setLoadingData] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  // Token editing
+  // Token editing & Block Test question editor
   const [tokenDrafts, setTokenDrafts] = useState<Record<string, string>>({});
+  const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingBlockTestId, setEditingBlockTestId] = useState<string | null>(null);
+  const [blockQuestions, setBlockQuestions] = useState<AdminBlockTestQuestion[]>([]);
+  const [btEditQ, setBtEditQ] = useState<Omit<AdminBlockTestQuestion, 'assignmentId' | 'orderNum'> | null>(null);
+  const [btIsNew, setBtIsNew] = useState(false);
 
   // Submissions grading
   const [subFilter, setSubFilter] = useState<string>('all');
@@ -162,10 +176,13 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
       setSubmissions(subs);
       setAuditLogs(logs);
       const nextDrafts: Record<string, string> = {};
+      const nextTimers: Record<string, string> = {};
       for (const a of adminAsg) {
         nextDrafts[a.id] = a.accessToken ?? '';
+        nextTimers[a.id] = String(a.estimatedMinutes ?? 35);
       }
       setTokenDrafts(nextDrafts);
+      setTimerDrafts(nextTimers);
     } catch (err) {
       showToast('err', formatTaskServiceError(err, 'Gagal memuat data Panel Guru.'));
     } finally {
@@ -259,6 +276,80 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
       showToast('ok', `Token ${item.title} disimpan.`);
     } catch (err) {
       showToast('err', formatTaskServiceError(err, 'Gagal menyimpan token.'));
+    }
+  };
+
+  const handleSaveTimer = async (item: TaskAssignmentMeta) => {
+    const mins = Math.min(Math.max(Number(timerDrafts[item.id] ?? item.estimatedMinutes), 5), 180);
+    try {
+      const res = await updateAssignmentSettings(item.id, mins, item.teacherNote);
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === item.id ? { ...a, estimatedMinutes: res.estimatedMinutes } : a))
+      );
+      setTimerDrafts((prev) => ({ ...prev, [item.id]: String(res.estimatedMinutes) }));
+      showToast('ok', `Batas waktu ${item.title}: ${res.estimatedMinutes} menit.`);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal menyimpan batas waktu ujian.'));
+    }
+  };
+
+  const handleOpenBlockTestEditor = async (item: TaskAssignmentMeta) => {
+    if (editingBlockTestId === item.id) {
+      setEditingBlockTestId(null);
+      setBtEditQ(null);
+      return;
+    }
+    try {
+      const qs = await fetchAdminAssignmentQuestions(item.id);
+      setBlockQuestions(qs);
+      setEditingBlockTestId(item.id);
+      setBtEditQ(null);
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal memuat soal Blok Tes.'));
+    }
+  };
+
+  const handleSaveBlockQuestion = async () => {
+    if (!editingBlockTestId || !btEditQ || !btEditQ.prompt.trim()) return;
+    try {
+      if (btIsNew) {
+        await addAdminBlockTestQuestion(editingBlockTestId, {
+          questionType: btEditQ.questionType,
+          prompt: btEditQ.prompt,
+          contextData: btEditQ.contextData,
+          options: btEditQ.options,
+          points: btEditQ.points,
+          correctIndex: btEditQ.correctIndex,
+          modelAnswer: btEditQ.modelAnswer,
+        });
+      } else {
+        await updateAdminBlockTestQuestion(editingBlockTestId, btEditQ.id, {
+          questionType: btEditQ.questionType,
+          prompt: btEditQ.prompt,
+          contextData: btEditQ.contextData,
+          options: btEditQ.options,
+          points: btEditQ.points,
+          correctIndex: btEditQ.correctIndex,
+          modelAnswer: btEditQ.modelAnswer,
+        });
+      }
+      const qs = await fetchAdminAssignmentQuestions(editingBlockTestId);
+      setBlockQuestions(qs);
+      setBtEditQ(null);
+      showToast('ok', 'Soal Blok Tes tersimpan ke Cloudflare D1.');
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal menyimpan soal Blok Tes.'));
+    }
+  };
+
+  const handleDeleteBlockQuestion = async (qid: string) => {
+    if (!editingBlockTestId) return;
+    try {
+      await deleteAdminBlockTestQuestion(editingBlockTestId, qid);
+      setBlockQuestions((prev) => prev.filter((q) => q.id !== qid));
+      showToast('ok', 'Soal Blok Tes dihapus.');
+    } catch (err) {
+      showToast('err', formatTaskServiceError(err, 'Gagal menghapus soal Blok Tes.'));
     }
   };
 
@@ -737,23 +828,212 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span className="text-[11px] text-[#6E655A] tabular-nums">
-                          {item.estimatedMinutes} menit · {item.totalPoints} poin
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleAssignment(item)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                            item.isOpen
-                              ? 'border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8]'
-                              : 'bg-[#1F1B16] text-white hover:bg-[#332E27]'
-                          }`}
-                        >
-                          {item.isOpen ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
-                          <span>{item.isOpen ? 'Kunci Blok Tes' : 'Buka Blok Tes'}</span>
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#6E655A]">
+                          <span>Waktu:</span>
+                          <input
+                            type="number"
+                            min={5}
+                            max={180}
+                            value={timerDrafts[item.id] ?? String(item.estimatedMinutes)}
+                            onChange={(e) =>
+                              setTimerDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="w-14 rounded border border-[#1F1B16]/15 bg-[#F6F7F2] px-1.5 py-0.5 text-center font-mono text-xs text-[#1F1B16]"
+                          />
+                          <span>mnt</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveTimer(item)}
+                            className="rounded border border-[#1F1B16]/15 px-2 py-0.5 text-[11px] font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                          >
+                            Simpan
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenBlockTestEditor(item)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-2.5 py-2 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span>{editingBlockTestId === item.id ? 'Tutup Soal' : 'Kelola Soal'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleAssignment(item)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                              item.isOpen
+                                ? 'border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8]'
+                                : 'bg-[#1F1B16] text-white hover:bg-[#332E27]'
+                            }`}
+                          >
+                            {item.isOpen ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                            <span>{item.isOpen ? 'Kunci' : 'Buka'}</span>
+                          </button>
+                        </div>
                       </div>
+
+                      {editingBlockTestId === item.id && (
+                        <div className="border-t border-[#1F1B16]/10 pt-3 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-semibold text-[#1F1B16]">
+                              Daftar Soal ({blockQuestions.length})
+                            </h4>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBtIsNew(true);
+                                setBtEditQ({
+                                  id: 'new',
+                                  questionType: 'multiple_choice',
+                                  prompt: '',
+                                  contextData: '',
+                                  options: ['', '', '', ''],
+                                  points: 20,
+                                  correctIndex: 0,
+                                  modelAnswer: '',
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#1F1B16] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer"
+                            >
+                              <Plus className="h-3 w-3" />
+                              <span>Tambah soal</span>
+                            </button>
+                          </div>
+
+                          {btEditQ && (
+                            <div className="rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] p-3 space-y-2">
+                              <div className="flex flex-wrap gap-2">
+                                <select
+                                  value={btEditQ.questionType}
+                                  onChange={(e) =>
+                                    setBtEditQ({
+                                      ...btEditQ,
+                                      questionType: e.target.value as 'multiple_choice' | 'short_analysis',
+                                    })
+                                  }
+                                  className="rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                >
+                                  <option value="multiple_choice">Pilihan Ganda</option>
+                                  <option value="short_analysis">Analisis Singkat</option>
+                                </select>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={100}
+                                  value={btEditQ.points}
+                                  onChange={(e) =>
+                                    setBtEditQ({ ...btEditQ, points: Number(e.target.value) || 10 })
+                                  }
+                                  className="w-20 rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                  placeholder="Poin"
+                                />
+                              </div>
+                              <textarea
+                                rows={2}
+                                value={btEditQ.prompt}
+                                onChange={(e) => setBtEditQ({ ...btEditQ, prompt: e.target.value })}
+                                placeholder="Tulis pertanyaan..."
+                                className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] p-2 text-xs"
+                              />
+                              {btEditQ.questionType === 'multiple_choice' ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                  {btEditQ.options.map((opt, oi) => (
+                                    <label key={oi} className="flex items-center gap-1.5 text-xs">
+                                      <input
+                                        type="radio"
+                                        checked={btEditQ.correctIndex === oi}
+                                        onChange={() => setBtEditQ({ ...btEditQ, correctIndex: oi })}
+                                      />
+                                      <input
+                                        type="text"
+                                        value={opt}
+                                        placeholder={`Opsi ${String.fromCharCode(65 + oi)}`}
+                                        onChange={(e) => {
+                                          const next = [...btEditQ.options];
+                                          next[oi] = e.target.value;
+                                          setBtEditQ({ ...btEditQ, options: next });
+                                        }}
+                                        className="flex-1 rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                      />
+                                    </label>
+                                  ))}
+                                </div>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={btEditQ.modelAnswer}
+                                  onChange={(e) => setBtEditQ({ ...btEditQ, modelAnswer: e.target.value })}
+                                  placeholder="Pedoman jawaban singkat Guru"
+                                  className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                />
+                              )}
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleSaveBlockQuestion()}
+                                  className="rounded bg-[#1F1B16] px-3 py-1 text-xs font-medium text-white cursor-pointer"
+                                >
+                                  Simpan
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setBtEditQ(null)}
+                                  className="rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-1 text-xs cursor-pointer"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="divide-y divide-[#1F1B16]/8 max-h-56 overflow-y-auto">
+                            {blockQuestions.map((q, qi) => (
+                              <div key={q.id} className="flex items-start justify-between gap-2 py-2 text-xs">
+                                <div className="min-w-0">
+                                  <p className="font-medium text-[#1F1B16]">
+                                    {qi + 1}. {q.prompt}
+                                  </p>
+                                  <p className="text-[11px] text-[#6E655A]">
+                                    {q.questionType === 'multiple_choice'
+                                      ? `PG · ${q.points} poin · Kunci ${String.fromCharCode(65 + q.correctIndex)}`
+                                      : `Uraian · ${q.points} poin`}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBtIsNew(false);
+                                      setBtEditQ({
+                                        id: q.id,
+                                        questionType: q.questionType,
+                                        prompt: q.prompt,
+                                        contextData: q.contextData,
+                                        options: q.options.length ? [...q.options] : ['', '', '', ''],
+                                        points: q.points,
+                                        correctIndex: q.correctIndex,
+                                        modelAnswer: q.modelAnswer,
+                                      });
+                                    }}
+                                    className="p-1 rounded border border-[#1F1B16]/10 text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteBlockQuestion(q.id)}
+                                    className="p-1 rounded border border-[#1F1B16]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -933,7 +1213,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             onClick={() => {
                               setSphereLock(sphere, false);
                               setLockTick((t) => t + 1);
-                              showToast('ok', `Semua kuis ${meta.label} dibuka.`);
+                              void pushQuizLocksToCloud(getStoredAdminToken());
+                              showToast('ok', `Semua kuis ${meta.label} dibuka & disinkronkan ke Cloudflare.`);
                             }}
                             className="flex-1 rounded-lg bg-[#1F1B16] px-2.5 py-1.5 text-[11px] font-medium text-white cursor-pointer"
                           >
@@ -944,7 +1225,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             onClick={() => {
                               setSphereLock(sphere, true);
                               setLockTick((t) => t + 1);
-                              showToast('ok', `Semua kuis ${meta.label} dikunci.`);
+                              void pushQuizLocksToCloud(getStoredAdminToken());
+                              showToast('ok', `Semua kuis ${meta.label} dikunci & disinkronkan ke Cloudflare.`);
                             }}
                             className="flex-1 rounded-lg border border-[#1F1B16]/15 px-2.5 py-1.5 text-[11px] font-medium text-[#1F1B16] cursor-pointer"
                           >
@@ -965,6 +1247,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   onClick={() => {
                                     setQuizLock(g.id, !locked);
                                     setLockTick((t) => t + 1);
+                                    void pushQuizLocksToCloud(getStoredAdminToken());
                                   }}
                                   className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
                                     locked
@@ -1030,7 +1313,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         onClick={() => {
                           resetGameOverrides(selectedQuizId);
                           setLockTick((t) => t + 1);
-                          showToast('ok', 'Soal dikembalikan ke bawaan.');
+                          void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
+                          showToast('ok', 'Soal dikembalikan ke bawaan & disinkronkan ke Cloudflare.');
                         }}
                         className="inline-flex items-center gap-1 rounded-lg border border-[#1F1B16]/15 px-3 py-1.5 text-xs font-medium text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
                       >
@@ -1095,7 +1379,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             saveQuestionOverride(selectedQuizId, editingQuestion);
                             setEditingQuestion(null);
                             setLockTick((t) => t + 1);
-                            showToast('ok', 'Soal berhasil disimpan.');
+                            void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
+                            showToast('ok', 'Soal disimpan & disinkronkan ke Cloudflare.');
                           }}
                           className="rounded-lg bg-[#1F1B16] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
                         >
@@ -1142,7 +1427,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             onClick={() => {
                               deleteQuestionOverride(selectedQuizId, q.id);
                               setLockTick((t) => t + 1);
-                              showToast('ok', 'Soal dihapus.');
+                              void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
+                              showToast('ok', 'Soal dihapus & disinkronkan ke Cloudflare.');
                             }}
                             className="p-1.5 rounded-lg border border-[#1F1B16]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
                             title="Hapus soal"

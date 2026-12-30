@@ -29,6 +29,7 @@ import {
   isGameLocked,
   loadLastStudentProfile,
   submitQuizAttempt,
+  syncQuizConfigFromCloud,
   type QuizAttemptRecord,
 } from '../../lib/quizStore';
 import {
@@ -88,6 +89,14 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
   const [latestAttempt, setLatestAttempt] = useState<QuizAttemptRecord | null>(null);
   const [isSavingAttempt, setIsSavingAttempt] = useState<boolean>(false);
+  const [cloudSyncTick, setCloudSyncTick] = useState<number>(0);
+
+  useEffect(() => {
+    void syncQuizConfigFromCloud().then((updated) => {
+      if (updated) setCloudSyncTick((t) => t + 1);
+    });
+  }, []);
+  void cloudSyncTick;
   const [leaderboardVersion, setLeaderboardVersion] = useState<number>(0);
   const [leaderboardGameFilter, setLeaderboardGameFilter] = useState<string>('ALL');
   const scrollRef = useRef<HTMLDivElement>(null);

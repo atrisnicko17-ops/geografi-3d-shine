@@ -966,3 +966,51 @@ export function getEditableQuestionsForGame(baseGame: QuizGameItem): EditableQui
     timeLimitSec: item.timeLimitSec ?? effective.timePerQuestionSec ?? 40,
   }));
 }
+
+/**
+ * Push seluruh status kunci kuis ke Cloudflare D1 agar sinkron di semua HP siswa.
+ */
+export async function pushQuizLocksToCloud(accessToken: string | null): Promise<boolean> {
+  if (!accessToken) return false;
+  try {
+    const locks = getQuizLocks();
+    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/admin/locks`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ locks }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Push perubahan Bank Soal satu game ke Cloudflare D1 agar langsung berlaku lintas-HP.
+ */
+export async function pushQuizOverrideToCloud(
+  gameId: string,
+  accessToken: string | null
+): Promise<boolean> {
+  if (!accessToken) return false;
+  try {
+    const allOverrides = loadQuizOverrides();
+    const res = await fetch(
+      `${CLOUDFLARE_QUIZ_API_URL}/api/admin/overrides/${encodeURIComponent(gameId)}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ override: allOverrides[gameId] ?? {} }),
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
