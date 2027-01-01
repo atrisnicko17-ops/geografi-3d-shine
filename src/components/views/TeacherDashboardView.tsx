@@ -14,6 +14,7 @@ import {
   LogOut,
   Pencil,
   Plus,
+  Radio,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -69,8 +70,9 @@ import {
   type StudentSubmissionRecord,
 } from '../../services/taskService';
 import type { TaskAssignmentMeta } from '../../types/geosfer';
+import { ProctorDashboardTab } from './ProctorDashboardTab';
 
-type TeacherTab = 'ringkasan' | 'blok-tes' | 'nilai' | 'kuis' | 'rekap-kuis' | 'keamanan';
+type TeacherTab = 'ringkasan' | 'blok-tes' | 'pengawas' | 'nilai' | 'kuis' | 'rekap-kuis' | 'keamanan';
 
 export interface TeacherDashboardViewProps {
   adminSession: AdminSessionInfo;
@@ -89,6 +91,7 @@ const SPHERE_LABELS: Record<string, string> = {
 const TAB_ITEMS: Array<{ id: TeacherTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'ringkasan', label: 'Ringkasan & Portal', icon: LayoutDashboard },
   { id: 'blok-tes', label: 'Blok Tes & Token', icon: KeyRound },
+  { id: 'pengawas', label: 'Pengawas Live', icon: Radio },
   { id: 'nilai', label: 'Nilai & Pengumpulan', icon: ClipboardList },
   { id: 'kuis', label: 'Kelola Kuis & Soal', icon: FileSpreadsheet },
   { id: 'rekap-kuis', label: 'Rekap Kuis', icon: Trophy },
@@ -1108,6 +1111,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   ))}
                 </div>
               </section>
+            )}
+
+            {/* ── TAB 2B: PENGAWAS LIVE ────────────────────────────────────── */}
+            {activeTab === 'pengawas' && (
+              <ProctorDashboardTab assignments={assignments} onToast={showToast} />
             )}
 
             {/* ── TAB 3: NILAI & PENGUMPULAN ───────────────────────────────── */}

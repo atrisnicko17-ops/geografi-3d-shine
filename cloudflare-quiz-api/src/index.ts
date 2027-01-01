@@ -22,7 +22,7 @@ function corsHeaders(request: Request): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Exam-Session',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -307,6 +307,517 @@ async function writeAudit(
       new Date().toISOString()
     )
     .run();
+}
+
+// ── DETERMINISTIC SHUFFLING & EXAM SESSION HELPERS ───────────────────────────
+
+function hashSeed(str: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function seededShuffle<T>(items: T[], seedStr: string): T[] {
+  const arr = [...items];
+  const rng = mulberry32(hashSeed(seedStr));
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+interface ExamSessionRow {
+  id: string;
+  assignment_id: string;
+  student_name: string;
+  student_class: string;
+  student_nisn: string;
+  exam_date: string;
+  session_token: string;
+  device_info_json: string;
+  status: 'IN_PROGRESS' | 'LOCKED' | 'SUBMITTED' | 'FORCE_SUBMITTED';
+  current_section: string;
+  current_question_no: number;
+  answered_count: number;
+  total_questions: number;
+  violation_count: number;
+  locked_reason: string | null;
+  question_seed: string;
+  allow_rebind: number;
+  started_at: string;
+  expires_at: string;
+  last_heartbeat_at: string;
+  submission_id: string | null;
+}
+
+interface RawQuestionRow {
+  id: string;
+  assignment_id: string;
+  order_num: number;
+  question_type: string;
+  prompt: string;
+  context_data: string | null;
+  options_json: string | null;
+  points: number;
+}
+
+function parseMatchingPairs(optionsJson: string | null, modelAnswer: string | null): {
+  lefts: string[];
+  rights: string[];
+  expectedMap: Record<string, string>;
+} {
+  const expectedMap: Record<string, string> = {};
+  if (modelAnswer && modelAnswer.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(modelAnswer) as Record<string, string>;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (k.trim() && v.trim()) expectedMap[k.trim()] = v.trim();
+      }
+    } catch {
+      // Fallback to optionsJson
+    }
+  }
+  if (Object.keys(expectedMap).length === 0 && optionsJson) {
+    try {
+      const rawArr = JSON.parse(optionsJson) as unknown[];
+      for (const item of rawArr) {
+        if (typeof item === 'string' && item.includes('=')) {
+          const [l, r] = item.split('=').map((s) => (s ?? '').trim());
+          if (l && r) expectedMap[l] = r;
+        } else if (item && typeof item === 'object') {
+          const obj = item as { left?: string; right?: string };
+          if (obj.left?.trim() && obj.right?.trim()) {
+            expectedMap[obj.left.trim()] = obj.right.trim();
+          }
+        }
+      }
+    } catch {
+      // ignore malformed json
+    }
+  }
+  const lefts = Object.keys(expectedMap);
+  const rights = Object.values(expectedMap);
+  return { lefts, rights, expectedMap };
+}
+
+async function getShuffledQuestionsForSession(
+  env: Env,
+  assignmentId: string,
+  questionSeed: string
+): Promise<Array<Record<string, unknown>>> {
+  const qs = await env.DB.prepare(
+    `SELECT id, assignment_id, order_num, question_type, prompt, context_data, options_json, points
+     FROM assignment_questions WHERE assignment_id = ?1 ORDER BY order_num ASC`
+  )
+    .bind(assignmentId)
+    .all<RawQuestionRow>();
+
+  const rows = seededShuffle(qs.results ?? [], questionSeed);
+  return rows.map((row, idx) => {
+    const base: Record<string, unknown> = {
+      id: row.id,
+      assignment_id: row.assignment_id,
+      order_num: idx + 1,
+      question_type: row.question_type,
+      prompt: row.prompt,
+      context_data: row.context_data,
+      points: row.points,
+    };
+
+    if (row.question_type === 'multiple_choice') {
+      let opts: string[] = [];
+      try {
+        opts = row.options_json ? (JSON.parse(row.options_json) as string[]) : [];
+      } catch {
+        opts = [];
+      }
+      const shuffledOpts = seededShuffle(
+        opts.map((text, origIdx) => ({ text, origIdx })),
+        `${questionSeed}:${row.id}`
+      );
+      base.options = shuffledOpts.map((o) => o.text);
+    } else if (row.question_type === 'true_false') {
+      base.options = ['Benar', 'Salah'];
+    } else if (row.question_type === 'matching') {
+      const { lefts, rights } = parseMatchingPairs(row.options_json, null);
+      base.matching_lefts = seededShuffle(lefts, `${questionSeed}:${row.id}:L`);
+      base.matching_rights = seededShuffle(rights, `${questionSeed}:${row.id}:R`);
+    }
+    return base;
+  });
+}
+
+async function logSecurityEvent(
+  env: Env,
+  sessionId: string,
+  eventType: string,
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL',
+  durationMs: number | null = null,
+  metadata: Record<string, unknown> = {}
+): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO exam_security_logs (id, session_id, event_type, severity, duration_ms, metadata_json, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
+  )
+    .bind(
+      crypto.randomUUID(),
+      sessionId,
+      eventType.slice(0, 64),
+      severity,
+      durationMs === null ? null : Math.max(0, Math.round(durationMs)),
+      JSON.stringify(metadata),
+      new Date().toISOString()
+    )
+    .run();
+}
+
+async function getUnreadNotifications(
+  env: Env,
+  assignmentId: string,
+  sessionId: string
+): Promise<Array<Record<string, unknown>>> {
+  const res = await env.DB.prepare(
+    `SELECT n.id, n.assignment_id, n.target_session_id, n.type, n.message, n.require_ack, n.created_at
+     FROM exam_notifications n
+     LEFT JOIN exam_notification_reads r
+       ON r.notification_id = n.id AND r.session_id = ?2
+     WHERE n.assignment_id = ?1
+       AND (n.target_session_id IS NULL OR n.target_session_id = ?2)
+       AND r.notification_id IS NULL
+     ORDER BY n.created_at ASC
+     LIMIT 20`
+  )
+    .bind(assignmentId, sessionId)
+    .all<Record<string, unknown>>();
+  return (res.results ?? []).map((n) => ({
+    id: n.id,
+    assignmentId: n.assignment_id,
+    targetSessionId: n.target_session_id ?? null,
+    type: n.type,
+    message: n.message,
+    requireAck: n.require_ack === 1,
+    createdAt: n.created_at,
+  }));
+}
+
+async function loadSavedAnswersMap(
+  env: Env,
+  sessionId: string
+): Promise<Record<string, number | string>> {
+  const res = await env.DB.prepare(
+    'SELECT question_id, answer_value FROM exam_answers WHERE session_id = ?1'
+  )
+    .bind(sessionId)
+    .all<{ question_id: string; answer_value: string }>();
+  const map: Record<string, number | string> = {};
+  for (const row of res.results ?? []) {
+    try {
+      const parsed = JSON.parse(row.answer_value) as unknown;
+      if (typeof parsed === 'number' || typeof parsed === 'string') {
+        map[row.question_id] = parsed;
+      } else {
+        map[row.question_id] = row.answer_value;
+      }
+    } catch {
+      map[row.question_id] = row.answer_value;
+    }
+  }
+  return map;
+}
+
+function countAnswered(answers: Record<string, number | string>): number {
+  let count = 0;
+  for (const val of Object.values(answers)) {
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      count += 1;
+    } else if (typeof val === 'string' && val.trim().length > 0) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+async function getSessionByToken(env: Env, request: Request): Promise<ExamSessionRow | null> {
+  const token = (request.headers.get('X-Exam-Session') ?? '').trim();
+  if (!token) return null;
+  return env.DB.prepare('SELECT * FROM exam_sessions WHERE session_token = ?1')
+    .bind(token)
+    .first<ExamSessionRow>();
+}
+
+async function gradeAndFinalizeSession(
+  env: Env,
+  session: ExamSessionRow,
+  finalStatus: 'SUBMITTED' | 'FORCE_SUBMITTED',
+  overrideAnswers?: Record<string, number | string>
+): Promise<Record<string, unknown>> {
+  const assignment = await env.DB.prepare('SELECT title FROM assignments WHERE id = ?1')
+    .bind(session.assignment_id)
+    .first<{ title: string }>();
+
+  const savedAnswers = await loadSavedAnswersMap(env, session.id);
+  const mergedAnswers: Record<string, number | string> = { ...savedAnswers };
+  if (overrideAnswers && typeof overrideAnswers === 'object') {
+    for (const [k, v] of Object.entries(overrideAnswers)) {
+      if (typeof v === 'number' || typeof v === 'string') {
+        mergedAnswers[k] = v;
+      }
+    }
+  }
+
+  // Persist any final override answers into exam_answers
+  if (overrideAnswers && typeof overrideAnswers === 'object') {
+    const nowIso = new Date().toISOString();
+    const answerStmts = Object.entries(overrideAnswers)
+      .filter(([, v]) => typeof v === 'number' || typeof v === 'string')
+      .map(([qid, v]) =>
+        env.DB.prepare(
+          `INSERT INTO exam_answers (session_id, question_id, answer_value, updated_at)
+           VALUES (?1, ?2, ?3, ?4)
+           ON CONFLICT(session_id, question_id) DO UPDATE SET
+             answer_value = excluded.answer_value,
+             updated_at = excluded.updated_at`
+        ).bind(session.id, qid, JSON.stringify(v), nowIso)
+      );
+    if (answerStmts.length > 0) {
+      await env.DB.batch(answerStmts.slice(0, 50));
+    }
+  }
+
+  // If already finalized, return existing submission summary safely
+  if (
+    (session.status === 'SUBMITTED' || session.status === 'FORCE_SUBMITTED') &&
+    session.submission_id
+  ) {
+    const existingSub = await env.DB.prepare(
+      'SELECT id, auto_score, max_objective_score, submitted_at FROM student_submissions WHERE id = ?1'
+    )
+      .bind(session.submission_id)
+      .first<{
+        id: string;
+        auto_score: number;
+        max_objective_score: number;
+        submitted_at: string;
+      }>();
+    if (existingSub) {
+      return {
+        ok: true,
+        submissionId: existingSub.id,
+        autoScore: existingSub.auto_score,
+        maxObjectiveScore: existingSub.max_objective_score,
+        submittedAt: existingSub.submitted_at,
+        studentName: session.student_name,
+        studentClass: session.student_class,
+        studentNisn: session.student_nisn,
+        assignmentTitle: assignment?.title ?? 'Blok Tes',
+        finalStatus: session.status,
+      };
+    }
+  }
+
+  const qKeysRes = await env.DB.prepare(
+    `SELECT q.id, q.order_num, q.prompt, q.question_type, q.options_json, q.points, k.correct_index, k.model_answer
+     FROM assignment_questions q
+     LEFT JOIN assignment_answer_keys k ON k.question_id = q.id
+     WHERE q.assignment_id = ?1
+     ORDER BY q.order_num ASC`
+  )
+    .bind(session.assignment_id)
+    .all<{
+      id: string;
+      order_num: number;
+      prompt: string;
+      question_type: string;
+      options_json: string | null;
+      points: number;
+      correct_index: number | null;
+      model_answer: string | null;
+    }>();
+
+  // Order questions identically to how the student saw them
+  const orderedQuestions = seededShuffle(qKeysRes.results ?? [], session.question_seed);
+
+  let autoScore = 0;
+  let maxObjectiveScore = 0;
+  let correctCount = 0;
+  let wrongCount = 0;
+  const originalAnswersMap: Record<string, number | string> = { ...mergedAnswers };
+  const review: Array<{
+    questionId: string;
+    orderNum: number;
+    prompt: string;
+    isCorrect: boolean;
+    userAnswer: string;
+    correctAnswer: string;
+  }> = [];
+
+  for (let idx = 0; idx < orderedQuestions.length; idx++) {
+    const q = orderedQuestions[idx];
+    const displayOrder = idx + 1;
+
+    if (q.question_type === 'multiple_choice' && typeof q.correct_index === 'number') {
+      maxObjectiveScore += q.points;
+      let opts: string[] = [];
+      try {
+        opts = q.options_json ? (JSON.parse(q.options_json) as string[]) : [];
+      } catch {
+        opts = [];
+      }
+      const shuffledOpts = seededShuffle(
+        opts.map((text, origIdx) => ({ text, origIdx })),
+        `${session.question_seed}:${q.id}`
+      );
+      const rawPick = mergedAnswers[q.id];
+      const pickedDisplay = rawPick !== undefined && rawPick !== '' ? Number(rawPick) : -1;
+      const mapped =
+        Number.isInteger(pickedDisplay) && pickedDisplay >= 0 && pickedDisplay < shuffledOpts.length
+          ? shuffledOpts[pickedDisplay]
+          : null;
+      const isCorrect = mapped !== null && mapped.origIdx === q.correct_index;
+      if (mapped !== null) {
+        originalAnswersMap[q.id] = mapped.origIdx;
+      }
+      if (isCorrect) {
+        autoScore += q.points;
+        correctCount += 1;
+      } else {
+        wrongCount += 1;
+      }
+      review.push({
+        questionId: q.id,
+        orderNum: displayOrder,
+        prompt: q.prompt,
+        isCorrect,
+        userAnswer: mapped ? mapped.text : '(Tidak dijawab)',
+        correctAnswer: opts[q.correct_index] ?? '-',
+      });
+    } else if (q.question_type === 'true_false' && typeof q.correct_index === 'number') {
+      maxObjectiveScore += q.points;
+      const opts = ['Benar', 'Salah'];
+      const rawPick = mergedAnswers[q.id];
+      const picked = rawPick !== undefined && rawPick !== '' ? Number(rawPick) : -1;
+      const isCorrect = Number.isInteger(picked) && picked === q.correct_index;
+      if (isCorrect) {
+        autoScore += q.points;
+        correctCount += 1;
+      } else {
+        wrongCount += 1;
+      }
+      review.push({
+        questionId: q.id,
+        orderNum: displayOrder,
+        prompt: q.prompt,
+        isCorrect,
+        userAnswer: Number.isInteger(picked) && opts[picked] ? opts[picked] : '(Tidak dijawab)',
+        correctAnswer: opts[q.correct_index] ?? '-',
+      });
+    } else if (q.question_type === 'matching') {
+      const { expectedMap } = parseMatchingPairs(q.options_json, q.model_answer);
+      const keys = Object.keys(expectedMap);
+      if (keys.length > 0) {
+        maxObjectiveScore += q.points;
+        const studentVal = mergedAnswers[q.id];
+        let studentMap: Record<string, string> = {};
+        if (typeof studentVal === 'string' && studentVal.trim().startsWith('{')) {
+          try {
+            studentMap = JSON.parse(studentVal) as Record<string, string>;
+          } catch {
+            studentMap = {};
+          }
+        }
+        const matched = keys.filter(
+          (k) => (studentMap[k] ?? '').trim() === (expectedMap[k] ?? '').trim()
+        ).length;
+        const isAllCorrect = matched === keys.length;
+        const earned = Math.round((matched / keys.length) * q.points);
+        autoScore += earned;
+        if (isAllCorrect) correctCount += 1;
+        else wrongCount += 1;
+        review.push({
+          questionId: q.id,
+          orderNum: displayOrder,
+          prompt: q.prompt,
+          isCorrect: isAllCorrect,
+          userAnswer: `${matched}/${keys.length} pasangan benar`,
+          correctAnswer: keys.map((k) => `${k} → ${expectedMap[k]}`).join('; '),
+        });
+      }
+    }
+  }
+
+  // Pull violation log summaries from exam_security_logs
+  const logsRes = await env.DB.prepare(
+    `SELECT event_type, severity, duration_ms, created_at
+     FROM exam_security_logs WHERE session_id = ?1 ORDER BY created_at ASC LIMIT 50`
+  )
+    .bind(session.id)
+    .all<{ event_type: string; severity: string; duration_ms: number | null; created_at: string }>();
+  const violationLogSummary = (logsRes.results ?? []).map(
+    (l) => `${l.created_at} [${l.severity}] ${l.event_type}${l.duration_ms ? ` (${l.duration_ms}ms)` : ''}`
+  );
+
+  const submissionId = crypto.randomUUID();
+  const submittedAt = new Date().toISOString();
+  const answeredTotal = countAnswered(mergedAnswers);
+
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO student_submissions (
+        id, assignment_id, student_name, student_class, student_nisn, exam_date,
+        cheat_violations, violation_log_json,
+        answers_json, auto_score, max_objective_score, status, submitted_at
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'terkirim', ?12)`
+    ).bind(
+      submissionId,
+      session.assignment_id,
+      session.student_name,
+      session.student_class,
+      session.student_nisn,
+      session.exam_date,
+      session.violation_count,
+      JSON.stringify(violationLogSummary),
+      JSON.stringify(originalAnswersMap),
+      autoScore,
+      maxObjectiveScore,
+      submittedAt
+    ),
+    env.DB.prepare(
+      `UPDATE exam_sessions
+       SET status = ?1, submission_id = ?2, answered_count = ?3, locked_reason = NULL, last_heartbeat_at = ?4
+       WHERE id = ?5`
+    ).bind(finalStatus, submissionId, answeredTotal, submittedAt, session.id),
+  ]);
+
+  return {
+    ok: true,
+    submissionId,
+    autoScore,
+    maxObjectiveScore,
+    correctCount,
+    wrongCount,
+    totalObjective: correctCount + wrongCount,
+    review,
+    submittedAt,
+    studentName: session.student_name,
+    studentClass: session.student_class,
+    studentNisn: session.student_nisn,
+    assignmentTitle: assignment?.title ?? 'Blok Tes',
+    finalStatus,
+  };
 }
 
 export default {
@@ -953,6 +1464,547 @@ export default {
         return jsonResponse(request, { ok: true, id, createdAt }, 201);
       }
 
+      // ── REAL-TIME EXAM SESSION ENDPOINTS (Smart Polling Free-Tier) ───────────
+      if (path === '/api/exam/start' && request.method === 'POST') {
+        const body = (await request.json().catch(() => ({}))) as {
+          assignmentId?: string;
+          studentName?: string;
+          studentClass?: string;
+          studentNisn?: string;
+          examDate?: string;
+          token?: string;
+          existingSessionToken?: string;
+          deviceInfo?: Record<string, unknown>;
+        };
+
+        const assignmentId = (body.assignmentId ?? '').trim();
+        const studentName = (body.studentName ?? '').trim();
+        const studentClass = (body.studentClass ?? '').trim();
+        const studentNisn = (body.studentNisn ?? '').trim();
+        const examDate =
+          (body.examDate ?? '').trim().slice(0, 20) || new Date().toISOString().slice(0, 10);
+        const existingSessionToken = (body.existingSessionToken ?? '').trim();
+        const deviceInfoJson = JSON.stringify(body.deviceInfo ?? {}).slice(0, 1000);
+
+        if (
+          !assignmentId ||
+          studentName.length < 2 ||
+          studentName.length > 80 ||
+          studentClass.length < 2 ||
+          studentClass.length > 24 ||
+          !/^\d{4,15}$/.test(studentNisn)
+        ) {
+          return jsonResponse(
+            request,
+            { error: 'Lengkapi Nama (2–80), Kelas (2–24), dan NISN (4–15 digit angka).' },
+            400
+          );
+        }
+
+        const [setting, assignment] = await Promise.all([
+          env.DB.prepare('SELECT bool_value FROM portal_settings WHERE key = ?1')
+            .bind('global_portal_open')
+            .first<{ bool_value: number }>(),
+          env.DB.prepare(
+            'SELECT id, title, is_open, requires_token, access_token, estimated_minutes FROM assignments WHERE id = ?1'
+          )
+            .bind(assignmentId)
+            .first<{
+              id: string;
+              title: string;
+              is_open: number;
+              requires_token: number;
+              access_token: string | null;
+              estimated_minutes: number;
+            }>(),
+        ]);
+
+        if (!assignment || setting?.bool_value !== 1 || assignment.is_open !== 1) {
+          return jsonResponse(request, { error: 'Blok Tes ini belum dibuka oleh Guru.' }, 403);
+        }
+
+        const existing = await env.DB.prepare(
+          `SELECT * FROM exam_sessions
+           WHERE assignment_id = ?1 AND student_nisn = ?2
+           ORDER BY started_at DESC LIMIT 1`
+        )
+          .bind(assignmentId, studentNisn)
+          .first<ExamSessionRow>();
+
+        const nowIso = new Date().toISOString();
+
+        // Check existing session for this NISN + Assignment
+        if (existing) {
+          if (existing.status === 'SUBMITTED' || existing.status === 'FORCE_SUBMITTED') {
+            return jsonResponse(
+              request,
+              {
+                error:
+                  'NISN ini sudah menyelesaikan dan mengirim Blok Tes ini. Hubungi Guru jika ada kendala.',
+              },
+              409
+            );
+          }
+
+          const isMatchingToken =
+            existingSessionToken.length > 0 &&
+            existingSessionToken.length === existing.session_token.length &&
+            timingSafeEqual(
+              encoder.encode(existingSessionToken),
+              encoder.encode(existing.session_token)
+            );
+
+          if (isMatchingToken) {
+            // Seamless resume (refresh / reconnect)
+            await env.DB.prepare(
+              'UPDATE exam_sessions SET last_heartbeat_at = ?1 WHERE id = ?2'
+            )
+              .bind(nowIso, existing.id)
+              .run();
+            const [questions, answers, notifications] = await Promise.all([
+              getShuffledQuestionsForSession(env, assignmentId, existing.question_seed),
+              loadSavedAnswersMap(env, existing.id),
+              getUnreadNotifications(env, assignmentId, existing.id),
+            ]);
+            return jsonResponse(request, {
+              ok: true,
+              resumed: true,
+              serverNow: nowIso,
+              session: {
+                id: existing.id,
+                assignmentId: existing.assignment_id,
+                sessionToken: existing.session_token,
+                status: existing.status,
+                lockedReason: existing.locked_reason,
+                violationCount: existing.violation_count,
+                currentQuestionNo: existing.current_question_no,
+                answeredCount: existing.answered_count,
+                totalQuestions: questions.length,
+                startedAt: existing.started_at,
+                expiresAt: existing.expires_at,
+                studentName: existing.student_name,
+                studentClass: existing.student_class,
+                studentNisn: existing.student_nisn,
+                examDate: existing.exam_date,
+              },
+              questions,
+              answers,
+              notifications,
+            });
+          }
+
+          if (existing.allow_rebind === 1) {
+            // Teacher approved device switch
+            const newToken = crypto.randomUUID();
+            await env.DB.prepare(
+              `UPDATE exam_sessions
+               SET session_token = ?1, allow_rebind = 0, device_info_json = ?2, last_heartbeat_at = ?3
+               WHERE id = ?4`
+            )
+              .bind(newToken, deviceInfoJson, nowIso, existing.id)
+              .run();
+            await logSecurityEvent(env, existing.id, 'DEVICE_REBOUND', 'LOW', null, {
+              note: 'Perangkat diganti atas izin Guru',
+            });
+            const [questions, answers, notifications] = await Promise.all([
+              getShuffledQuestionsForSession(env, assignmentId, existing.question_seed),
+              loadSavedAnswersMap(env, existing.id),
+              getUnreadNotifications(env, assignmentId, existing.id),
+            ]);
+            return jsonResponse(request, {
+              ok: true,
+              resumed: true,
+              rebound: true,
+              serverNow: nowIso,
+              session: {
+                id: existing.id,
+                assignmentId: existing.assignment_id,
+                sessionToken: newToken,
+                status: existing.status,
+                lockedReason: existing.locked_reason,
+                violationCount: existing.violation_count,
+                currentQuestionNo: existing.current_question_no,
+                answeredCount: existing.answered_count,
+                totalQuestions: questions.length,
+                startedAt: existing.started_at,
+                expiresAt: existing.expires_at,
+                studentName: existing.student_name,
+                studentClass: existing.student_class,
+                studentNisn: existing.student_nisn,
+                examDate: existing.exam_date,
+              },
+              questions,
+              answers,
+              notifications,
+            });
+          }
+
+          // Duplicate device attempt blocked & logged!
+          await logSecurityEvent(env, existing.id, 'DUPLICATE_LOGIN', 'CRITICAL', null, {
+            attemptedIp: getClientIp(request),
+            attemptedName: studentName,
+          });
+          return jsonResponse(
+            request,
+            {
+              error:
+                'NISN ini sedang aktif di perangkat lain. Hubungi Guru pengawas untuk reset perangkat jika perlu pindah HP.',
+            },
+            409
+          );
+        }
+
+        // New session: validate Block Test token with 2-strike anti-spam limiter
+        if (assignment.requires_token === 1) {
+          const ip = getClientIp(request);
+          const rateKey = `unlock:${assignmentId}:${ip}`;
+          const rl = await checkRateLimit(env, rateKey);
+          if (rl.blocked) {
+            const mins = Math.max(1, Math.ceil(rl.retryAfterSec / 60));
+            return jsonResponse(
+              request,
+              {
+                error: `Terlalu banyak salah token (anti-spam aktif). Tunggu ${mins} menit sebelum mencoba lagi.`,
+              },
+              429
+            );
+          }
+
+          const submittedCode = (body.token ?? '').trim().toUpperCase();
+          const expected = (assignment.access_token ?? '').trim().toUpperCase();
+          if (
+            !expected ||
+            submittedCode.length !== expected.length ||
+            !timingSafeEqual(encoder.encode(submittedCode), encoder.encode(expected))
+          ) {
+            const strike = await recordStrike(env, rateKey, 'exam_start_token_failed');
+            if (strike.locked) {
+              return jsonResponse(
+                request,
+                {
+                  error:
+                    'Token salah 2 kali! Akses dianggap spam dan diblokir sementara 15 menit.',
+                },
+                429
+              );
+            }
+            return jsonResponse(
+              request,
+              {
+                error: 'Token Blok Tes tidak sesuai. Sisa 1 percobaan sebelum diblokir 15 menit.',
+              },
+              403
+            );
+          }
+          await clearRateLimit(env, rateKey);
+        }
+
+        const questionSeed = `${assignmentId}:${studentNisn}`;
+        const questions = await getShuffledQuestionsForSession(env, assignmentId, questionSeed);
+        const sessionId = crypto.randomUUID();
+        const sessionToken = crypto.randomUUID();
+        const durationMs = Math.max(5, Number(assignment.estimated_minutes || 35)) * 60 * 1000;
+        const expiresAt = new Date(Date.now() + durationMs).toISOString();
+
+        await env.DB.prepare(
+          `INSERT INTO exam_sessions (
+            id, assignment_id, student_name, student_class, student_nisn, exam_date,
+            session_token, device_info_json, status, current_section, current_question_no,
+            answered_count, total_questions, violation_count, question_seed, allow_rebind,
+            started_at, expires_at, last_heartbeat_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'IN_PROGRESS', 'Bagian 1', 1, 0, ?9, 0, ?10, 0, ?11, ?12, ?11)`
+        )
+          .bind(
+            sessionId,
+            assignmentId,
+            studentName,
+            studentClass,
+            studentNisn,
+            examDate,
+            sessionToken,
+            deviceInfoJson,
+            questions.length,
+            questionSeed,
+            nowIso,
+            expiresAt
+          )
+          .run();
+
+        await logSecurityEvent(env, sessionId, 'SESSION_STARTED', 'LOW', null, {
+          studentClass,
+          totalQuestions: questions.length,
+        });
+
+        const notifications = await getUnreadNotifications(env, assignmentId, sessionId);
+        return jsonResponse(
+          request,
+          {
+            ok: true,
+            resumed: false,
+            serverNow: nowIso,
+            session: {
+              id: sessionId,
+              assignmentId,
+              sessionToken,
+              status: 'IN_PROGRESS',
+              lockedReason: null,
+              violationCount: 0,
+              currentQuestionNo: 1,
+              answeredCount: 0,
+              totalQuestions: questions.length,
+              startedAt: nowIso,
+              expiresAt,
+              studentName,
+              studentClass,
+              studentNisn,
+              examDate,
+            },
+            questions,
+            answers: {},
+            notifications,
+          },
+          201
+        );
+      }
+
+      if (path === '/api/exam/heartbeat' && request.method === 'POST') {
+        const session = await getSessionByToken(env, request);
+        if (!session) {
+          return jsonResponse(request, { error: 'Sesi ujian tidak ditemukan.' }, 401);
+        }
+
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+
+        if (
+          (session.status === 'IN_PROGRESS' || session.status === 'LOCKED') &&
+          nowMs >= Date.parse(session.expires_at)
+        ) {
+          const receipt = await gradeAndFinalizeSession(env, session, 'SUBMITTED');
+          await logSecurityEvent(env, session.id, 'AUTO_SUBMITTED_TIMEOUT', 'LOW', null, {});
+          return jsonResponse(request, {
+            ok: true,
+            status: 'SUBMITTED',
+            autoSubmitted: true,
+            serverNow: nowIso,
+            receipt,
+            notifications: [],
+          });
+        }
+
+        if (session.status === 'SUBMITTED' || session.status === 'FORCE_SUBMITTED') {
+          const receipt = await gradeAndFinalizeSession(env, session, session.status);
+          return jsonResponse(request, {
+            ok: true,
+            status: session.status,
+            autoSubmitted: session.status === 'FORCE_SUBMITTED',
+            serverNow: nowIso,
+            receipt,
+            notifications: [],
+          });
+        }
+
+        const body = (await request.json().catch(() => ({}))) as {
+          currentSection?: string;
+          currentQuestionNo?: number;
+          answeredCount?: number;
+          isFullscreen?: boolean;
+        };
+        const currentSection = (body.currentSection ?? session.current_section ?? 'Bagian 1').slice(
+          0,
+          50
+        );
+        const currentQuestionNo = Math.max(
+          1,
+          Math.min(500, Math.round(Number(body.currentQuestionNo ?? session.current_question_no ?? 1)))
+        );
+        const answeredCount = Math.max(
+          0,
+          Math.min(500, Math.round(Number(body.answeredCount ?? session.answered_count ?? 0)))
+        );
+
+        await env.DB.prepare(
+          `UPDATE exam_sessions
+           SET last_heartbeat_at = ?1, current_section = ?2, current_question_no = ?3, answered_count = ?4
+           WHERE id = ?5`
+        )
+          .bind(nowIso, currentSection, currentQuestionNo, answeredCount, session.id)
+          .run();
+
+        const notifications = await getUnreadNotifications(env, session.assignment_id, session.id);
+        return jsonResponse(request, {
+          ok: true,
+          status: session.status,
+          lockedReason: session.locked_reason,
+          violationCount: session.violation_count,
+          serverNow: nowIso,
+          expiresAt: session.expires_at,
+          notifications,
+        });
+      }
+
+      if (path === '/api/exam/answer' && request.method === 'PUT') {
+        const session = await getSessionByToken(env, request);
+        if (!session) {
+          return jsonResponse(request, { error: 'Sesi ujian tidak valid.' }, 401);
+        }
+        if (session.status !== 'IN_PROGRESS') {
+          return jsonResponse(
+            request,
+            { error: 'Sesi sedang terkunci atau sudah selesai.' },
+            403
+          );
+        }
+        if (Date.now() >= Date.parse(session.expires_at)) {
+          return jsonResponse(request, { error: 'Waktu ujian telah habis.' }, 403);
+        }
+
+        const body = (await request.json().catch(() => ({}))) as {
+          questionId?: string;
+          answerValue?: number | string;
+          currentQuestionNo?: number;
+        };
+        const questionId = (body.questionId ?? '').trim();
+        if (!questionId) {
+          return jsonResponse(request, { error: 'questionId wajib diisi.' }, 400);
+        }
+        const nowIso = new Date().toISOString();
+        const serializedVal =
+          typeof body.answerValue === 'number' || typeof body.answerValue === 'string'
+            ? JSON.stringify(body.answerValue)
+            : '""';
+
+        await env.DB.prepare(
+          `INSERT INTO exam_answers (session_id, question_id, answer_value, updated_at)
+           VALUES (?1, ?2, ?3, ?4)
+           ON CONFLICT(session_id, question_id) DO UPDATE SET
+             answer_value = excluded.answer_value,
+             updated_at = excluded.updated_at`
+        )
+          .bind(session.id, questionId, serializedVal, nowIso)
+          .run();
+
+        const countRow = await env.DB.prepare(
+          `SELECT COUNT(*) AS cnt FROM exam_answers
+           WHERE session_id = ?1 AND answer_value != '""' AND answer_value != ''`
+        )
+          .bind(session.id)
+          .first<{ cnt: number }>();
+
+        const qNo = Math.max(
+          1,
+          Math.round(Number(body.currentQuestionNo ?? session.current_question_no ?? 1))
+        );
+        await env.DB.prepare(
+          `UPDATE exam_sessions SET answered_count = ?1, current_question_no = ?2, last_heartbeat_at = ?3 WHERE id = ?4`
+        )
+          .bind(countRow?.cnt ?? session.answered_count, qNo, nowIso, session.id)
+          .run();
+
+        return jsonResponse(request, { ok: true, savedAt: nowIso, answeredCount: countRow?.cnt ?? 0 });
+      }
+
+      if (path === '/api/exam/violation' && request.method === 'POST') {
+        const session = await getSessionByToken(env, request);
+        if (!session) {
+          return jsonResponse(request, { error: 'Sesi ujian tidak valid.' }, 401);
+        }
+        if (session.status === 'SUBMITTED' || session.status === 'FORCE_SUBMITTED') {
+          return jsonResponse(request, {
+            ok: true,
+            status: session.status,
+            violationCount: session.violation_count,
+          });
+        }
+
+        const body = (await request.json().catch(() => ({}))) as {
+          eventType?: string;
+          severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+          durationMs?: number | null;
+          metadata?: Record<string, unknown>;
+        };
+        const eventType = (body.eventType ?? 'TAB_SWITCH').slice(0, 64);
+        const validSev = new Set(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+        const severity = (
+          validSev.has(String(body.severity)) ? String(body.severity) : 'HIGH'
+        ) as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+        const durationMs =
+          typeof body.durationMs === 'number' && Number.isFinite(body.durationMs)
+            ? body.durationMs
+            : null;
+
+        await logSecurityEvent(env, session.id, eventType, severity, durationMs, body.metadata ?? {});
+
+        let newCount = session.violation_count;
+        let nextStatus = session.status;
+        let nextLockedReason = session.locked_reason;
+
+        if (severity === 'HIGH' || severity === 'CRITICAL') {
+          newCount = session.violation_count + 1;
+          if (newCount >= 3 && session.status === 'IN_PROGRESS') {
+            nextStatus = 'LOCKED';
+            nextLockedReason =
+              'Terkunci otomatis: mencapai 3 pelanggaran keamanan. Temui Guru pengawas untuk klarifikasi dan pembukaan kunci.';
+            await logSecurityEvent(env, session.id, 'LOCKED_BY_SYSTEM', 'CRITICAL', null, {
+              triggerEvent: eventType,
+              violationCount: newCount,
+            });
+          }
+          await env.DB.prepare(
+            `UPDATE exam_sessions
+             SET violation_count = ?1, status = ?2, locked_reason = ?3, last_heartbeat_at = ?4
+             WHERE id = ?5`
+          )
+            .bind(newCount, nextStatus, nextLockedReason, new Date().toISOString(), session.id)
+            .run();
+        }
+
+        return jsonResponse(request, {
+          ok: true,
+          violationCount: newCount,
+          status: nextStatus,
+          lockedReason: nextLockedReason,
+        });
+      }
+
+      const ackMatch = path.match(/^\/api\/exam\/notifications\/([^/]+)\/ack$/);
+      if (ackMatch && request.method === 'POST') {
+        const session = await getSessionByToken(env, request);
+        if (!session) {
+          return jsonResponse(request, { error: 'Sesi ujian tidak valid.' }, 401);
+        }
+        const nid = decodeURIComponent(ackMatch[1]);
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO exam_notification_reads (notification_id, session_id, read_at)
+           VALUES (?1, ?2, ?3)`
+        )
+          .bind(nid, session.id, new Date().toISOString())
+          .run();
+        return jsonResponse(request, { ok: true, notificationId: nid });
+      }
+
+      if (path === '/api/exam/submit' && request.method === 'POST') {
+        const session = await getSessionByToken(env, request);
+        if (!session) {
+          return jsonResponse(request, { error: 'Sesi ujian tidak valid.' }, 401);
+        }
+        if (session.status === 'LOCKED') {
+          return jsonResponse(
+            request,
+            {
+              error:
+                'Sesi ujian sedang terkunci. Minta Guru pengawas membuka kunci atau melakukan Akhiri Paksa.',
+            },
+            403
+          );
+        }
+        const body = (await request.json().catch(() => ({}))) as {
+          answers?: Record<string, number | string>;
+        };
+        const receipt = await gradeAndFinalizeSession(env, session, 'SUBMITTED', body.answers);
+        return jsonResponse(request, receipt, 200);
+      }
+
       // ── ADMIN-ONLY ROUTES (Cloudflare HMAC JWT) ──────────────────────────────
       if (path.startsWith('/api/admin/')) {
         const auth = await requireAdmin(request, env);
@@ -1321,6 +2373,276 @@ export default {
             teacherScore: score,
           });
           return jsonResponse(request, { ok: true, submissionId });
+        }
+
+        // ── PROCTOR / REAL-TIME SUPERVISION ENDPOINTS ──────────────────────────
+        if (path === '/api/admin/proctor/sessions' && request.method === 'GET') {
+          const assignmentId = url.searchParams.get('assignmentId')?.trim() || null;
+          const stmt = assignmentId
+            ? env.DB.prepare(
+                `SELECT * FROM exam_sessions WHERE assignment_id = ?1 ORDER BY started_at DESC LIMIT 300`
+              ).bind(assignmentId)
+            : env.DB.prepare(`SELECT * FROM exam_sessions ORDER BY started_at DESC LIMIT 300`);
+          const res = await stmt.all<ExamSessionRow>();
+          const rows = res.results ?? [];
+
+          // Fetch latest security log per session in one lightweight query
+          const logsStmt = assignmentId
+            ? env.DB.prepare(
+                `SELECT l.session_id, l.event_type, l.severity, l.duration_ms, l.created_at
+                 FROM exam_security_logs l
+                 INNER JOIN exam_sessions s ON s.id = l.session_id
+                 WHERE s.assignment_id = ?1 AND l.severity IN ('MEDIUM','HIGH','CRITICAL')
+                 ORDER BY l.created_at DESC LIMIT 500`
+              ).bind(assignmentId)
+            : env.DB.prepare(
+                `SELECT session_id, event_type, severity, duration_ms, created_at
+                 FROM exam_security_logs
+                 WHERE severity IN ('MEDIUM','HIGH','CRITICAL')
+                 ORDER BY created_at DESC LIMIT 500`
+              );
+          const logsRes = await logsStmt.all<{
+            session_id: string;
+            event_type: string;
+            severity: string;
+            duration_ms: number | null;
+            created_at: string;
+          }>();
+          const lastLogBySession = new Map<
+            string,
+            { eventType: string; severity: string; durationMs: number | null; createdAt: string }
+          >();
+          for (const l of logsRes.results ?? []) {
+            if (!lastLogBySession.has(l.session_id)) {
+              lastLogBySession.set(l.session_id, {
+                eventType: l.event_type,
+                severity: l.severity,
+                durationMs: l.duration_ms,
+                createdAt: l.created_at,
+              });
+            }
+          }
+
+          const nowMs = Date.now();
+          const kpi = { total: 0, online: 0, offline: 0, warning: 0, locked: 0, submitted: 0 };
+          const sessions = rows.map((s) => {
+            const isSubmitted = s.status === 'SUBMITTED' || s.status === 'FORCE_SUBMITTED';
+            const isOnline = !isSubmitted && nowMs - Date.parse(s.last_heartbeat_at) <= 30000;
+            kpi.total += 1;
+            if (isSubmitted) kpi.submitted += 1;
+            else if (s.status === 'LOCKED') kpi.locked += 1;
+            else if (s.violation_count > 0) kpi.warning += 1;
+            if (isOnline) kpi.online += 1;
+            else if (!isSubmitted) kpi.offline += 1;
+
+            return {
+              id: s.id,
+              assignmentId: s.assignment_id,
+              studentName: s.student_name,
+              studentClass: s.student_class,
+              studentNisn: s.student_nisn,
+              examDate: s.exam_date,
+              status: s.status,
+              isOnline,
+              currentSection: s.current_section,
+              currentQuestionNo: s.current_question_no,
+              answeredCount: s.answered_count,
+              totalQuestions: s.total_questions,
+              violationCount: s.violation_count,
+              lockedReason: s.locked_reason,
+              allowRebind: s.allow_rebind === 1,
+              startedAt: s.started_at,
+              expiresAt: s.expires_at,
+              lastHeartbeatAt: s.last_heartbeat_at,
+              submissionId: s.submission_id,
+              lastViolation: lastLogBySession.get(s.id) ?? null,
+            };
+          });
+
+          return jsonResponse(request, { kpi, sessions, serverNow: new Date(nowMs).toISOString() });
+        }
+
+        const pLogsMatch = path.match(/^\/api\/admin\/proctor\/sessions\/([^/]+)\/logs$/);
+        if (pLogsMatch && request.method === 'GET') {
+          const sid = decodeURIComponent(pLogsMatch[1]);
+          const [logsRes, notifsRes] = await Promise.all([
+            env.DB.prepare(
+              `SELECT id, event_type, severity, duration_ms, metadata_json, created_at
+               FROM exam_security_logs WHERE session_id = ?1 ORDER BY created_at DESC LIMIT 150`
+            )
+              .bind(sid)
+              .all<Record<string, unknown>>(),
+            env.DB.prepare(
+              `SELECT n.id, n.type, n.message, n.require_ack, n.created_at, r.read_at
+               FROM exam_notifications n
+               LEFT JOIN exam_notification_reads r ON r.notification_id = n.id AND r.session_id = ?1
+               WHERE n.target_session_id = ?1
+               ORDER BY n.created_at DESC LIMIT 50`
+            )
+              .bind(sid)
+              .all<Record<string, unknown>>(),
+          ]);
+
+          return jsonResponse(request, {
+            logs: (logsRes.results ?? []).map((l) => ({
+              id: l.id,
+              eventType: l.event_type,
+              severity: l.severity,
+              durationMs: l.duration_ms ?? null,
+              metadata: typeof l.metadata_json === 'string' ? JSON.parse(l.metadata_json) : {},
+              createdAt: l.created_at,
+            })),
+            notifications: (notifsRes.results ?? []).map((n) => ({
+              id: n.id,
+              type: n.type,
+              message: n.message,
+              requireAck: n.require_ack === 1,
+              createdAt: n.created_at,
+              readAt: n.read_at ?? null,
+            })),
+          });
+        }
+
+        const pLockMatch = path.match(/^\/api\/admin\/proctor\/sessions\/([^/]+)\/lock$/);
+        if (pLockMatch && request.method === 'POST') {
+          const sid = decodeURIComponent(pLockMatch[1]);
+          const body = (await request.json().catch(() => ({}))) as { reason?: string };
+          const reason =
+            body.reason?.trim() ||
+            'Sesi dikunci oleh Guru pengawas. Silakan menghadap Guru untuk klarifikasi.';
+          await env.DB.prepare(
+            `UPDATE exam_sessions SET status = 'LOCKED', locked_reason = ?1 WHERE id = ?2 AND status = 'IN_PROGRESS'`
+          )
+            .bind(reason, sid)
+            .run();
+          await logSecurityEvent(env, sid, 'LOCKED_BY_PROCTOR', 'CRITICAL', null, {
+            reason,
+            lockedBy: auth.user.email,
+          });
+          await writeAudit(env, auth.user.sub, 'proctor_lock_session', sid, { reason });
+          return jsonResponse(request, { ok: true, sessionId: sid, status: 'LOCKED' });
+        }
+
+        const pUnlockMatch = path.match(/^\/api\/admin\/proctor\/sessions\/([^/]+)\/unlock$/);
+        if (pUnlockMatch && request.method === 'POST') {
+          const sid = decodeURIComponent(pUnlockMatch[1]);
+          const body = (await request.json().catch(() => ({}))) as {
+            resetStrikes?: boolean;
+            allowRebind?: boolean;
+          };
+          const resetStrikes = Boolean(body.resetStrikes);
+          const allowRebind = Boolean(body.allowRebind);
+
+          await env.DB.prepare(
+            `UPDATE exam_sessions
+             SET status = CASE WHEN status = 'LOCKED' THEN 'IN_PROGRESS' ELSE status END,
+                 locked_reason = NULL,
+                 violation_count = CASE WHEN ?1 = 1 THEN 0 ELSE violation_count END,
+                 allow_rebind = CASE WHEN ?2 = 1 THEN 1 ELSE allow_rebind END
+             WHERE id = ?3 AND status IN ('IN_PROGRESS', 'LOCKED')`
+          )
+            .bind(resetStrikes ? 1 : 0, allowRebind ? 1 : 0, sid)
+            .run();
+
+          await logSecurityEvent(env, sid, 'UNLOCKED_BY_PROCTOR', 'LOW', null, {
+            resetStrikes,
+            allowRebind,
+            unlockedBy: auth.user.email,
+          });
+          await writeAudit(env, auth.user.sub, 'proctor_unlock_session', sid, {
+            resetStrikes,
+            allowRebind,
+          });
+          return jsonResponse(request, { ok: true, sessionId: sid });
+        }
+
+        const pForceMatch = path.match(/^\/api\/admin\/proctor\/sessions\/([^/]+)\/force-submit$/);
+        if (pForceMatch && request.method === 'POST') {
+          const sid = decodeURIComponent(pForceMatch[1]);
+          const body = (await request.json().catch(() => ({}))) as { reason?: string };
+          const session = await env.DB.prepare('SELECT * FROM exam_sessions WHERE id = ?1')
+            .bind(sid)
+            .first<ExamSessionRow>();
+          if (!session) {
+            return jsonResponse(request, { error: 'Sesi tidak ditemukan.' }, 404);
+          }
+          await logSecurityEvent(env, sid, 'FORCE_SUBMITTED_BY_PROCTOR', 'CRITICAL', null, {
+            reason: body.reason?.trim() || 'Diakhiri paksa oleh Guru pengawas',
+            by: auth.user.email,
+          });
+          const receipt = await gradeAndFinalizeSession(env, session, 'FORCE_SUBMITTED');
+          await writeAudit(env, auth.user.sub, 'proctor_force_submit', sid, {
+            reason: body.reason?.trim() || '',
+          });
+          return jsonResponse(request, { ok: true, receipt });
+        }
+
+        if (path === '/api/admin/proctor/notifications' && request.method === 'POST') {
+          const body = (await request.json().catch(() => ({}))) as {
+            assignmentId?: string;
+            targetSessionId?: string | null;
+            type?: 'INFO' | 'WARNING' | 'URGENT';
+            message?: string;
+            requireAck?: boolean;
+          };
+          const assignmentId = (body.assignmentId ?? '').trim();
+          const message = (body.message ?? '').trim().slice(0, 500);
+          if (!assignmentId || !message) {
+            return jsonResponse(request, { error: 'assignmentId dan pesan wajib diisi.' }, 400);
+          }
+          const type = ['INFO', 'WARNING', 'URGENT'].includes(String(body.type))
+            ? String(body.type)
+            : 'INFO';
+          const requireAck = body.requireAck ? 1 : type === 'WARNING' || type === 'URGENT' ? 1 : 0;
+          const targetSessionId = body.targetSessionId?.trim() || null;
+          const nid = crypto.randomUUID();
+          const createdAt = new Date().toISOString();
+
+          await env.DB.prepare(
+            `INSERT INTO exam_notifications (id, assignment_id, sender_id, target_session_id, type, message, require_ack, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+          )
+            .bind(nid, assignmentId, auth.user.sub, targetSessionId, type, message, requireAck, createdAt)
+            .run();
+          await writeAudit(env, auth.user.sub, 'proctor_send_notification', targetSessionId ?? assignmentId, {
+            type,
+            broadcast: targetSessionId === null,
+          });
+          return jsonResponse(request, { ok: true, id: nid, createdAt }, 201);
+        }
+
+        if (path === '/api/admin/proctor/notifications' && request.method === 'GET') {
+          const assignmentId = url.searchParams.get('assignmentId')?.trim() || null;
+          const stmt = assignmentId
+            ? env.DB.prepare(
+                `SELECT n.*, s.student_name AS target_student_name,
+                        (SELECT COUNT(*) FROM exam_notification_reads r WHERE r.notification_id = n.id) AS read_count
+                 FROM exam_notifications n
+                 LEFT JOIN exam_sessions s ON s.id = n.target_session_id
+                 WHERE n.assignment_id = ?1
+                 ORDER BY n.created_at DESC LIMIT 50`
+              ).bind(assignmentId)
+            : env.DB.prepare(
+                `SELECT n.*, s.student_name AS target_student_name,
+                        (SELECT COUNT(*) FROM exam_notification_reads r WHERE r.notification_id = n.id) AS read_count
+                 FROM exam_notifications n
+                 LEFT JOIN exam_sessions s ON s.id = n.target_session_id
+                 ORDER BY n.created_at DESC LIMIT 50`
+              );
+          const res = await stmt.all<Record<string, unknown>>();
+          return jsonResponse(request, {
+            notifications: (res.results ?? []).map((n) => ({
+              id: n.id,
+              assignmentId: n.assignment_id,
+              targetSessionId: n.target_session_id ?? null,
+              targetStudentName: n.target_student_name ?? null,
+              type: n.type,
+              message: n.message,
+              requireAck: n.require_ack === 1,
+              readCount: Number(n.read_count ?? 0),
+              createdAt: n.created_at,
+            })),
+          });
         }
 
         if (path === '/api/admin/audit-logs' && request.method === 'GET') {

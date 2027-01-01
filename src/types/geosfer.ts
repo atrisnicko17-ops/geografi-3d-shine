@@ -110,5 +110,7 @@ export interface TaskQuestionItem {
   prompt: string;
   contextData?: string;
   options?: string[];
+  matchingLefts?: string[];
+  matchingRights?: string[];
   points: number;
 }

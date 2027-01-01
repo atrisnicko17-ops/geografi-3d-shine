@@ -20,15 +20,21 @@ import {
 } from 'lucide-react';
 import type { SphereId, TaskAssignmentMeta, TaskQuestionItem } from '../../types/geosfer';
 import {
-  fetchAssignmentQuestions,
+  ackExamNotification,
   fetchPortalStatus,
   isValidUuid,
+  reportExamViolation,
+  saveExamAnswer,
+  sendExamHeartbeat,
+  startExamSession,
+  submitExamSession,
   subscribeToPortalRealtime,
-  submitStudentAssignment,
-  unlockAssignmentWithToken,
+  type ExamNotificationItem,
+  type ExamSessionInfo,
   type StudentAnswerMap,
   type SubmissionReceipt,
 } from '../../services/taskService';
+import { ExamGuard } from './ExamGuard';
 
 export interface StudentTaskSectionProps {
   /** Opsional: status gerbang global apabila dikelola oleh induk App */
@@ -223,9 +229,6 @@ export function StudentTaskSection({
   const [studentClass, setStudentClass] = useState<string>('X-1');
   const [studentNisn, setStudentNisn] = useState<string>('');
   const [examDate, setExamDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
-  const [cheatViolations, setCheatViolations] = useState<number>(0);
-  const [violationLog, setViolationLog] = useState<string[]>([]);
-  const [cheatBanner, setCheatBanner] = useState<string | null>(null);
   const [answersByAssignment, setAnswersByAssignment] = useState<
     Record<string, StudentAnswerMap>
   >({});
@@ -235,10 +238,19 @@ export function StudentTaskSection({
   const [tokenInput, setTokenInput] = useState('');
   const [unlockingToken, setUnlockingToken] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
-  const [examTokensByAssignment, setExamTokensByAssignment] = useState<Record<string, string>>({});
+  const [activeSessions, setActiveSessions] = useState<Record<string, ExamSessionInfo>>({});
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState<number>(0);
+  const [currentQuestionNo, setCurrentQuestionNo] = useState<number>(1);
+  const [examNotifications, setExamNotifications] = useState<ExamNotificationItem[]>([]);
+  const [isFullscreenFlag, setIsFullscreenFlag] = useState<boolean>(false);
   const [examRemainingSec, setExamRemainingSec] = useState<number | null>(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'offline'>('idle');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const saveTimersRef = React.useRef<Record<string, number>>({});
+  const sessionStorageKey = (asgId: string) => `atlas_geosfer_exam_session_${asgId}`;
+  const backupAnswersKey = (asgId: string) => `atlas_geosfer_exam_answers_${asgId}`;
 
   const loadPortalSnapshot = useCallback(async () => {
     try {
@@ -332,76 +344,17 @@ export function StudentTaskSection({
       isValidUuid(selectedAssignment.id)
   );
 
-  // Automatically fetch questions whenever selected assignment becomes unlocked (unless token-protected)
-  useEffect(() => {
-    if (!selectedAssignment || !isSelectedUnlocked) {
-      setQuestionsError(null);
-      return;
+  const activeSession = useMemo<ExamSessionInfo | null>(() => {
+    if (!selectedAssignment) return null;
+    return activeSessions[selectedAssignment.id] ?? null;
+  }, [selectedAssignment, activeSessions]);
+
+  const activeReceipt = useMemo<SubmissionReceipt | null>(() => {
+    if (!selectedAssignment) {
+      return null;
     }
-
-    if (selectedAssignment.requiresToken && !examTokensByAssignment[selectedAssignment.id]) {
-      setQuestionsError(null);
-      return;
-    }
-
-    if (questionsByAssignment[selectedAssignment.id]?.length) {
-      return;
-    }
-
-    const assignmentId = selectedAssignment.id;
-    let cancelled = false;
-
-    setIsLoadingQuestions(true);
-    setQuestionsError(null);
-
-    void fetchAssignmentQuestions(assignmentId)
-      .then((items) => {
-        if (!cancelled) {
-          setQuestionsByAssignment((prev) => ({ ...prev, [assignmentId]: items }));
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setQuestionsError(
-            err instanceof Error ? err.message : 'Gagal memuat daftar soal misi.'
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingQuestions(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedAssignment, isSelectedUnlocked, examTokensByAssignment, questionsByAssignment]);
-
-  const handleUnlockWithToken = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedAssignment) return;
-    setUnlockingToken(true);
-    setTokenError(null);
-    try {
-      const res = await unlockAssignmentWithToken(selectedAssignment.id, tokenInput);
-      setExamTokensByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: res.examToken }));
-      setQuestionsByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: res.questions }));
-      setTokenInput('');
-      setCheatViolations(0);
-      setViolationLog([]);
-      setCheatBanner(null);
-      try {
-        await document.documentElement.requestFullscreen?.();
-      } catch {
-        // Fullscreen optional if browser blocks gesture
-      }
-    } catch (err) {
-      setTokenError(err instanceof Error ? err.message : 'Token / sandi Blok Tes tidak valid.');
-    } finally {
-      setUnlockingToken(false);
-    }
-  };
+    return receiptsByAssignment[selectedAssignment.id] ?? null;
+  }, [selectedAssignment, receiptsByAssignment]);
 
   const activeQuestions = useMemo<TaskQuestionItem[]>(() => {
     if (!selectedAssignment || !isSelectedUnlocked) {
@@ -417,168 +370,300 @@ export function StudentTaskSection({
     return answersByAssignment[selectedAssignment.id] ?? {};
   }, [selectedAssignment, answersByAssignment]);
 
-  const activeReceipt = useMemo<SubmissionReceipt | null>(() => {
-    if (!selectedAssignment) {
-      return null;
-    }
-    return receiptsByAssignment[selectedAssignment.id] ?? null;
-  }, [selectedAssignment, receiptsByAssignment]);
-
-  // Live exam countdown timer when a student has unlocked a Block Test
+  // Try seamless session resume from localStorage when an unlocked assignment is selected
   useEffect(() => {
-    const isActiveExam =
-      selectedAssignment &&
-      isSelectedUnlocked &&
-      !activeReceipt &&
-      (!selectedAssignment.requiresToken || Boolean(examTokensByAssignment[selectedAssignment.id]));
+    if (!selectedAssignment || !isSelectedUnlocked || activeSession || activeReceipt) return;
+    const asgId = selectedAssignment.id;
+    let savedRaw: string | null = null;
+    try {
+      savedRaw = window.localStorage.getItem(sessionStorageKey(asgId));
+    } catch {
+      savedRaw = null;
+    }
+    if (!savedRaw) return;
+    let saved: { sessionToken?: string; studentName?: string; studentClass?: string; studentNisn?: string; examDate?: string } = {};
+    try {
+      saved = JSON.parse(savedRaw);
+    } catch {
+      return;
+    }
+    if (!saved.sessionToken || !saved.studentNisn) return;
 
-    if (!isActiveExam || !selectedAssignment) {
+    let cancelled = false;
+    setIsLoadingQuestions(true);
+    void startExamSession({
+      assignmentId: asgId,
+      studentName: saved.studentName ?? 'Siswa',
+      studentClass: saved.studentClass ?? 'X-1',
+      studentNisn: saved.studentNisn,
+      examDate: saved.examDate ?? examDate,
+      existingSessionToken: saved.sessionToken,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        const offset = Date.parse(res.serverNow) - Date.now();
+        if (Number.isFinite(offset)) setServerClockOffsetMs(offset);
+        setActiveSessions((prev) => ({ ...prev, [asgId]: res.session }));
+        setQuestionsByAssignment((prev) => ({ ...prev, [asgId]: res.questions }));
+        setStudentName(res.session.studentName);
+        setStudentClass(res.session.studentClass);
+        setStudentNisn(res.session.studentNisn);
+        setExamDate(res.session.examDate);
+        setCurrentQuestionNo(res.session.currentQuestionNo || 1);
+        setExamNotifications(res.notifications);
+        let merged = res.answers;
+        try {
+          const backupRaw = window.localStorage.getItem(backupAnswersKey(asgId));
+          if (backupRaw) {
+            merged = { ...(JSON.parse(backupRaw) as StudentAnswerMap), ...res.answers };
+          }
+        } catch {
+          // ignore
+        }
+        setAnswersByAssignment((prev) => ({ ...prev, [asgId]: merged }));
+      })
+      .catch(() => {
+        try {
+          window.localStorage.removeItem(sessionStorageKey(asgId));
+        } catch {
+          // ignore
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingQuestions(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAssignment, isSelectedUnlocked, activeSession, activeReceipt, examDate]);
+
+  const handleStartExamSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAssignment) return;
+    setUnlockingToken(true);
+    setTokenError(null);
+    const asgId = selectedAssignment.id;
+    try {
+      const res = await startExamSession({
+        assignmentId: asgId,
+        studentName: studentName.trim(),
+        studentClass: studentClass.trim(),
+        studentNisn: studentNisn.trim(),
+        examDate,
+        token: selectedAssignment.requiresToken ? tokenInput.trim().toUpperCase() : undefined,
+        deviceInfo: {
+          ua: navigator.userAgent.slice(0, 180),
+          screenW: window.screen?.width ?? 0,
+          screenH: window.screen?.height ?? 0,
+        },
+      });
+      const offset = Date.parse(res.serverNow) - Date.now();
+      if (Number.isFinite(offset)) setServerClockOffsetMs(offset);
+      setActiveSessions((prev) => ({ ...prev, [asgId]: res.session }));
+      setQuestionsByAssignment((prev) => ({ ...prev, [asgId]: res.questions }));
+      setAnswersByAssignment((prev) => ({ ...prev, [asgId]: res.answers }));
+      setExamNotifications(res.notifications);
+      setCurrentQuestionNo(res.session.currentQuestionNo || 1);
+      setTokenInput('');
+      try {
+        window.localStorage.setItem(
+          sessionStorageKey(asgId),
+          JSON.stringify({
+            sessionToken: res.session.sessionToken,
+            studentName: res.session.studentName,
+            studentClass: res.session.studentClass,
+            studentNisn: res.session.studentNisn,
+            examDate: res.session.examDate,
+          })
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+      // Attempt fullscreen on user gesture (non-blocking for iOS Safari)
+      try {
+        const docEl = document.documentElement as HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void> | void;
+        };
+        if (typeof docEl.requestFullscreen === 'function') {
+          await docEl.requestFullscreen();
+        } else if (typeof docEl.webkitRequestFullscreen === 'function') {
+          await docEl.webkitRequestFullscreen();
+        }
+      } catch {
+        // ExamGuard overlay handles fullscreen gate cleanly where supported
+      }
+    } catch (err) {
+      setTokenError(
+        err instanceof Error ? err.message : 'Gagal memulai sesi Blok Tes. Periksa data & token.'
+      );
+    } finally {
+      setUnlockingToken(false);
+    }
+  };
+
+  // Server-Authoritative Countdown Timer (derived from expiresAt + serverClockOffsetMs)
+  useEffect(() => {
+    if (!activeSession || activeReceipt) {
       setExamRemainingSec(null);
       return;
     }
-
-    const totalSec = Math.max(60, (selectedAssignment.estimatedMinutes || 35) * 60);
-    setExamRemainingSec(totalSec);
-    const interval = window.setInterval(() => {
-      setExamRemainingSec((prev) => {
-        if (prev === null || prev <= 1) {
-          window.clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
+    const expiresMs = Date.parse(activeSession.expiresAt);
+    const tick = () => {
+      const serverNowApprox = Date.now() + serverClockOffsetMs;
+      const rem = Math.max(0, Math.floor((expiresMs - serverNowApprox) / 1000));
+      setExamRemainingSec(rem);
+    };
+    tick();
+    const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedAssignment?.id, isSelectedUnlocked, activeReceipt, examTokensByAssignment]);
-
-  const isExamLockdownActive = Boolean(
-    selectedAssignment &&
-      isSelectedUnlocked &&
-      !activeReceipt &&
-      (!selectedAssignment.requiresToken || examTokensByAssignment[selectedAssignment.id])
-  );
-
-  // Anti-cheat Exam Lockdown: block copy/cut/paste/shortcuts, warn on tab switch, auto-submit on 3rd strike
-  useEffect(() => {
-    if (!isExamLockdownActive) return;
-
-    const recordViolation = (reason: string) => {
-      setCheatViolations((prev) => {
-        const next = prev + 1;
-        setViolationLog((logs) => [
-          ...logs,
-          `${new Date().toLocaleTimeString('id-ID')} - ${reason}`,
-        ]);
-        if (next >= 3) {
-          setCheatBanner(
-            `Pelanggaran ke-${next}: Terdeteksi meninggalkan halaman ujian. Jawaban akan dikirim otomatis.`
-          );
-        } else {
-          setCheatBanner(
-            `Peringatan Anti-Nyontek (${next}/3): Jangan keluar tab atau menyalin soal! Pada pelanggaran ke-3 ujian otomatis dikumpulkan.`
-          );
-        }
-        return next;
-      });
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        recordViolation('Pindah tab / buka aplikasi lain');
-      }
-    };
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      const k = e.key.toLowerCase();
-      if (
-        e.key === 'F12' ||
-        ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'p', 'u', 's'].includes(k))
-      ) {
-        e.preventDefault();
-        setCheatBanner('Salin, tempel, cetak, dan pintasan inspeksi dinonaktifkan selama ujian.');
-      }
-    };
-    const onClipboard = (e: Event) => {
-      e.preventDefault();
-      setCheatBanner('Aksi salin/tempel/klik kanan diblokir selama Blok Tes berlangsung.');
-    };
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('beforeunload', onBeforeUnload);
-    window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('copy', onClipboard);
-    document.addEventListener('cut', onClipboard);
-    document.addEventListener('paste', onClipboard);
-    document.addEventListener('contextmenu', onClipboard);
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('copy', onClipboard);
-      document.removeEventListener('cut', onClipboard);
-      document.removeEventListener('paste', onClipboard);
-      document.removeEventListener('contextmenu', onClipboard);
-    };
-  }, [isExamLockdownActive]);
-
-  // Auto-submit on 3rd anti-cheat violation (if identity fields are filled)
-  useEffect(() => {
-    if (
-      !isExamLockdownActive ||
-      cheatViolations < 3 ||
-      !selectedAssignment ||
-      isSubmitting ||
-      activeReceipt
-    ) {
-      return;
-    }
-    if (studentName.trim().length >= 2 && /^\d{4,15}$/.test(studentNisn.trim())) {
-      setIsSubmitting(true);
-      void submitStudentAssignment({
-        assignmentId: selectedAssignment.id,
-        assignmentTitle: selectedAssignment.title,
-        studentName,
-        studentClass,
-        studentNisn,
-        examDate,
-        cheatViolations,
-        violationLog,
-        examToken: examTokensByAssignment[selectedAssignment.id] ?? '',
-        answers: activeAnswers,
-        questions: activeQuestions,
-      })
-        .then((receipt) => {
-          setReceiptsByAssignment((prev) => ({ ...prev, [selectedAssignment.id]: receipt }));
-        })
-        .catch(() => {
-          // Keep banner visible if missing network
-        })
-        .finally(() => setIsSubmitting(false));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cheatViolations, isExamLockdownActive]);
+  }, [activeSession, activeReceipt, serverClockOffsetMs]);
 
   const answeredCount = useMemo<number>(() => {
-    if (activeQuestions.length === 0) {
-      return 0;
-    }
+    if (activeQuestions.length === 0) return 0;
     return activeQuestions.reduce((acc, q) => {
       const val = activeAnswers[q.id];
-      if (q.questionType === 'multiple_choice' && typeof val === 'number') {
+      if (
+        (q.questionType === 'multiple_choice' || q.questionType === 'true_false') &&
+        typeof val === 'number'
+      ) {
         return acc + 1;
       }
-      if (q.questionType === 'short_analysis' && typeof val === 'string' && val.trim().length >= 12) {
+      if (q.questionType === 'matching' && typeof val === 'string' && val.startsWith('{')) {
+        try {
+          const obj = JSON.parse(val) as Record<string, string>;
+          const needed = q.matchingLefts?.length ?? 1;
+          const filled = Object.values(obj).filter((v) => String(v).trim().length > 0).length;
+          return filled >= needed ? acc + 1 : acc;
+        } catch {
+          return acc;
+        }
+      }
+      if (
+        (q.questionType === 'short_analysis' || q.questionType === 'essay') &&
+        typeof val === 'string' &&
+        val.trim().length >= 12
+      ) {
         return acc + 1;
       }
       return acc;
     }, 0);
   }, [activeQuestions, activeAnswers]);
+
+  const isExamLockdownActive = Boolean(
+    activeSession &&
+      isSelectedUnlocked &&
+      !activeReceipt &&
+      (activeSession.status === 'IN_PROGRESS' || activeSession.status === 'LOCKED')
+  );
+
+  // Smart Polling Heartbeat every 10s (100% Free-Tier Cloudflare D1 friendly)
+  useEffect(() => {
+    if (!isExamLockdownActive || !activeSession || !selectedAssignment) return;
+    const asgId = selectedAssignment.id;
+    const token = activeSession.sessionToken;
+
+    const ping = () => {
+      if (document.hidden && activeSession.status === 'IN_PROGRESS') return;
+      void sendExamHeartbeat(token, {
+        currentSection: 'Bagian 1',
+        currentQuestionNo,
+        answeredCount,
+        isFullscreen: isFullscreenFlag,
+      })
+        .then((res) => {
+          const offset = Date.parse(res.serverNow) - Date.now();
+          if (Number.isFinite(offset)) setServerClockOffsetMs(offset);
+
+          if ((res.status === 'SUBMITTED' || res.status === 'FORCE_SUBMITTED') && res.receipt) {
+            setReceiptsByAssignment((prev) => ({ ...prev, [asgId]: res.receipt! }));
+            setActiveSessions((prev) => ({
+              ...prev,
+              [asgId]: { ...prev[asgId], status: res.status },
+            }));
+            try {
+              window.localStorage.removeItem(sessionStorageKey(asgId));
+              window.localStorage.removeItem(backupAnswersKey(asgId));
+            } catch {
+              // ignore
+            }
+            return;
+          }
+
+          setActiveSessions((prev) => {
+            const curr = prev[asgId];
+            if (!curr) return prev;
+            return {
+              ...prev,
+              [asgId]: {
+                ...curr,
+                status: res.status,
+                lockedReason: res.lockedReason ?? null,
+                violationCount: res.violationCount ?? curr.violationCount,
+                expiresAt: res.expiresAt ?? curr.expiresAt,
+              },
+            };
+          });
+          setExamNotifications(res.notifications);
+        })
+        .catch(() => {
+          // Offline grace: keep exam running smoothly with local backup
+          setAutoSaveStatus('offline');
+        });
+    };
+
+    const interval = window.setInterval(ping, 10000);
+    return () => window.clearInterval(interval);
+  }, [
+    isExamLockdownActive,
+    activeSession,
+    selectedAssignment,
+    currentQuestionNo,
+    answeredCount,
+    isFullscreenFlag,
+  ]);
+
+  const handleReportViolation = useCallback(
+    (payload: {
+      eventType: string;
+      severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+      durationMs?: number;
+      metadata?: Record<string, unknown>;
+    }) => {
+      if (!activeSession || !selectedAssignment) return;
+      const asgId = selectedAssignment.id;
+      void reportExamViolation(activeSession.sessionToken, {
+        ...payload,
+        metadata: { ...(payload.metadata ?? {}), questionNo: currentQuestionNo },
+      })
+        .then((res) => {
+          setActiveSessions((prev) => {
+            const curr = prev[asgId];
+            if (!curr) return prev;
+            return {
+              ...prev,
+              [asgId]: {
+                ...curr,
+                status: res.status,
+                violationCount: res.violationCount,
+                lockedReason: res.lockedReason,
+              },
+            };
+          });
+        })
+        .catch(() => undefined);
+    },
+    [activeSession, selectedAssignment, currentQuestionNo]
+  );
+
+  const handleAckNotification = useCallback(
+    (notificationId: string) => {
+      setExamNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      if (!activeSession) return;
+      void ackExamNotification(activeSession.sessionToken, notificationId).catch(() => undefined);
+    },
+    [activeSession]
+  );
 
   const progressPercentage =
     activeQuestions.length > 0
@@ -593,32 +678,50 @@ export function StudentTaskSection({
     [effectiveGlobalOpen, displayAssignments]
   );
 
-  const handleSelectChoice = (questionId: string, optionIndex: number): void => {
-    if (!selectedAssignment) {
-      return;
+  const scheduleAutoSave = (asgId: string, questionId: string, value: number | string) => {
+    const qNo =
+      (questionsByAssignment[asgId] ?? []).find((q) => q.id === questionId)?.orderNum ??
+      currentQuestionNo;
+    setCurrentQuestionNo(qNo);
+
+    // Offline backup in localStorage immediately
+    setAnswersByAssignment((prev) => {
+      const nextForAsg = { ...(prev[asgId] ?? {}), [questionId]: value };
+      try {
+        window.localStorage.setItem(backupAnswersKey(asgId), JSON.stringify(nextForAsg));
+      } catch {
+        // ignore
+      }
+      return { ...prev, [asgId]: nextForAsg };
+    });
+
+    const sess = activeSessions[asgId];
+    if (!sess) return;
+    if (saveTimersRef.current[questionId]) {
+      window.clearTimeout(saveTimersRef.current[questionId]);
     }
+    setAutoSaveStatus('saving');
+    saveTimersRef.current[questionId] = window.setTimeout(() => {
+      void saveExamAnswer(sess.sessionToken, {
+        questionId,
+        answerValue: value,
+        currentQuestionNo: qNo,
+      })
+        .then(() => setAutoSaveStatus('saved'))
+        .catch(() => setAutoSaveStatus('offline'));
+    }, 450);
+  };
+
+  const handleSelectChoice = (questionId: string, optionIndex: number): void => {
+    if (!selectedAssignment) return;
     setSubmitError(null);
-    setAnswersByAssignment((prev) => ({
-      ...prev,
-      [selectedAssignment.id]: {
-        ...(prev[selectedAssignment.id] ?? {}),
-        [questionId]: optionIndex,
-      },
-    }));
+    scheduleAutoSave(selectedAssignment.id, questionId, optionIndex);
   };
 
   const handleChangeAnalysis = (questionId: string, textValue: string): void => {
-    if (!selectedAssignment) {
-      return;
-    }
+    if (!selectedAssignment) return;
     setSubmitError(null);
-    setAnswersByAssignment((prev) => ({
-      ...prev,
-      [selectedAssignment.id]: {
-        ...(prev[selectedAssignment.id] ?? {}),
-        [questionId]: textValue,
-      },
-    }));
+    scheduleAutoSave(selectedAssignment.id, questionId, textValue);
   };
 
   const handleJumpExplore = (sphere: Exclude<SphereId, 'overview'>): void => {
@@ -635,7 +738,7 @@ export function StudentTaskSection({
 
   const handleSubmitAssignment = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    if (!selectedAssignment || !isSelectedUnlocked) {
+    if (!selectedAssignment || !isSelectedUnlocked || !activeSession) {
       return;
     }
 
@@ -643,24 +746,24 @@ export function StudentTaskSection({
     setSubmitError(null);
 
     try {
-      const receipt = await submitStudentAssignment({
-        assignmentId: selectedAssignment.id,
-        assignmentTitle: selectedAssignment.title,
-        studentName,
-        studentClass,
-        studentNisn,
-        examDate,
-        cheatViolations,
-        violationLog,
-        examToken: examTokensByAssignment[selectedAssignment.id] ?? '',
-        answers: activeAnswers,
-        questions: activeQuestions,
-      });
-
+      const receipt = await submitExamSession(activeSession.sessionToken, activeAnswers);
       setReceiptsByAssignment((prev) => ({
         ...prev,
         [selectedAssignment.id]: receipt,
       }));
+      setActiveSessions((prev) => ({
+        ...prev,
+        [selectedAssignment.id]: { ...activeSession, status: 'SUBMITTED' },
+      }));
+      try {
+        window.localStorage.removeItem(sessionStorageKey(selectedAssignment.id));
+        window.localStorage.removeItem(backupAnswersKey(selectedAssignment.id));
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.();
+        }
+      } catch {
+        // ignore
+      }
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : 'Terjadi kendala saat mengirim jawaban.'
@@ -1087,63 +1190,181 @@ export function StudentTaskSection({
                         )}
                     </div>
                   </div>
-                ) : selectedAssignment.requiresToken &&
-                  !examTokensByAssignment[selectedAssignment.id] ? (
-                  /* KONDISI 2B: TOKEN / SANDI UJIAN WAJIB */
+                ) : !activeSession ? (
+                  /* KONDISI 2B: IDENTITAS + TOKEN (MULAI SESI SERVER SINGLE-DEVICE) */
                   <form
-                    onSubmit={(e) => void handleUnlockWithToken(e)}
-                    className="p-6 sm:p-8 max-w-md mx-auto space-y-4"
+                    onSubmit={(e) => void handleStartExamSession(e)}
+                    className="p-6 sm:p-8 max-w-xl mx-auto space-y-5"
                   >
                     <div className="flex items-center gap-2.5 text-[#38BDF8]">
                       <Lock className="w-5 h-5" />
                       <h4 className="font-display text-lg font-semibold text-[#EEF5FA]">
-                        Masukkan Token / Sandi Blok Tes
+                        Mulai Sesi {selectedAssignment.title}
                       </h4>
                     </div>
-                    <p className="text-sm text-[#9EB5C9] leading-relaxed">
-                      Blok Tes <strong>{selectedAssignment.title}</strong> sudah dibuka oleh Guru.
-                      Masukkan kode token yang diberikan Guru untuk membuka soal.
-                    </p>
-                    <input
-                      type="text"
-                      required
-                      value={tokenInput}
-                      onChange={(e) => setTokenInput(e.target.value.toUpperCase())}
-                      placeholder="Contoh: LIT10A"
-                      maxLength={12}
-                      className="w-full rounded-xl border border-[#24405E] bg-[#09131D] px-4 py-3 font-mono text-base font-bold tracking-widest text-[#EEF5FA] uppercase focus:border-[#38BDF8] focus:outline-none"
-                    />
+
+                    <div className="rounded-xl border border-[#1F537D] bg-[#0B2236] p-3.5 text-xs text-[#BAE6FD] leading-relaxed">
+                      <strong>SOP Ujian:</strong> Aktifkan mode <strong>Jangan Ganggu (Do Not Disturb)</strong> di HP sebelum mulai. Jawaban tersimpan otomatis, urutan soal &amp; opsi A–E diacak unik per siswa, dan 3× pelanggaran akan mengunci sesi hingga dibuka oleh Guru.
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="pre-fullname-input"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                        >
+                          Nama Lengkap Siswa
+                        </label>
+                        <input
+                          id="pre-fullname-input"
+                          type="text"
+                          required
+                          maxLength={80}
+                          value={studentName}
+                          onChange={(e) => setStudentName(e.target.value)}
+                          placeholder="Contoh: Nadia Putri Pratama"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#09131D] border border-[#24405E] text-sm text-[#EEF5FA] focus:border-[#38BDF8] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="pre-class-input"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                        >
+                          Kelas
+                        </label>
+                        <input
+                          id="pre-class-input"
+                          type="text"
+                          required
+                          maxLength={24}
+                          value={studentClass}
+                          onChange={(e) => setStudentClass(e.target.value)}
+                          placeholder="Contoh: X-1"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#09131D] border border-[#24405E] text-sm text-[#EEF5FA] focus:border-[#38BDF8] focus:outline-none"
+                        />
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {SUGGESTED_CLASSES.map((cls) => (
+                            <button
+                              key={cls}
+                              type="button"
+                              onClick={() => setStudentClass(cls)}
+                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer ${
+                                studentClass === cls
+                                  ? 'bg-[#17324D] border-[#38BDF8] text-[#EEF5FA]'
+                                  : 'bg-[#0E1A26] border-[#1D334A] text-[#9EB5C9]'
+                              }`}
+                            >
+                              {cls}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="pre-nisn-input"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                        >
+                          NISN / No. Induk (4–15 digit)
+                        </label>
+                        <input
+                          id="pre-nisn-input"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="\d{4,15}"
+                          required
+                          maxLength={15}
+                          value={studentNisn}
+                          onChange={(e) =>
+                            setStudentNisn(e.target.value.replace(/[^\d]/g, '').slice(0, 15))
+                          }
+                          placeholder="0094827163"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#09131D] border border-[#24405E] text-sm text-[#EEF5FA] tabular-nums focus:border-[#38BDF8] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="pre-date-input"
+                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                        >
+                          Tanggal Ujian
+                        </label>
+                        <input
+                          id="pre-date-input"
+                          type="date"
+                          required
+                          value={examDate}
+                          onChange={(e) => setExamDate(e.target.value)}
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#09131D] border border-[#24405E] text-sm text-[#EEF5FA] focus:border-[#38BDF8] focus:outline-none"
+                        />
+                      </div>
+
+                      {selectedAssignment.requiresToken && (
+                        <div>
+                          <label
+                            htmlFor="pre-token-input"
+                            className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                          >
+                            Token / Sandi Blok Tes
+                          </label>
+                          <input
+                            id="pre-token-input"
+                            type="text"
+                            required
+                            value={tokenInput}
+                            onChange={(e) => setTokenInput(e.target.value.toUpperCase())}
+                            placeholder="Contoh: LIT10A"
+                            maxLength={12}
+                            className="w-full min-h-[44px] rounded-xl border border-[#24405E] bg-[#09131D] px-3.5 py-2.5 font-mono text-sm font-bold tracking-widest text-[#EEF5FA] uppercase focus:border-[#38BDF8] focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+
                     {tokenError && (
                       <p className="rounded-xl border border-[#BE123C]/50 bg-[#4C0519]/40 px-3 py-2 text-xs text-[#FECDD3]">
                         {tokenError}
                       </p>
                     )}
+
                     <button
                       type="submit"
-                      disabled={unlockingToken || tokenInput.trim().length < 4}
-                      className="w-full min-h-[46px] rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] disabled:opacity-50 text-[#04131E] font-semibold text-sm transition-colors cursor-pointer"
+                      disabled={
+                        unlockingToken ||
+                        studentName.trim().length < 2 ||
+                        !/^\d{4,15}$/.test(studentNisn.trim()) ||
+                        (Boolean(selectedAssignment.requiresToken) && tokenInput.trim().length < 4)
+                      }
+                      className="w-full min-h-[48px] rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] disabled:opacity-50 text-[#04131E] font-semibold text-sm transition-colors cursor-pointer"
                     >
-                      {unlockingToken ? 'Memeriksa token...' : 'Buka Soal Blok Tes'}
+                      {unlockingToken ? 'Memulai sesi ujian...' : 'Mulai Blok Tes (Layar Penuh)'}
                     </button>
                   </form>
                 ) : (
-                  /* KONDISI 3: DIBUKA OLEH GURU — FORM IDENTITAS & DAFTAR SOAL INTERAKTIF */
+                  /* KONDISI 3: SESI AKTIF — DILINDUNGI EXAMGUARD */
+                  <ExamGuard
+                    active={isExamLockdownActive}
+                    studentName={activeSession.studentName}
+                    studentNisn={activeSession.studentNisn}
+                    sessionStatus={activeSession.status}
+                    lockedReason={activeSession.lockedReason}
+                    violationCount={activeSession.violationCount}
+                    notifications={examNotifications}
+                    onReportViolation={handleReportViolation}
+                    onAckNotification={handleAckNotification}
+                    onFullscreenChange={setIsFullscreenFlag}
+                  >
                   <form
                     onSubmit={(e) => void handleSubmitAssignment(e)}
                     className="p-6 sm:p-7 space-y-7 select-none"
                   >
-                    {cheatBanner && (
-                      <div
-                        role="alert"
-                        className="rounded-xl border border-[#F59E0B] bg-[#451A03]/90 px-4 py-3 text-xs font-semibold text-[#FDE68A]"
-                      >
-                        {cheatBanner}
-                      </div>
-                    )}
-                    {/* Batas Waktu Ujian Live */}
+                    {/* Batas Waktu Ujian Otoritatif Server & Status Keamanan */}
                     {examRemainingSec !== null && (
                       <div
-                        className={`sticky top-2 z-20 flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-semibold backdrop-blur-md ${
+                        className={`sticky top-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold backdrop-blur-md ${
                           examRemainingSec === 0
                             ? 'border-[#BE123C] bg-[#4C0519]/90 text-[#FECDD3]'
                             : examRemainingSec <= 300
@@ -1154,8 +1375,20 @@ export function StudentTaskSection({
                         <span className="inline-flex items-center gap-2">
                           <Clock className="h-4 w-4" />
                           {examRemainingSec === 0
-                            ? 'Waktu ujian telah habis — silakan kirim jawabanmu sekarang.'
-                            : 'Sisa waktu ujian Blok Tes'}
+                            ? 'Waktu ujian telah habis — sesi segera dikirim.'
+                            : 'Sisa waktu server'}
+                          <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] tabular-nums">
+                            Strike {activeSession.violationCount}/3
+                          </span>
+                          <span className="hidden sm:inline text-[10px] font-normal opacity-80">
+                            {autoSaveStatus === 'saving'
+                              ? 'Menyimpan...'
+                              : autoSaveStatus === 'saved'
+                                ? 'Tersimpan'
+                                : autoSaveStatus === 'offline'
+                                  ? 'Cadangan lokal'
+                                  : ''}
+                          </span>
                         </span>
                         <span className="font-mono text-sm tabular-nums">
                           {String(Math.floor(examRemainingSec / 60)).padStart(2, '0')}:
@@ -1429,11 +1662,14 @@ export function StudentTaskSection({
                                   const rawLines = (question.options ?? []).filter((l) =>
                                     l.includes('=')
                                   );
-                                  const pairs = rawLines.map((line) => {
-                                    const [l, r] = line.split('=').map((s) => (s ?? '').trim());
-                                    return { left: l, right: r };
-                                  });
-                                  const rightChoices = pairs.map((p) => p.right);
+                                  const lefts =
+                                    question.matchingLefts && question.matchingLefts.length > 0
+                                      ? question.matchingLefts
+                                      : rawLines.map((line) => (line.split('=')[0] ?? '').trim());
+                                  const rightChoices =
+                                    question.matchingRights && question.matchingRights.length > 0
+                                      ? question.matchingRights
+                                      : rawLines.map((line) => (line.split('=')[1] ?? '').trim());
                                   let currentMap: Record<string, string> = {};
                                   if (typeof currentVal === 'string' && currentVal.startsWith('{')) {
                                     try {
@@ -1444,20 +1680,20 @@ export function StudentTaskSection({
                                   }
                                   return (
                                     <div className="space-y-2.5 pt-1">
-                                      {pairs.map((pair, pi) => (
+                                      {lefts.map((leftLabel, pi) => (
                                         <div
                                           key={pi}
                                           className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-[#1D334A] bg-[#0E1A26] p-3"
                                         >
                                           <span className="text-sm font-medium text-[#EEF5FA] sm:w-1/2">
-                                            {pair.left}
+                                            {leftLabel}
                                           </span>
                                           <select
-                                            value={currentMap[pair.left] ?? ''}
+                                            value={currentMap[leftLabel] ?? ''}
                                             onChange={(e) => {
                                               const next = {
                                                 ...currentMap,
-                                                [pair.left]: e.target.value,
+                                                [leftLabel]: e.target.value,
                                               };
                                               handleChangeAnalysis(
                                                 question.id,
@@ -1549,6 +1785,7 @@ export function StudentTaskSection({
                       </div>
                     )}
                   </form>
+                  </ExamGuard>
                 )}
               </>
             ) : null}

@@ -248,6 +248,10 @@ function mapRowToQuestionItem(row: Record<string, unknown>): TaskQuestionItem {
   const parsedOptions = Array.isArray(rawOptions)
     ? rawOptions.map((item) => (typeof item === 'string' ? item : JSON.stringify(item)))
     : undefined;
+  const rawLefts = row.matching_lefts;
+  const rawRights = row.matching_rights;
+  const matchingLefts = Array.isArray(rawLefts) ? rawLefts.map(String) : undefined;
+  const matchingRights = Array.isArray(rawRights) ? rawRights.map(String) : undefined;
 
   return {
     id: String(row.id ?? ''),
@@ -260,6 +264,8 @@ function mapRowToQuestionItem(row: Record<string, unknown>): TaskQuestionItem {
         ? row.context_data
         : undefined,
     options: parsedOptions,
+    matchingLefts,
+    matchingRights,
     points: Number(row.points ?? 10),
   };
 }
@@ -765,4 +771,324 @@ export function downloadSubmissionsCsv(
   anchor.click();
   document.body.removeChild(anchor);
   URL.revokeObjectURL(objectUrl);
+}
+
+// ── REAL-TIME EXAM SESSION & PROCTOR DASHBOARD API ───────────────────────────
+
+export type ExamSessionStatus = 'IN_PROGRESS' | 'LOCKED' | 'SUBMITTED' | 'FORCE_SUBMITTED';
+
+export interface ExamSessionInfo {
+  id: string;
+  assignmentId: string;
+  sessionToken: string;
+  status: ExamSessionStatus;
+  lockedReason: string | null;
+  violationCount: number;
+  currentQuestionNo: number;
+  answeredCount: number;
+  totalQuestions: number;
+  startedAt: string;
+  expiresAt: string;
+  studentName: string;
+  studentClass: string;
+  studentNisn: string;
+  examDate: string;
+}
+
+export interface ExamNotificationItem {
+  id: string;
+  assignmentId: string;
+  targetSessionId: string | null;
+  type: 'INFO' | 'WARNING' | 'URGENT';
+  message: string;
+  requireAck: boolean;
+  createdAt: string;
+}
+
+export interface StartExamSessionResponse {
+  ok: true;
+  resumed: boolean;
+  rebound?: boolean;
+  serverNow: string;
+  session: ExamSessionInfo;
+  questions: TaskQuestionItem[];
+  answers: StudentAnswerMap;
+  notifications: ExamNotificationItem[];
+}
+
+export interface ExamHeartbeatResponse {
+  ok: true;
+  status: ExamSessionStatus;
+  lockedReason?: string | null;
+  violationCount?: number;
+  autoSubmitted?: boolean;
+  serverNow: string;
+  expiresAt?: string;
+  receipt?: SubmissionReceipt;
+  notifications: ExamNotificationItem[];
+}
+
+export interface ProctorViolationSummary {
+  eventType: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  durationMs: number | null;
+  createdAt: string;
+}
+
+export interface ProctorSessionRow {
+  id: string;
+  assignmentId: string;
+  studentName: string;
+  studentClass: string;
+  studentNisn: string;
+  examDate: string;
+  status: ExamSessionStatus;
+  isOnline: boolean;
+  currentSection: string;
+  currentQuestionNo: number;
+  answeredCount: number;
+  totalQuestions: number;
+  violationCount: number;
+  lockedReason: string | null;
+  allowRebind: boolean;
+  startedAt: string;
+  expiresAt: string;
+  lastHeartbeatAt: string;
+  submissionId: string | null;
+  lastViolation: ProctorViolationSummary | null;
+}
+
+export interface ProctorKpiSummary {
+  total: number;
+  online: number;
+  offline: number;
+  warning: number;
+  locked: number;
+  submitted: number;
+}
+
+export interface ExamSecurityLogItem {
+  id: string;
+  eventType: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  durationMs: number | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ProctorNotificationRecord {
+  id: string;
+  assignmentId?: string;
+  targetSessionId?: string | null;
+  targetStudentName?: string | null;
+  type: 'INFO' | 'WARNING' | 'URGENT';
+  message: string;
+  requireAck: boolean;
+  readCount?: number;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+async function examApiRequest<T>(
+  path: string,
+  sessionToken: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Exam-Session': sessionToken,
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  const res = await fetch(`${CLOUDFLARE_API_URL}${path}`, {
+    ...options,
+    headers,
+  });
+  let payload: unknown = null;
+  try {
+    payload = await res.json();
+  } catch {
+    payload = null;
+  }
+  if (!res.ok) {
+    const msg =
+      isRecord(payload) && typeof payload.error === 'string'
+        ? payload.error
+        : `Permintaan ujian gagal (${res.status}).`;
+    throw new Error(msg);
+  }
+  return payload as T;
+}
+
+export async function startExamSession(payload: {
+  assignmentId: string;
+  studentName: string;
+  studentClass: string;
+  studentNisn: string;
+  examDate: string;
+  token?: string;
+  existingSessionToken?: string;
+  deviceInfo?: Record<string, unknown>;
+}): Promise<StartExamSessionResponse> {
+  const data = await apiRequest<{
+    ok: true;
+    resumed: boolean;
+    rebound?: boolean;
+    serverNow: string;
+    session: ExamSessionInfo;
+    questions: Record<string, unknown>[];
+    answers: StudentAnswerMap;
+    notifications: ExamNotificationItem[];
+  }>('/api/exam/start', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+  return {
+    ...data,
+    questions: Array.isArray(data.questions)
+      ? data.questions.filter(isRecord).map(mapRowToQuestionItem)
+      : [],
+    answers: isRecord(data.answers) ? (data.answers as StudentAnswerMap) : {},
+    notifications: Array.isArray(data.notifications) ? data.notifications : [],
+  };
+}
+
+export async function sendExamHeartbeat(
+  sessionToken: string,
+  payload: {
+    currentSection?: string;
+    currentQuestionNo: number;
+    answeredCount: number;
+    isFullscreen: boolean;
+  }
+): Promise<ExamHeartbeatResponse> {
+  return examApiRequest<ExamHeartbeatResponse>('/api/exam/heartbeat', sessionToken, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function saveExamAnswer(
+  sessionToken: string,
+  payload: { questionId: string; answerValue: number | string; currentQuestionNo: number }
+): Promise<{ ok: true; savedAt: string; answeredCount: number }> {
+  return examApiRequest('/api/exam/answer', sessionToken, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function reportExamViolation(
+  sessionToken: string,
+  payload: {
+    eventType: string;
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    durationMs?: number;
+    metadata?: Record<string, unknown>;
+  }
+): Promise<{
+  ok: true;
+  violationCount: number;
+  status: ExamSessionStatus;
+  lockedReason: string | null;
+}> {
+  return examApiRequest('/api/exam/violation', sessionToken, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function ackExamNotification(
+  sessionToken: string,
+  notificationId: string
+): Promise<void> {
+  await examApiRequest(
+    `/api/exam/notifications/${encodeURIComponent(notificationId)}/ack`,
+    sessionToken,
+    { method: 'POST' }
+  );
+}
+
+export async function submitExamSession(
+  sessionToken: string,
+  answers: StudentAnswerMap
+): Promise<SubmissionReceipt> {
+  return examApiRequest<SubmissionReceipt>('/api/exam/submit', sessionToken, {
+    method: 'POST',
+    body: JSON.stringify({ answers }),
+  });
+}
+
+export async function fetchProctorSessions(
+  assignmentId?: string
+): Promise<{ kpi: ProctorKpiSummary; sessions: ProctorSessionRow[]; serverNow: string }> {
+  const qs = assignmentId ? `?assignmentId=${encodeURIComponent(assignmentId)}` : '';
+  return apiRequest(`/api/admin/proctor/sessions${qs}`, {}, true);
+}
+
+export async function fetchProctorSessionLogs(
+  sessionId: string
+): Promise<{ logs: ExamSecurityLogItem[]; notifications: ProctorNotificationRecord[] }> {
+  return apiRequest(
+    `/api/admin/proctor/sessions/${encodeURIComponent(sessionId)}/logs`,
+    {},
+    true
+  );
+}
+
+export async function proctorLockSession(sessionId: string, reason?: string): Promise<void> {
+  await apiRequest(
+    `/api/admin/proctor/sessions/${encodeURIComponent(sessionId)}/lock`,
+    { method: 'POST', body: JSON.stringify({ reason: reason ?? '' }) },
+    true
+  );
+}
+
+export async function proctorUnlockSession(
+  sessionId: string,
+  opts: { resetStrikes?: boolean; allowRebind?: boolean } = {}
+): Promise<void> {
+  await apiRequest(
+    `/api/admin/proctor/sessions/${encodeURIComponent(sessionId)}/unlock`,
+    { method: 'POST', body: JSON.stringify(opts) },
+    true
+  );
+}
+
+export async function proctorForceSubmitSession(
+  sessionId: string,
+  reason?: string
+): Promise<SubmissionReceipt> {
+  const res = await apiRequest<{ ok: true; receipt: SubmissionReceipt }>(
+    `/api/admin/proctor/sessions/${encodeURIComponent(sessionId)}/force-submit`,
+    { method: 'POST', body: JSON.stringify({ reason: reason ?? '' }) },
+    true
+  );
+  return res.receipt;
+}
+
+export async function proctorSendNotification(payload: {
+  assignmentId: string;
+  targetSessionId?: string | null;
+  type: 'INFO' | 'WARNING' | 'URGENT';
+  message: string;
+  requireAck?: boolean;
+}): Promise<void> {
+  await apiRequest(
+    '/api/admin/proctor/notifications',
+    { method: 'POST', body: JSON.stringify(payload) },
+    true
+  );
+}
+
+export async function fetchProctorNotifications(
+  assignmentId?: string
+): Promise<ProctorNotificationRecord[]> {
+  const qs = assignmentId ? `?assignmentId=${encodeURIComponent(assignmentId)}` : '';
+  const data = await apiRequest<{ notifications: ProctorNotificationRecord[] }>(
+    `/api/admin/proctor/notifications${qs}`,
+    {},
+    true
+  );
+  return Array.isArray(data.notifications) ? data.notifications : [];
 }
