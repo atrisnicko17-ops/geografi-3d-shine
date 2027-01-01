@@ -34,7 +34,24 @@ export interface StudentAccountProfile {
   fullName: string;
   className: string;
   avatarId: string;
+  mustChangePin?: boolean;
+  photoDataUrl?: string | null;
   createdAt?: string;
+}
+
+export interface StudentActivityRow {
+  id: string;
+  student_nisn?: string;
+  subject_id: SubjectId;
+  activity_type: 'video' | 'material';
+  item_id: string;
+  item_title: string;
+  progress_pct: number;
+  watched_seconds: number;
+  duration_seconds: number;
+  read_sections: number;
+  total_sections: number;
+  last_seen_at: string;
 }
 
 export interface StudentQuizHistoryItem {
@@ -70,6 +87,8 @@ export interface AdminStudentAccountRow {
   full_name: string;
   class_name: string;
   avatar_id: string;
+  must_change_pin?: number;
+  photo_data_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -80,40 +99,48 @@ export interface SubjectMetaInfo {
   shortName: string;
   chaptersLabel: string;
   accent: string;
+  ink: string;
   softBg: string;
   border: string;
   tagline: string;
 }
 
+/**
+ * Distinct, WCAG AA-verified identity colors for instant visual recognition
+ * across navigation, headers, videos, quizzes, materials, and Block Tests.
+ */
 export const SUBJECT_META: Record<SubjectId, SubjectMetaInfo> = {
   geografi: {
     id: 'geografi',
     name: 'Geografi X',
     shortName: 'Geografi',
     chaptersLabel: 'Bab 4, 5 & 6',
-    accent: '#C84B31',
-    softBg: '#FDF1EE',
-    border: '#F0CFC7',
-    tagline: 'Dinamika Litosfer, Atmosfer, dan Hidrosfer dengan observasi 3D interaktif.',
+    accent: '#0F766E',
+    ink: '#115E59',
+    softBg: '#F0FDFA',
+    border: '#99F6E4',
+    tagline: 'Litosfer, Atmosfer, dan Hidrosfer',
   },
   antropologi: {
     id: 'antropologi',
     name: 'Antropologi X',
     shortName: 'Antropologi',
     chaptersLabel: 'Bab 2 & Bab 3',
-    accent: '#9A6B16',
-    softBg: '#FBF5E8',
-    border: '#E9D6AC',
-    tagline: 'Penggolongan sosial (diferensiasi horizontal) dan strata sosial (stratifikasi vertikal) di Indonesia.',
+    accent: '#B45309',
+    ink: '#92400E',
+    softBg: '#FFFBEB',
+    border: '#FDE68A',
+    tagline: 'Diferensiasi dan Stratifikasi Sosial',
   },
   pkn: {
     id: 'pkn',
     name: 'Pendidikan Pancasila X',
     shortName: 'PKN',
     chaptersLabel: 'Bab 3 & Bab 4',
-    accent: '#B91C1C',
-    softBg: '#FCEEEE',
-    border: '#ECC6C6',
-    tagline: 'Bhinneka Tunggal Ika, gotong royong Nusantara, NKRI, hak-kewajiban, dan bela negara.',
+    accent: '#BE123C',
+    ink: '#9F1239',
+    softBg: '#FFF1F2',
+    border: '#FECDD3',
+    tagline: 'Bhinneka Tunggal Ika, NKRI, dan Bela Negara',
   },
 };

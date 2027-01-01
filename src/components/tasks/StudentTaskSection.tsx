@@ -10,7 +10,6 @@ import {
   Layers,
   Lock,
   Mountain,
-  Radio,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -54,6 +53,8 @@ export interface StudentTaskSectionProps {
   refreshTrigger?: number;
   /** Pintasan kembali ke panggung eksplorasi 3D Bab terkait */
   onJumpToSphere?: (sphere: Exclude<SphereId, 'overview'>) => void;
+  /** Pintasan ke halaman materi sesuai mata pelajaran */
+  onJumpToSubjectMaterial?: (subjectId: SubjectId) => void;
   /** Opsional: memberi tahu komponen induk (mis. badge Navbar) saat status live berubah */
   onPortalStatusChange?: (status: {
     globalPortalOpen: boolean;
@@ -77,114 +78,114 @@ interface SphereVisualTheme {
 
 const SPHERE_THEMES: Record<TaskAssignmentMeta['sphere'], SphereVisualTheme> = {
   litosfer: {
-    chapterLabel: 'Bab 4 · Dinamika Litosfer',
-    accentHex: '#E06D3B',
-    badgeBg: 'bg-[#2B160D]',
-    badgeText: 'text-[#FFC3A8]',
-    badgeBorder: 'border-[#7C3A1E]',
-    prepHeading: 'Materi 3D & Kasat Mata Litosfer yang perlu kamu kuasai sebelum misi dibuka:',
+    chapterLabel: 'Geografi · Bab 4 Litosfer',
+    accentHex: '#0F766E',
+    badgeBg: 'bg-[#F0FDFA]',
+    badgeText: 'text-[#115E59]',
+    badgeBorder: 'border-[#99F6E4]',
+    prepHeading: 'Materi Geografi Bab 4 yang perlu ditinjau:',
     prepChecklist: [
-      'Bandingkan penampang 3D Kerak Benua (Sial) vs Kerak Samudra (Sima) di zona subduksi Indonesia.',
-      'Amati foto kasat mata dapur magma, stratovolcano, serta mekanisme patahan dan hiposentrum gempa.',
-      'Pelajari siklus batuan (beku, sedimen, metamorf) dan profil horizon tanah pada katalog materi mendalam.',
+      'Bandingkan Kerak Benua (Sial) dan Kerak Samudra (Sima) di zona subduksi.',
+      'Tinjau dapur magma, stratovolcano, patahan, dan hiposentrum gempa.',
+      'Pelajari siklus batuan serta profil horizon tanah di Indonesia.',
     ],
     targetSphere: 'litosfer',
   },
   atmosfer: {
-    chapterLabel: 'Bab 5 · Dinamika Atmosfer',
-    accentHex: '#38BDF8',
-    badgeBg: 'bg-[#0B253A]',
-    badgeText: 'text-[#BAE6FD]',
-    badgeBorder: 'border-[#1E567F]',
-    prepHeading: 'Materi 3D & Kasat Mata Atmosfer yang perlu kamu amati sebelum misi dibuka:',
+    chapterLabel: 'Geografi · Bab 5 Atmosfer',
+    accentHex: '#0F766E',
+    badgeBg: 'bg-[#F0FDFA]',
+    badgeText: 'text-[#115E59]',
+    badgeBorder: 'border-[#99F6E4]',
+    prepHeading: 'Materi Geografi Bab 5 yang perlu ditinjau:',
     prepChecklist: [
-      'Telusuri kolom vertikal 3D dari Troposfer (pusat cuaca & awan Cumulonimbus) hingga Eksosfer.',
-      'Cermati fungsi perisai Ozon (O₃) di Stratosfer, ablasi meteor di Mesosfer, dan aurora di Termosfer.',
-      'Pahami pola angin Monsun, klasifikasi iklim Indonesia, serta dampak El Niño dan La Niña.',
+      'Amati kolom vertikal atmosfer dari Troposfer hingga Eksosfer.',
+      'Cermati peran lapisan ozon, ablasi meteor, dan gejala aurora.',
+      'Pahami angin monsun, klasifikasi iklim, El Niño, dan La Niña.',
     ],
     targetSphere: 'atmosfer',
   },
   hidrosfer: {
-    chapterLabel: 'Bab 6 · Dinamika Hidrosfer',
-    accentHex: '#14B8A6',
-    badgeBg: 'bg-[#082A28]',
-    badgeText: 'text-[#99F6E4]',
-    badgeBorder: 'border-[#176660]',
-    prepHeading: 'Materi 3D & Kasat Mata Hidrosfer yang perlu kamu teliti sebelum misi dibuka:',
+    chapterLabel: 'Geografi · Bab 6 Hidrosfer',
+    accentHex: '#0F766E',
+    badgeBg: 'bg-[#F0FDFA]',
+    badgeText: 'text-[#115E59]',
+    badgeBorder: 'border-[#99F6E4]',
+    prepHeading: 'Materi Geografi Bab 6 yang perlu ditinjau:',
     prepChecklist: [
-      'Ikuti alur 3D siklus hidrologi mulai dari evaporasi, DAS sungai hulu-hilir, hingga akuifer air tanah.',
-      'Inspeksi morfologi dasar laut: Zona Litoral-Neritik (terumbu karang), Lereng Batial, hingga Palung Abisal.',
-      'Pelajari pola aliran sungai serta batas wilayah laut Indonesia (Teritorial, Landas Kontinen, dan ZEE).',
+      'Ikuti alur siklus hidrologi, DAS hulu–hilir, dan akuifer air tanah.',
+      'Inspeksi zona dasar laut dari Litoral–Neritik hingga Palung Abisal.',
+      'Tinjau pola aliran sungai dan batas wilayah laut UNCLOS 1982.',
     ],
     targetSphere: 'hidrosfer',
   },
   evaluasi: {
-    chapterLabel: 'Evaluasi Terpadu · Fase E',
-    accentHex: '#F59E0B',
-    badgeBg: 'bg-[#2B1F09]',
-    badgeText: 'text-[#FDE68A]',
-    badgeBorder: 'border-[#785313]',
-    prepHeading: 'Persiapan Evaluasi Terpadu (Block Test) Kelas 10:',
+    chapterLabel: 'Geografi · Evaluasi Terpadu',
+    accentHex: '#0F766E',
+    badgeBg: 'bg-[#F0FDFA]',
+    badgeText: 'text-[#115E59]',
+    badgeBorder: 'border-[#99F6E4]',
+    prepHeading: 'Persiapan evaluasi terpadu Geografi:',
     prepChecklist: [
-      'Hubungkan interaksi nyata antar konsep utama pada bab yang sedang diujikan.',
-      'Uji pemahaman awalmu menggunakan Kuis Interaktif di masing-masing bab.',
-      'Tinjau kembali istilah kunci dan studi kasus nyata di Indonesia.',
+      'Hubungkan keterkaitan Litosfer, Atmosfer, dan Hidrosfer di Indonesia.',
+      'Ulangi latihan kuis di masing-masing bab sebelum sesi dibuka.',
+      'Periksa kembali glosarium dan contoh fenomena nyata.',
     ],
     targetSphere: null,
   },
   'ant-bab2': {
-    chapterLabel: 'Bab 2 · Diferensiasi Sosial (Antropologi)',
-    accentHex: '#D99B26',
-    badgeBg: 'bg-[#2B200B]',
-    badgeText: 'text-[#FDE68A]',
-    badgeBorder: 'border-[#7A5918]',
-    prepHeading: 'Persiapan Blok Tes Antropologi Bab 2 — Diferensiasi Sosial:',
+    chapterLabel: 'Antropologi · Bab 2 Diferensiasi Sosial',
+    accentHex: '#B45309',
+    badgeBg: 'bg-[#FFFBEB]',
+    badgeText: 'text-[#92400E]',
+    badgeBorder: 'border-[#FDE68A]',
+    prepHeading: 'Materi Antropologi Bab 2 yang perlu ditinjau:',
     prepChecklist: [
-      'Pahami perbedaan penggolongan horizontal (diferensiasi) dan vertikal (stratifikasi).',
-      'Pelajari fakta ilmiah ras (99,9% DNA identik), 1.340 suku, 718 bahasa daerah, dan sistem klan Nusantara.',
-      'Tinjau kembali Putusan MK 97/2016 serta dimensi Indeks Kerukunan Umat Beragama (IKUB) 2025.',
+      'Bedakan penggolongan horizontal (diferensiasi) dan vertikal (stratifikasi).',
+      'Pelajari fakta 99,9% DNA identik, 1.340 suku, 718 bahasa, dan sistem klan Nusantara.',
+      'Tinjau Putusan MK 97/2016 serta dimensi IKUB 2025.',
     ],
     targetSphere: null,
   },
   'ant-bab3': {
-    chapterLabel: 'Bab 3 · Stratifikasi Sosial (Antropologi)',
-    accentHex: '#6E9A54',
-    badgeBg: 'bg-[#132613]',
-    badgeText: 'text-[#C6F6D5]',
-    badgeBorder: 'border-[#2E5D30]',
-    prepHeading: 'Persiapan Blok Tes Antropologi Bab 3 — Stratifikasi Sosial:',
+    chapterLabel: 'Antropologi · Bab 3 Stratifikasi Sosial',
+    accentHex: '#B45309',
+    badgeBg: 'bg-[#FFFBEB]',
+    badgeText: 'text-[#92400E]',
+    badgeBorder: 'border-[#FDE68A]',
+    prepHeading: 'Materi Antropologi Bab 3 yang perlu ditinjau:',
     prepChecklist: [
-      'Kuasai 4 dasar pelapisan sosial: kekayaan, kekuasaan, kehormatan, dan ilmu pengetahuan.',
-      'Bandingkan sifat stratifikasi tertutup, terbuka, dan campuran beserta arah mobilitas sosial.',
-      'Pahami klasifikasi ekonomi–sosial–politik serta prinsip keadilan kesempatan dan empati sosial.',
+      'Kuasai 4 dasar pelapisan: kekayaan, kekuasaan, kehormatan, dan ilmu pengetahuan.',
+      'Bandingkan stratifikasi tertutup, terbuka, campuran, dan arah mobilitas sosial.',
+      'Pahami klasifikasi ekonomi–sosial–politik serta etika kajian sosial.',
     ],
     targetSphere: null,
   },
   'pkn-bab3': {
-    chapterLabel: 'Bab 3 · Bhinneka Tunggal Ika (PKN)',
-    accentHex: '#E05252',
-    badgeBg: 'bg-[#2B1212]',
-    badgeText: 'text-[#FECACA]',
-    badgeBorder: 'border-[#7F2929]',
-    prepHeading: 'Persiapan Blok Tes Pendidikan Pancasila Bab 3 — Bhinneka Tunggal Ika:',
+    chapterLabel: 'PKN · Bab 3 Bhinneka Tunggal Ika',
+    accentHex: '#BE123C',
+    badgeBg: 'bg-[#FFF1F2]',
+    badgeText: 'text-[#9F1239]',
+    badgeBorder: 'border-[#FECDD3]',
+    prepHeading: 'Materi Pendidikan Pancasila Bab 3 yang perlu ditinjau:',
     prepChecklist: [
-      'Tinjau asal-usul semboyan Kitab Sutasoma, makna bulu Garuda, dan UU No. 24 Tahun 2009.',
-      'Pahami 5 tradisi gotong royong Nusantara dan 4 jenis gotong royong menurut Koentjaraningrat.',
-      'Kuasai prinsip ekonomi Pancasila (koperasi & asas kekeluargaan) dan sikap anti-SARA.',
+      'Tinjau sejarah semboyan Kitab Sutasoma, makna Garuda, dan UU 24/2009.',
+      'Pelajari 5 tradisi gotong royong Nusantara dan 4 jenis menurut Koentjaraningrat.',
+      'Pahami asas kekeluargaan, koperasi, dan sikap menolak isu SARA.',
     ],
     targetSphere: null,
   },
   'pkn-bab4': {
-    chapterLabel: 'Bab 4 · NKRI & Bela Negara (PKN)',
-    accentHex: '#64748B',
-    badgeBg: 'bg-[#141D2A]',
-    badgeText: 'text-[#CBD5E1]',
-    badgeBorder: 'border-[#334155]',
-    prepHeading: 'Persiapan Blok Tes Pendidikan Pancasila Bab 4 — NKRI & Bela Negara:',
+    chapterLabel: 'PKN · Bab 4 NKRI & Bela Negara',
+    accentHex: '#BE123C',
+    badgeBg: 'bg-[#FFF1F2]',
+    badgeText: 'text-[#9F1239]',
+    badgeBorder: 'border-[#FECDD3]',
+    prepHeading: 'Materi Pendidikan Pancasila Bab 4 yang perlu ditinjau:',
     prepChecklist: [
-      'Pahami keseimbangan hak dan kewajiban warga di lingkungan sekolah, masyarakat, dan negara.',
+      'Pahami keseimbangan hak dan kewajiban di sekolah, masyarakat, dan negara.',
       'Kuasai asas kewarganegaraan: ius sanguinis, ius soli, apatride, dan bipatride.',
-      'Review Pasal 27–30 UUD 1945 serta bentuk bela negara pelajar, profesi, dan TNI/Polri.',
+      'Review Pasal 27–30 UUD 1945 serta bentuk bela negara pelajar dan profesi.',
     ],
     targetSphere: null,
   },
@@ -195,8 +196,9 @@ const LOCKED_PREVIEW_FALLBACKS: TaskAssignmentMeta[] = [
     id: 'preview-litosfer',
     slug: 'misi-ekspedisi-litosfer',
     sphere: 'litosfer',
-    title: 'Jurnal Ekspedisi Litosfer & Tektonik Kepulauan Indonesia',
-    subtitle: 'Analisis struktur lapisan Bumi, tektonisme, vulkanisme, seisme, dan pedosfer.',
+    subjectId: 'geografi',
+    title: 'Blok Tes Litosfer',
+    subtitle: 'Struktur lapisan Bumi, tektonisme, vulkanisme, gempa, dan tanah.',
     estimatedMinutes: 30,
     totalPoints: 100,
     isOpen: false,
@@ -208,8 +210,9 @@ const LOCKED_PREVIEW_FALLBACKS: TaskAssignmentMeta[] = [
     id: 'preview-atmosfer',
     slug: 'lkpd-investigasi-atmosfer',
     sphere: 'atmosfer',
-    title: 'LKPD Investigasi Lapisan Atmosfer & Cuaca Ekstrem',
-    subtitle: 'Observasi gradien suhu vertikal atmosfer, dinamika awan, dan klasifikasi iklim.',
+    subjectId: 'geografi',
+    title: 'Blok Tes Atmosfer',
+    subtitle: 'Lapisan atmosfer, cuaca ekstrem, dan klasifikasi iklim.',
     estimatedMinutes: 30,
     totalPoints: 100,
     isOpen: false,
@@ -221,8 +224,9 @@ const LOCKED_PREVIEW_FALLBACKS: TaskAssignmentMeta[] = [
     id: 'preview-hidrosfer',
     slug: 'jurnal-lapangan-hidrosfer',
     sphere: 'hidrosfer',
-    title: 'Jurnal Lapangan Siklus Hidrologi, DAS & Batimetri Laut',
-    subtitle: 'Kajian perairan darat, konservasi air tanah, dan zona kedalaman samudra Nusantara.',
+    subjectId: 'geografi',
+    title: 'Blok Tes Hidrosfer',
+    subtitle: 'Siklus hidrologi, DAS, air tanah, dan morfologi laut.',
     estimatedMinutes: 30,
     totalPoints: 100,
     isOpen: false,
@@ -231,12 +235,55 @@ const LOCKED_PREVIEW_FALLBACKS: TaskAssignmentMeta[] = [
     dueAt: null,
   },
   {
-    id: 'preview-evaluasi',
-    slug: 'block-test-geosfer-fase-e',
-    sphere: 'evaluasi',
-    title: 'Block Test Semester Genap — Integrasi Sistem Geosfer Fase E',
-    subtitle: 'Evaluasi komprehensif keterkaitan Litosfer, Atmosfer, dan Hidrosfer di Indonesia.',
-    estimatedMinutes: 45,
+    id: 'preview-ant-bab2',
+    slug: 'blok-tes-ant-bab2',
+    sphere: 'ant-bab2',
+    subjectId: 'antropologi',
+    title: 'Blok Tes Diferensiasi Sosial',
+    subtitle: 'Penggolongan horizontal, ras, suku, kekerabatan, agama, dan gender.',
+    estimatedMinutes: 35,
+    totalPoints: 100,
+    isOpen: false,
+    teacherNote: null,
+    openedAt: null,
+    dueAt: null,
+  },
+  {
+    id: 'preview-ant-bab3',
+    slug: 'blok-tes-ant-bab3',
+    sphere: 'ant-bab3',
+    subjectId: 'antropologi',
+    title: 'Blok Tes Stratifikasi Sosial',
+    subtitle: '4 dasar pelapisan, sifat, mobilitas, dan keadilan sosial.',
+    estimatedMinutes: 35,
+    totalPoints: 100,
+    isOpen: false,
+    teacherNote: null,
+    openedAt: null,
+    dueAt: null,
+  },
+  {
+    id: 'preview-pkn-bab3',
+    slug: 'blok-tes-pkn-bab3',
+    sphere: 'pkn-bab3',
+    subjectId: 'pkn',
+    title: 'Blok Tes Bhinneka Tunggal Ika',
+    subtitle: 'Semboyan negara, gotong royong Nusantara, dan ekonomi kekeluargaan.',
+    estimatedMinutes: 35,
+    totalPoints: 100,
+    isOpen: false,
+    teacherNote: null,
+    openedAt: null,
+    dueAt: null,
+  },
+  {
+    id: 'preview-pkn-bab4',
+    slug: 'blok-tes-pkn-bab4',
+    sphere: 'pkn-bab4',
+    subjectId: 'pkn',
+    title: 'Blok Tes NKRI & Bela Negara',
+    subtitle: 'Hak–kewajiban, asas kewarganegaraan, dan Pasal 27–30 UUD 1945.',
+    estimatedMinutes: 35,
     totalPoints: 100,
     isOpen: false,
     teacherNote: null,
@@ -270,6 +317,7 @@ export function StudentTaskSection({
   studentProfile,
   refreshTrigger = 0,
   onJumpToSphere,
+  onJumpToSubjectMaterial,
   onPortalStatusChange,
   onOpenAdminPanel,
 }: StudentTaskSectionProps): React.ReactElement {
@@ -859,59 +907,53 @@ export function StudentTaskSection({
     ? SPHERE_THEMES[selectedAssignment.sphere] ?? SPHERE_THEMES.evaluasi
     : SPHERE_THEMES.evaluasi;
 
+  const effectiveSubject: SubjectId = subjectId ?? 'geografi';
+
   return (
     <section
       id="misi-tugas-section"
       aria-labelledby="misi-tugas-heading"
-      className="w-full bg-[#071018] text-[#EEF5FA] border-t border-[#1D334A] py-14 px-4 sm:px-6 lg:px-8"
+      className="w-full text-[#111827]"
     >
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header Bar Observatorium Misi */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-6 border-b border-[#1D334A]">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0E1A26] border border-[#1D334A] text-xs font-medium text-[#9EB5C9]">
-              <Radio
-                className={`w-3.5 h-3.5 ${
-                  openAssignmentsCount > 0 ? 'text-[#10B981]' : 'text-[#F59E0B]'
-                }`}
-                aria-hidden="true"
-              />
-              <span>
-                Sinkronisasi Langsung Server Guru
-                {lastSyncedAt ? ` · ${lastSyncedAt}` : ''}
-              </span>
-            </div>
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-[#E4E7EC]">
+          <div className="space-y-1">
             <h2
               id="misi-tugas-heading"
-              className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#EEF5FA]"
+              className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]"
             >
-              Misi & Evaluasi Eksplorasi Kelas 10
+              Blok Tes{' '}
+              {effectiveSubject === 'antropologi'
+                ? 'Antropologi X'
+                : effectiveSubject === 'pkn'
+                  ? 'Pendidikan Pancasila X'
+                  : 'Geografi X'}
             </h2>
-            <p className="text-sm sm:text-base text-[#9EB5C9] leading-relaxed">
-              Setiap paket misi dikunci secara bawaan agar kamu dapat mengamati model 3D dan bukti
-              kasat mata terlebih dahulu. Begitu Guru membuka akses di kelas, lembar misi di bawah
-              ini terbuka otomatis secara waktu nyata tanpa perlu memuat ulang halaman.
-            </p>
+            {lastSyncedAt ? (
+              <p className="text-xs text-[#6B7280] tabular-nums">
+                Diperbarui {lastSyncedAt}
+              </p>
+            ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Status Gerbang Portal */}
+          <div className="flex flex-wrap items-center gap-2">
             <div
-              className={`inline-flex items-center gap-2.5 min-h-[44px] px-4 py-2 rounded-xl border text-sm font-medium ${
+              className={`inline-flex items-center gap-2 min-h-[38px] px-3 rounded-lg border text-xs font-medium ${
                 openAssignmentsCount > 0
-                  ? 'bg-[#08281E] border-[#176348] text-[#A7F3D0]'
-                  : 'bg-[#261B0A] border-[#6E4D16] text-[#FDE68A]'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-[#F1F3F6] border-[#E4E7EC] text-[#4B5563]'
               }`}
             >
               {openAssignmentsCount > 0 ? (
                 <>
-                  <Unlock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{openAssignmentsCount} Paket Misi Dibuka Guru</span>
+                  <Unlock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{openAssignmentsCount} paket dibuka</span>
                 </>
               ) : (
                 <>
-                  <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Terkunci — Menunggu Guru Membuka Akses</span>
+                  <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Terkunci</span>
                 </>
               )}
             </div>
@@ -920,24 +962,23 @@ export function StudentTaskSection({
               type="button"
               onClick={() => void loadPortalSnapshot()}
               disabled={isLoadingPortal}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0E1A26] hover:bg-[#132334] border border-[#1D334A] text-sm font-medium text-[#EEF5FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] disabled:opacity-60"
-              title="Segarkan status portal tugas"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-white hover:bg-[#F7F8FA] border border-[#E4E7EC] text-xs font-medium text-[#111827] transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
-                className={`w-4 h-4 ${isLoadingPortal ? 'animate-spin' : ''}`}
+                className={`w-3.5 h-3.5 ${isLoadingPortal ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              <span>Segarkan Status</span>
+              <span>Muat ulang</span>
             </button>
 
             {onOpenAdminPanel && (
               <button
                 type="button"
                 onClick={onOpenAdminPanel}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#132334] hover:bg-[#1A3047] border border-[#284766] text-sm font-medium text-[#EEF5FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#111827] hover:bg-[#1F2937] text-xs font-medium text-white transition-colors cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
-                <span>Panel Guru</span>
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Pengaturan</span>
               </button>
             )}
           </div>
@@ -945,11 +986,11 @@ export function StudentTaskSection({
 
         {/* Pengumuman Global Guru jika ada */}
         {effectivePortalNote && effectivePortalNote.trim().length > 0 && (
-          <div className="rounded-xl bg-[#0E1A26] border border-[#1D334A] p-4 flex items-start gap-3">
-            <BookOpen className="w-5 h-5 text-[#38BDF8] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-sm leading-relaxed">
-              <span className="font-semibold text-[#EEF5FA]">Catatan Portal Guru: </span>
-              <span className="text-[#9EB5C9]">{effectivePortalNote}</span>
+          <div className="rounded-xl bg-white border border-[#E4E7EC] p-4 flex items-start gap-3">
+            <BookOpen className="w-4 h-4 text-[#4B5563] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-xs sm:text-sm leading-relaxed text-[#374151]">
+              <span className="font-semibold text-[#111827]">Catatan Guru: </span>
+              {effectivePortalNote}
             </div>
           </div>
         )}
@@ -957,23 +998,19 @@ export function StudentTaskSection({
         {portalLoadError && (
           <div
             role="alert"
-            className="rounded-xl bg-[#2A1215] border border-[#7F2730] p-4 flex items-start gap-3 text-sm text-[#FECDD3]"
+            className="rounded-xl bg-rose-50 border border-rose-200 p-4 flex items-start gap-3 text-xs sm:text-sm text-rose-800"
           >
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p className="font-semibold">Gangguan sinkronisasi status tugas</p>
-              <p className="mt-0.5 text-[#FDA4AF]">{portalLoadError}</p>
-            </div>
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{portalLoadError}</span>
           </div>
         )}
 
-        {/* Grid Utama: Daftar 4 Paket Misi (Kiri) + Ruang Kerja / Brankas Misi (Kanan) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Daftar Paket Misi */}
+        {/* Grid Utama: Daftar Paket (Kiri) + Detail Paket (Kanan) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div
             role="tablist"
-            aria-label="Daftar Paket Misi Geografi Kelas 10"
-            className="lg:col-span-5 space-y-3"
+            aria-label="Daftar paket Blok Tes"
+            className="lg:col-span-5 space-y-2.5"
           >
             {displayAssignments.map((assignment) => {
               const theme = SPHERE_THEMES[assignment.sphere] ?? SPHERE_THEMES.evaluasi;
@@ -995,53 +1032,53 @@ export function StudentTaskSection({
                   style={{
                     borderLeftColor: isSelected ? theme.accentHex : undefined,
                   }}
-                  className={`w-full text-left rounded-2xl border p-4 sm:p-5 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                  className={`w-full text-left rounded-xl border p-4 transition-colors cursor-pointer min-h-[44px] ${
                     isSelected
-                      ? 'bg-[#132334] border-[#2E4F73] border-l-4'
-                      : 'bg-[#0E1A26] hover:bg-[#112030] border-[#1D334A]'
+                      ? 'bg-white border-[#CBD5E1] border-l-4'
+                      : 'bg-white hover:bg-[#FAFBFD] border-[#E4E7EC]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder}`}
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder}`}
                     >
                       {renderSphereIcon(assignment.sphere)}
                       <span>{theme.chapterLabel}</span>
                     </span>
 
                     {hasSubmitted ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#092C20] border border-[#17664B] text-xs font-semibold text-[#A7F3D0]">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-700">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                         <span>Terkirim</span>
                       </span>
                     ) : isAccessible ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#092C20] border border-[#17664B] text-xs font-semibold text-[#A7F3D0]">
-                        <Unlock className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Dibuka Guru</span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-700">
+                        <Unlock className="w-3 h-3" aria-hidden="true" />
+                        <span>Dibuka</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#261B0A] border border-[#6E4D16] text-xs font-semibold text-[#FDE68A]">
-                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F1F3F6] border border-[#E4E7EC] text-[11px] font-medium text-[#6B7280]">
+                        <Lock className="w-3 h-3" aria-hidden="true" />
                         <span>Terkunci</span>
                       </span>
                     )}
                   </div>
 
-                  <h3 className="font-display text-base sm:text-lg font-semibold text-[#EEF5FA] leading-snug">
+                  <h3 className="text-sm sm:text-[15px] font-semibold text-[#111827] leading-snug">
                     {assignment.title}
                   </h3>
-                  <p className="mt-1 text-xs sm:text-sm text-[#9EB5C9] line-clamp-2 leading-relaxed">
+                  <p className="mt-1 text-xs text-[#6B7280] line-clamp-2 leading-relaxed">
                     {assignment.subtitle}
                   </p>
 
-                  <div className="mt-3.5 pt-3 border-t border-[#1D334A] flex items-center gap-4 text-xs text-[#9EB5C9] tabular-nums">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
-                      <span>Estimasi {assignment.estimatedMinutes} menit</span>
+                  <div className="mt-3 pt-2.5 border-t border-[#F1F3F6] flex items-center gap-4 text-[11px] text-[#6B7280] tabular-nums">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{assignment.estimatedMinutes} menit</span>
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Award className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
-                      <span>Total {assignment.totalPoints} poin</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{assignment.totalPoints} poin</span>
                     </span>
                   </div>
                 </button>
@@ -1049,80 +1086,71 @@ export function StudentTaskSection({
             })}
           </div>
 
-          {/* Panel Detail Misi Terpilih */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#0E1A26] border border-[#1D334A] overflow-hidden">
+          {/* Panel Detail Paket Terpilih */}
+          <div className="lg:col-span-7 rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden">
             {selectedAssignment ? (
               <>
-                {/* Header Detail Misi */}
                 <div
-                  className="p-6 sm:p-7 border-b border-[#1D334A] bg-[#101E2C]"
+                  className="p-5 sm:p-6 border-b border-[#E4E7EC] bg-white"
                   style={{ borderTop: `3px solid ${selectedTheme.accentHex}` }}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-semibold ${selectedTheme.badgeBg} ${selectedTheme.badgeText} ${selectedTheme.badgeBorder}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[11px] font-medium ${selectedTheme.badgeBg} ${selectedTheme.badgeText} ${selectedTheme.badgeBorder}`}
                     >
                       {renderSphereIcon(selectedAssignment.sphere)}
                       <span>{selectedTheme.chapterLabel}</span>
                     </span>
 
-                    <div className="flex items-center gap-3 text-xs sm:text-sm text-[#9EB5C9] tabular-nums">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
-                        <span>{selectedAssignment.estimatedMinutes} menit</span>
-                      </span>
+                    <div className="flex items-center gap-2.5 text-xs text-[#6B7280] tabular-nums">
+                      <span>{selectedAssignment.estimatedMinutes} menit</span>
                       <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Award className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-                        <span>{selectedAssignment.totalPoints} poin</span>
-                      </span>
+                      <span>{selectedAssignment.totalPoints} poin</span>
                     </div>
                   </div>
 
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#EEF5FA]">
+                  <h3 className="text-lg sm:text-xl font-semibold text-[#111827]">
                     {selectedAssignment.title}
                   </h3>
-                  <p className="mt-1.5 text-sm text-[#9EB5C9] leading-relaxed">
+                  <p className="mt-1 text-xs sm:text-sm text-[#6B7280] leading-relaxed">
                     {selectedAssignment.subtitle}
                   </p>
                 </div>
 
-                {/* KONDISI 1: TERKUNCI (!globalPortalOpen || !assignment.isOpen) */}
+                {/* KONDISI 1: TERKUNCI */}
                 {!isSelectedUnlocked ? (
-                  <div className="p-6 sm:p-7 space-y-6">
-                    {/* Banner Status Kunci Tanpa Bocoran Soal */}
-                    <div className="rounded-xl bg-[#231909] border border-[#6E4D16] p-5 flex flex-col sm:flex-row sm:items-start gap-4">
-                      <div className="w-11 h-11 rounded-xl bg-[#38270D] border border-[#8A611C] flex items-center justify-center shrink-0">
-                        <Lock className="w-5 h-5 text-[#FDE68A]" aria-hidden="true" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <h4 className="font-display text-base sm:text-lg font-semibold text-[#FEF3C7]">
-                          Terkunci — Menunggu Guru Membuka Akses
+                  <div className="p-5 sm:p-6 space-y-5">
+                    <div className="rounded-xl bg-[#F7F8FA] border border-[#E4E7EC] p-4 flex items-start gap-3">
+                      <span className="w-9 h-9 rounded-lg bg-white border border-[#E4E7EC] flex items-center justify-center shrink-0">
+                        <Lock className="w-4 h-4 text-[#4B5563]" aria-hidden="true" />
+                      </span>
+                      <div className="space-y-1">
+                        <h4 className="text-sm font-semibold text-[#111827]">
+                          Belum dibuka oleh Guru
                         </h4>
-                        <p className="text-sm text-[#FDE68A]/90 leading-relaxed">
-                          {!effectiveGlobalOpen
-                            ? 'Gerbang utama Portal Evaluasi masih dikunci oleh Guru. Seluruh butir soal diamankan di server dan baru dikirim ke perangkatmu tepat saat Guru membuka sesi.'
-                            : 'Portal evaluasi sudah aktif, namun paket tugas untuk bab ini belum dibuka oleh Guru. Tetap di halaman ini atau pelajari kembali model 3D terlebih dahulu.'}
+                        <p className="text-xs text-[#6B7280] leading-relaxed">
+                          Soal akan tampil otomatis setelah sesi dibuka. Tinjau materi di bawah ini sambil menunggu.
                         </p>
                       </div>
                     </div>
 
-                    {/* Panduan Eksplorasi 3D Sambil Menunggu */}
-                    <div className="rounded-xl bg-[#09131D] border border-[#1D334A] p-5 space-y-4">
-                      <div className="flex items-center gap-2.5">
-                        <Compass className="w-5 h-5 text-[#38BDF8] shrink-0" aria-hidden="true" />
-                        <h4 className="font-display text-base font-semibold text-[#EEF5FA]">
-                          {selectedTheme.prepHeading}
-                        </h4>
-                      </div>
-
-                      <ul className="space-y-3">
+                    <div className="space-y-3">
+                      <h4 className="text-xs sm:text-sm font-semibold text-[#111827]">
+                        {selectedTheme.prepHeading}
+                      </h4>
+                      <ul className="space-y-2.5">
                         {selectedTheme.prepChecklist.map((tip, index) => (
                           <li
                             key={index}
-                            className="flex items-start gap-3 text-sm text-[#9EB5C9] leading-relaxed"
+                            className="flex items-start gap-2.5 text-xs sm:text-sm text-[#4B5563] leading-relaxed"
                           >
-                            <span className="w-6 h-6 rounded-full bg-[#132334] border border-[#24405E] text-xs font-semibold text-[#EEF5FA] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                            <span
+                              className="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums border"
+                              style={{
+                                borderColor: selectedTheme.accentHex,
+                                color: selectedTheme.accentHex,
+                              }}
+                            >
                               {index + 1}
                             </span>
                             <span>{tip}</span>
@@ -1131,9 +1159,27 @@ export function StudentTaskSection({
                       </ul>
                     </div>
 
-                    {/* Tombol Pintas Eksplorasi 3D Bab Ini */}
-                    <div className="pt-2 flex flex-wrap items-center gap-3">
-                      {selectedTheme.targetSphere ? (
+                    {/* Tombol Pintas STRICTLY sesuai mapel masing-masing */}
+                    <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                      {effectiveSubject === 'antropologi' ? (
+                        <button
+                          type="button"
+                          onClick={() => onJumpToSubjectMaterial?.('antropologi')}
+                          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                        >
+                          <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Buka Materi Antropologi</span>
+                        </button>
+                      ) : effectiveSubject === 'pkn' ? (
+                        <button
+                          type="button"
+                          onClick={() => onJumpToSubjectMaterial?.('pkn')}
+                          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#BE123C] hover:bg-[#9F1239] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                        >
+                          <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Buka Materi Pendidikan Pancasila</span>
+                        </button>
+                      ) : selectedTheme.targetSphere ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -1141,36 +1187,36 @@ export function StudentTaskSection({
                               handleJumpExplore(selectedTheme.targetSphere);
                             }
                           }}
-                          className="inline-flex items-center justify-center gap-2.5 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#04131E] font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BAE6FD]"
+                          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                         >
                           <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>Kembali Eksplorasi 3D Bab Ini</span>
+                          <span>Buka Materi 3D {selectedTheme.targetSphere}</span>
                         </button>
                       ) : (
                         <>
                           <button
                             type="button"
                             onClick={() => handleJumpExplore('litosfer')}
-                            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#2B160D] hover:bg-[#3A1E12] border border-[#7C3A1E] text-[#FFC3A8] font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E06D3B]"
+                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
                           >
-                            <Mountain className="w-4 h-4" aria-hidden="true" />
-                            <span>Eksplorasi 3D Litosfer</span>
+                            <Mountain className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Litosfer</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleJumpExplore('atmosfer')}
-                            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0B253A] hover:bg-[#10324E] border border-[#1E567F] text-[#BAE6FD] font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
                           >
-                            <Wind className="w-4 h-4" aria-hidden="true" />
-                            <span>Eksplorasi 3D Atmosfer</span>
+                            <Wind className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Atmosfer</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleJumpExplore('hidrosfer')}
-                            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#082A28] hover:bg-[#0D3B38] border border-[#176660] text-[#99F6E4] font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14B8A6]"
+                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
                           >
-                            <Waves className="w-4 h-4" aria-hidden="true" />
-                            <span>Eksplorasi 3D Hidrosfer</span>
+                            <Waves className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Hidrosfer</span>
                           </button>
                         </>
                       )}
@@ -1190,7 +1236,7 @@ export function StudentTaskSection({
                             Bukti Tanda Terima Pengiriman Misi
                           </h4>
                           <p className="text-sm text-[#A7F3D0] mt-1">
-                            Jawabanmu telah tercatat aman di server Guru Geografi.
+                            Jawabanmu telah tercatat aman.
                           </p>
                         </div>
                       </div>

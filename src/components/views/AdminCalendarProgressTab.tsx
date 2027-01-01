@@ -190,9 +190,9 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
   };
 
   const handleResetPin = async (nisn: string, name: string, random = false) => {
-    const manualPin = (pinDraft[nisn] ?? '').replace(/\D/g, '').slice(0, 6);
+    const manualPin = (pinDraft[nisn] ?? '').replace(/\D/g, '').slice(0, 10);
     if (!random && manualPin.length < 4) {
-      onToast('Isi 4–6 digit PIN atau klik tombol Acak.', 'error');
+      onToast('Isi 4–10 digit PIN atau klik tombol Acak.', 'error');
       return;
     }
     const res = await adminResetStudentPin(nisn, random ? undefined : manualPin, random);
@@ -224,8 +224,8 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
           <h3 className="text-lg font-semibold text-[#1F1B16]">
             Kalender Resmi, Progres Bab &amp; Akun Siswa
           </h3>
-          <p className="text-xs text-[#5A5248]">
-            Semua perubahan langsung tampil di halaman depan seluruh siswa (sinkron Cloudflare D1).
+          <p className="text-xs text-[#6B7280]">
+            Perubahan langsung tampil pada beranda seluruh siswa.
           </p>
         </div>
         <button
@@ -429,8 +429,8 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             <h4 className="text-sm font-semibold text-[#1F1B16]">
               3. Kelola Akun Siswa ({students.length})
             </h4>
-            <p className="text-[11px] text-[#6E655A]">
-              Pendaftaran mandiri siswa dimatikan. Guru mengimpor NISN, Nama, dan Kelas; PIN 6 digit dibuat otomatis secara acak.
+            <p className="text-[11px] text-[#6B7280]">
+              Impor NISN, Nama, dan Kelas; PIN 6 digit awal dibuat acak dan siswa wajib menggantinya saat login pertama.
             </p>
           </div>
         </div>
@@ -552,7 +552,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                           onChange={(e) =>
                             setPinDraft((p) => ({
                               ...p,
-                              [st.nisn]: e.target.value.replace(/\D/g, '').slice(0, 6),
+                              [st.nisn]: e.target.value.replace(/\D/g, '').slice(0, 10),
                             }))
                           }
                           className="w-20 rounded-md border border-[#1F1B16]/14 px-2 py-1 text-xs font-mono-data"

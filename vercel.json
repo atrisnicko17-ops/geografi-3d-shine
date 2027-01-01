@@ -1,6 +1,13 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://geosfer-quiz-api.shinehighschool.workers.dev/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
@@ -8,7 +15,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org https://eoimages.gsfc.nasa.gov https://images.unsplash.com; connect-src 'self' https://geosfer-quiz-api.shinehighschool.workers.dev blob: data:; worker-src 'self' blob:; media-src 'self' blob: https://raw.githubusercontent.com; frame-ancestors 'self' https://mr-ant.vercel.app https://mrant.vercel.app; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://upload.wikimedia.org https://eoimages.gsfc.nasa.gov https://images.unsplash.com; connect-src 'self' https://geosfer-quiz-api.shinehighschool.workers.dev https://challenges.cloudflare.com blob: data:; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:; media-src 'self' blob: https://raw.githubusercontent.com https://geosfer-quiz-api.shinehighschool.workers.dev; frame-ancestors 'self' https://mr-ant.vercel.app https://mrant.vercel.app; base-uri 'self'; form-action 'self'"
         },
         {
           "key": "Strict-Transport-Security",

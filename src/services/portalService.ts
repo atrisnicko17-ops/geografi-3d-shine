@@ -5,14 +5,17 @@ import type {
   LearningProgressItem,
   ProgressStatus,
   StudentAccountProfile,
+  StudentActivityRow,
   StudentExamHistoryItem,
   StudentQuizHistoryItem,
   SubjectId,
 } from '../types/portal';
 
-const API_BASE =
-  (import.meta.env.VITE_CLOUDFLARE_API_URL as string | undefined)?.replace(/\/$/, '') ||
-  'https://geosfer-quiz-api.shinehighschool.workers.dev';
+// Production uses Vercel first-party rewrite (/api/* -> Worker) so HttpOnly cookies stay first-party.
+const API_BASE = import.meta.env.DEV
+  ? (import.meta.env.VITE_CLOUDFLARE_API_URL as string | undefined)?.replace(/\/$/, '') ||
+    'https://geosfer-quiz-api.shinehighschool.workers.dev'
+  : '';
 
 const STUDENT_TOKEN_KEY = 'antrogeopkn10_student_token';
 const STUDENT_PROFILE_KEY = 'antrogeopkn10_student_profile';
@@ -25,9 +28,50 @@ export interface BulkStudentCredential {
   status: 'created' | 'updated';
 }
 
+export interface AdminActivitySnapshot {
+  students: Array<{
+    nisn: string;
+    full_name: string;
+    class_name: string;
+    photo_data_url: string | null;
+    must_change_pin: number;
+    updated_at: string;
+  }>;
+  activities: StudentActivityRow[];
+  quizStats: Array<{ student_nisn: string; quiz_count: number; avg_quiz: number }>;
+  examStats: Array<{ student_nisn: string; exam_count: number }>;
+}
+
+export interface AdminMonitoringSnapshot {
+  checkedAt: string;
+  features: {
+    turnstileEnabled: boolean;
+    r2Enabled: boolean;
+    maxLoginStrikes: number;
+  };
+  counts: {
+    students: number;
+    activities: number;
+    quizAttempts: number;
+    submissions: number;
+    assignments: number;
+    calendarEvents: number;
+    auditLogs: number;
+    errorLogs24h: number;
+  };
+  errorLogs: Array<{
+    id: string;
+    source: string;
+    path: string;
+    status_code: number;
+    message: string;
+    created_at: string;
+  }>;
+}
+
 export function getStudentToken(): string | null {
   try {
-    return window.localStorage.getItem(STUDENT_TOKEN_KEY);
+    return import.meta.env.DEV ? window.localStorage.getItem(STUDENT_TOKEN_KEY) : null;
   } catch {
     return null;
   }
@@ -43,9 +87,9 @@ export function getCachedStudentProfile(): StudentAccountProfile | null {
   }
 }
 
-function saveStudentSession(token: string, profile: StudentAccountProfile): void {
+function saveCachedProfile(profile: StudentAccountProfile): void {
   try {
-    window.localStorage.setItem(STUDENT_TOKEN_KEY, token);
+    // Only non-sensitive profile metadata is cached locally; auth uses HttpOnly cookie in prod.
     window.localStorage.setItem(STUDENT_PROFILE_KEY, JSON.stringify(profile));
   } catch {
     // ignore storage errors
@@ -61,7 +105,13 @@ export function clearStudentSession(): void {
   }
 }
 
+function studentAuthHeaders(): Record<string, string> {
+  const tok = getStudentToken();
+  return tok ? { 'X-Student-Token': tok } : {};
+}
+
 function getAdminAuthHeader(): Record<string, string> {
+  if (!import.meta.env.DEV) return {};
   try {
     const token =
       window.localStorage.getItem('atlas_geosfer_cf_admin_token_v1') ||
@@ -76,10 +126,12 @@ function getAdminAuthHeader(): Record<string, string> {
 export async function loginStudent(payload: {
   nisn: string;
   pin: string;
+  turnstileToken?: string;
 }): Promise<{ ok: true; profile: StudentAccountProfile } | { ok: false; error: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/student/login`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
@@ -89,26 +141,45 @@ export async function loginStudent(payload: {
       profile?: StudentAccountProfile;
       error?: string;
     };
-    if (!res.ok || !data.token || !data.profile) {
+    if (!res.ok || !data.profile) {
       return { ok: false, error: data.error || 'NISN atau PIN tidak sesuai.' };
     }
-    saveStudentSession(data.token, data.profile);
+    if (import.meta.env.DEV && data.token) {
+      try {
+        window.localStorage.setItem(STUDENT_TOKEN_KEY, data.token);
+      } catch {
+        // ignore
+      }
+    }
+    saveCachedProfile(data.profile);
     return { ok: true, profile: data.profile };
   } catch {
-    return { ok: false, error: 'Gagal terhubung ke server.' };
+    return { ok: false, error: 'Tidak dapat terhubung ke server.' };
   }
+}
+
+export async function logoutStudent(): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/api/student/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch {
+    // ignore network errors on logout
+  }
+  clearStudentSession();
 }
 
 export async function fetchStudentMe(): Promise<{
   profile: StudentAccountProfile;
   quizHistory: StudentQuizHistoryItem[];
   examHistory: StudentExamHistoryItem[];
+  activityHistory: StudentActivityRow[];
 } | null> {
-  const token = getStudentToken();
-  if (!token) return null;
   try {
     const res = await fetch(`${API_BASE}/api/student/me`, {
-      headers: { 'X-Student-Token': token },
+      credentials: 'include',
+      headers: studentAuthHeaders(),
     });
     if (res.status === 401 || res.status === 404) {
       clearStudentSession();
@@ -119,9 +190,15 @@ export async function fetchStudentMe(): Promise<{
       profile: StudentAccountProfile;
       quizHistory: StudentQuizHistoryItem[];
       examHistory: StudentExamHistoryItem[];
+      activityHistory?: StudentActivityRow[];
     };
-    saveStudentSession(token, data.profile);
-    return data;
+    saveCachedProfile(data.profile);
+    return {
+      profile: data.profile,
+      quizHistory: data.quizHistory ?? [],
+      examHistory: data.examHistory ?? [],
+      activityHistory: data.activityHistory ?? [],
+    };
   } catch {
     return null;
   }
@@ -131,22 +208,76 @@ export async function updateStudentPin(payload: {
   currentPin: string;
   newPin: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const token = getStudentToken();
-  if (!token) return { ok: false, error: 'Sesi siswa berakhir.' };
   try {
     const res = await fetch(`${API_BASE}/api/student/profile`, {
       method: 'PUT',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Student-Token': token,
+        ...studentAuthHeaders(),
       },
       body: JSON.stringify(payload),
     });
     const data = (await res.json()) as { ok?: boolean; error?: string };
     if (!res.ok) return { ok: false, error: data.error || 'Gagal mengganti PIN.' };
+    const cached = getCachedStudentProfile();
+    if (cached) saveCachedProfile({ ...cached, mustChangePin: false });
     return { ok: true };
   } catch {
     return { ok: false, error: 'Koneksi bermasalah.' };
+  }
+}
+
+export async function updateStudentAvatar(
+  photoDataUrl: string | null
+): Promise<{ ok: true; photoDataUrl: string | null } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/student/avatar`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...studentAuthHeaders(),
+      },
+      body: JSON.stringify({ photoDataUrl }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      photoDataUrl?: string | null;
+      error?: string;
+    };
+    if (!res.ok) return { ok: false, error: data.error || 'Gagal menyimpan foto profil.' };
+    const cached = getCachedStudentProfile();
+    if (cached) saveCachedProfile({ ...cached, photoDataUrl: data.photoDataUrl ?? null });
+    return { ok: true, photoDataUrl: data.photoDataUrl ?? null };
+  } catch {
+    return { ok: false, error: 'Koneksi bermasalah.' };
+  }
+}
+
+export async function reportStudentActivity(payload: {
+  subjectId: SubjectId;
+  activityType: 'video' | 'material';
+  itemId: string;
+  itemTitle: string;
+  progressPct: number;
+  watchedSeconds?: number;
+  durationSeconds?: number;
+  readSections?: number;
+  totalSections?: number;
+}): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/api/student/activity`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...studentAuthHeaders(),
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // non-blocking telemetry
   }
 }
 
@@ -155,10 +286,10 @@ export async function fetchPortalOverview(): Promise<{
   officialEvents: CalendarEventItem[];
   personalEvents: CalendarEventItem[];
 }> {
-  const token = getStudentToken();
   try {
     const res = await fetch(`${API_BASE}/api/portal/overview`, {
-      headers: token ? { 'X-Student-Token': token } : undefined,
+      credentials: 'include',
+      headers: studentAuthHeaders(),
     });
     if (!res.ok) {
       return { progress: [], officialEvents: [], personalEvents: [] };
@@ -186,14 +317,13 @@ export async function createStudentCalendarEvent(payload: {
   eventTime?: string;
   description?: string;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const token = getStudentToken();
-  if (!token) return { ok: false, error: 'Silakan masuk sebagai siswa terlebih dahulu.' };
   try {
     const res = await fetch(`${API_BASE}/api/student/calendar`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Student-Token': token,
+        ...studentAuthHeaders(),
       },
       body: JSON.stringify(payload),
     });
@@ -206,12 +336,11 @@ export async function createStudentCalendarEvent(payload: {
 }
 
 export async function deleteStudentCalendarEvent(id: string): Promise<boolean> {
-  const token = getStudentToken();
-  if (!token) return false;
   try {
     const res = await fetch(`${API_BASE}/api/student/calendar/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: { 'X-Student-Token': token },
+      credentials: 'include',
+      headers: studentAuthHeaders(),
     });
     return res.ok;
   } catch {
@@ -229,6 +358,7 @@ export async function adminUpdateProgress(payload: {
   try {
     const res = await fetch(`${API_BASE}/api/admin/progress`, {
       method: 'PUT',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...getAdminAuthHeader(),
@@ -252,6 +382,7 @@ export async function adminCreateCalendarEvent(payload: {
   try {
     const res = await fetch(`${API_BASE}/api/admin/calendar`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...getAdminAuthHeader(),
@@ -259,7 +390,7 @@ export async function adminCreateCalendarEvent(payload: {
       body: JSON.stringify(payload),
     });
     const data = (await res.json()) as { ok?: boolean; id?: string; error?: string };
-    if (!res.ok || !data.id) return { ok: false, error: data.error || 'Gagal menambah jadwal resmi.' };
+    if (!res.ok || !data.id) return { ok: false, error: data.error || 'Gagal menambah jadwal.' };
     return { ok: true, id: data.id };
   } catch {
     return { ok: false, error: 'Koneksi bermasalah.' };
@@ -270,6 +401,7 @@ export async function adminDeleteCalendarEvent(id: string): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/api/admin/calendar/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: getAdminAuthHeader(),
     });
     return res.ok;
@@ -281,6 +413,7 @@ export async function adminDeleteCalendarEvent(id: string): Promise<boolean> {
 export async function adminListStudents(): Promise<AdminStudentAccountRow[]> {
   try {
     const res = await fetch(`${API_BASE}/api/admin/students`, {
+      credentials: 'include',
       headers: getAdminAuthHeader(),
     });
     if (!res.ok) return [];
@@ -307,6 +440,7 @@ export async function adminBulkCreateStudents(payload: {
   try {
     const res = await fetch(`${API_BASE}/api/admin/students/bulk`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...getAdminAuthHeader(),
@@ -346,6 +480,7 @@ export async function adminResetStudentPin(
       `${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}/reset-pin`,
       {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...getAdminAuthHeader(),
@@ -367,10 +502,74 @@ export async function adminDeleteStudent(nisn: string): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: getAdminAuthHeader(),
     });
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+export async function adminGetStudentActivity(): Promise<AdminActivitySnapshot | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/activity`, {
+      credentials: 'include',
+      headers: getAdminAuthHeader(),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as AdminActivitySnapshot;
+  } catch {
+    return null;
+  }
+}
+
+export async function adminGetMonitoring(): Promise<AdminMonitoringSnapshot | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/monitoring`, {
+      credentials: 'include',
+      headers: getAdminAuthHeader(),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as AdminMonitoringSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+export async function adminDownloadBackup(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/backup`, {
+      credentials: 'include',
+      headers: getAdminAuthHeader(),
+    });
+    if (!res.ok) return false;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `antrogeopkn10-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function adminRotateAllAssignmentTokens(): Promise<
+  Array<{ id: string; accessToken: string }> | null
+> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/assignments/rotate-all-tokens`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getAdminAuthHeader(),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { tokens?: Array<{ id: string; accessToken: string }> };
+    return data.tokens ?? [];
+  } catch {
+    return null;
   }
 }

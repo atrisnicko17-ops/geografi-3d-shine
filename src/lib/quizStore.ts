@@ -235,9 +235,10 @@ export function saveQuizAttemptLocal(input: SaveQuizAttemptInput): QuizAttemptRe
   return record;
 }
 
-export const CLOUDFLARE_QUIZ_API_URL =
-  (import.meta.env.VITE_CLOUDFLARE_QUIZ_API_URL as string | undefined)?.replace(/\/$/, '') ||
-  'https://geosfer-quiz-api.shinehighschool.workers.dev';
+export const CLOUDFLARE_QUIZ_API_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_CLOUDFLARE_QUIZ_API_URL as string | undefined)?.replace(/\/$/, '') ||
+    'https://geosfer-quiz-api.shinehighschool.workers.dev'
+  : '';
 
 /**
  * Menyimpan hasil kuis secara lokal terlebih dahulu (instan & offline-safe),
@@ -274,6 +275,7 @@ export async function submitQuizAttempt(
 
     const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/attempts`, {
       method: 'POST',
+      credentials: 'include',
       headers,
       body: JSON.stringify({
         id: record.id,
@@ -1065,6 +1067,7 @@ export async function pushQuizLocksToCloud(accessToken: string | null): Promise<
     const locks = getQuizLocks();
     const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/admin/locks`, {
       method: 'PUT',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
@@ -1091,6 +1094,7 @@ export async function pushQuizOverrideToCloud(
       `${CLOUDFLARE_QUIZ_API_URL}/api/admin/overrides/${encodeURIComponent(gameId)}`,
       {
         method: 'PUT',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,

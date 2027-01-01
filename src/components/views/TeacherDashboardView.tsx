@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   Calendar,
   Check,
   ClipboardList,
   Copy,
+  Database,
   Download,
   Eye,
   EyeOff,
@@ -72,9 +74,22 @@ import {
 } from '../../services/taskService';
 import type { TaskAssignmentMeta } from '../../types/geosfer';
 import { AdminCalendarProgressTab } from './AdminCalendarProgressTab';
+import { AdminStudentActivityTab } from './AdminStudentActivityTab';
+import { AdminMonitoringBackupTab } from './AdminMonitoringBackupTab';
 import { ProctorDashboardTab } from './ProctorDashboardTab';
+import { adminRotateAllAssignmentTokens } from '../../services/portalService';
 
-type TeacherTab = 'ringkasan' | 'kalender' | 'blok-tes' | 'pengawas' | 'nilai' | 'kuis' | 'rekap-kuis' | 'keamanan';
+type TeacherTab =
+  | 'ringkasan'
+  | 'aktivitas'
+  | 'kalender'
+  | 'blok-tes'
+  | 'pengawas'
+  | 'nilai'
+  | 'kuis'
+  | 'rekap-kuis'
+  | 'monitoring'
+  | 'keamanan';
 
 export interface TeacherDashboardViewProps {
   adminSession: AdminSessionInfo;
@@ -96,13 +111,15 @@ const SPHERE_LABELS: Record<string, string> = {
 };
 
 const TAB_ITEMS: Array<{ id: TeacherTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'ringkasan', label: 'Ringkasan & Portal', icon: LayoutDashboard },
-  { id: 'kalender', label: 'Kalender & Progres', icon: Calendar },
+  { id: 'ringkasan', label: 'Ringkasan', icon: LayoutDashboard },
+  { id: 'aktivitas', label: 'Aktivitas Siswa', icon: Activity },
+  { id: 'kalender', label: 'Kalender, Progres & Siswa', icon: Calendar },
   { id: 'blok-tes', label: 'Blok Tes & Token', icon: KeyRound },
   { id: 'pengawas', label: 'Pengawas Live', icon: Radio },
   { id: 'nilai', label: 'Nilai & Pengumpulan', icon: ClipboardList },
   { id: 'kuis', label: 'Kelola Kuis & Soal', icon: FileSpreadsheet },
   { id: 'rekap-kuis', label: 'Rekap Kuis', icon: Trophy },
+  { id: 'monitoring', label: 'Monitoring & Backup', icon: Database },
   { id: 'keamanan', label: 'Keamanan & Sandi', icon: ShieldCheck },
 ];
 
@@ -349,7 +366,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
       const qs = await fetchAdminAssignmentQuestions(editingBlockTestId);
       setBlockQuestions(qs);
       setBtEditQ(null);
-      showToast('ok', 'Soal Blok Tes tersimpan ke Cloudflare D1.');
+      showToast('ok', 'Soal Blok Tes disimpan.');
     } catch (err) {
       showToast('err', formatTaskServiceError(err, 'Gagal menyimpan soal Blok Tes.'));
     }
@@ -479,6 +496,24 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
     [allQuizGames, lockTick]
   );
 
+  const handleRotateAllTokens = async () => {
+    const tokens = await adminRotateAllAssignmentTokens();
+    if (!tokens) {
+      showToast('err', 'Gagal memutar seluruh token.');
+      return;
+    }
+    const map = new Map(tokens.map((t) => [t.id, t.accessToken]));
+    setAssignments((prev) =>
+      prev.map((a) => (map.has(a.id) ? { ...a, accessToken: map.get(a.id), requiresToken: true } : a))
+    );
+    setTokenDrafts((prev) => {
+      const next = { ...prev };
+      for (const t of tokens) next[t.id] = t.accessToken;
+      return next;
+    });
+    showToast('ok', `${tokens.length} token Blok Tes berhasil diputar.`);
+  };
+
   // ── Full-page Login View when unauthenticated ──────────────────────────────
   if (!adminSession.isAdmin) {
     return (
@@ -492,7 +527,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
             <ArrowLeft className="h-4 w-4" />
             <span>Kembali ke Atlas</span>
           </button>
-          <span className="text-xs font-medium text-[#6E655A]">Panel Guru · Cloudflare D1</span>
+          <span className="text-xs font-medium text-[#6B7280]">Pengaturan Portal</span>
         </header>
 
         <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
@@ -747,11 +782,21 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
             {/* ── TAB 2: BLOK TES & TOKEN UJIAN ────────────────────────────── */}
             {activeTab === 'blok-tes' && (
               <section className="space-y-5">
-                <div>
-                  <h2 className="text-lg font-semibold text-[#1F1B16]">Blok Tes & Token Ujian</h2>
-                  <p className="mt-1 text-sm text-[#6E655A]">
-                    Buka atau kunci setiap Blok Tes per materi dan bagikan token/sandi unik kepada siswa saat ujian dimulai.
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#111827]">Blok Tes &amp; Token Ujian</h2>
+                    <p className="mt-0.5 text-xs text-[#6B7280]">
+                      Atur status buka/kunci dan putar token per paket ujian.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleRotateAllTokens()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#111827] px-3.5 text-xs font-medium text-white hover:bg-[#1F2937] cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Putar semua token</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1130,9 +1175,18 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
             )}
 
             {/* ── TAB 1B: KALENDER, PROGRES & AKUN SISWA ──────────────────── */}
+            {activeTab === 'aktivitas' && <AdminStudentActivityTab />}
+
             {activeTab === 'kalender' && (
               <AdminCalendarProgressTab
                 onToast={(msg, tone) => showToast(tone === 'error' ? 'err' : 'ok', msg)}
+              />
+            )}
+
+            {activeTab === 'monitoring' && (
+              <AdminMonitoringBackupTab
+                teacherEmail={adminSession.email}
+                onToast={showToast}
               />
             )}
 
@@ -1148,7 +1202,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   <div>
                     <h2 className="text-lg font-semibold text-[#1F1B16]">Nilai & Pengumpulan</h2>
                     <p className="mt-1 text-sm text-[#6E655A]">
-                      Daftar jawaban Blok Tes siswa yang masuk ke Cloudflare D1.
+                      Daftar jawaban Blok Tes siswa yang masuk.
                     </p>
                   </div>
                   <button
@@ -1340,7 +1394,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               setSphereLock(sphere, false);
                               setLockTick((t) => t + 1);
                               void pushQuizLocksToCloud(getStoredAdminToken());
-                              showToast('ok', `Semua kuis ${meta.label} dibuka & disinkronkan ke Cloudflare.`);
+                              showToast('ok', `Semua kuis ${meta.label} dibuka.`);
                             }}
                             className="flex-1 rounded-lg bg-[#1F1B16] px-2.5 py-1.5 text-[11px] font-medium text-white cursor-pointer"
                           >
@@ -1352,7 +1406,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               setSphereLock(sphere, true);
                               setLockTick((t) => t + 1);
                               void pushQuizLocksToCloud(getStoredAdminToken());
-                              showToast('ok', `Semua kuis ${meta.label} dikunci & disinkronkan ke Cloudflare.`);
+                              showToast('ok', `Semua kuis ${meta.label} dikunci.`);
                             }}
                             className="flex-1 rounded-lg border border-[#1F1B16]/15 px-2.5 py-1.5 text-[11px] font-medium text-[#1F1B16] cursor-pointer"
                           >
@@ -1440,7 +1494,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           resetGameOverrides(selectedQuizId);
                           setLockTick((t) => t + 1);
                           void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
-                          showToast('ok', 'Soal dikembalikan ke bawaan & disinkronkan ke Cloudflare.');
+                          showToast('ok', 'Soal dikembalikan ke bawaan.');
                         }}
                         className="inline-flex items-center gap-1 rounded-lg border border-[#1F1B16]/15 px-3 py-1.5 text-xs font-medium text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
                       >
@@ -1506,7 +1560,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             setEditingQuestion(null);
                             setLockTick((t) => t + 1);
                             void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
-                            showToast('ok', 'Soal disimpan & disinkronkan ke Cloudflare.');
+                            showToast('ok', 'Soal disimpan.');
                           }}
                           className="rounded-lg bg-[#1F1B16] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
                         >
@@ -1554,7 +1608,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               deleteQuestionOverride(selectedQuizId, q.id);
                               setLockTick((t) => t + 1);
                               void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
-                              showToast('ok', 'Soal dihapus & disinkronkan ke Cloudflare.');
+                              showToast('ok', 'Soal dihapus.');
                             }}
                             className="p-1.5 rounded-lg border border-[#1F1B16]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
                             title="Hapus soal"
@@ -1685,7 +1739,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                 <div>
                   <h2 className="text-lg font-semibold text-[#1F1B16]">Keamanan & Sandi</h2>
                   <p className="mt-1 text-sm text-[#6E655A]">
-                    Perbarui kata sandi akun Guru dan pantau catatan aktivitas Cloudflare D1.
+                    Perbarui kata sandi akun Guru dan pantau catatan aktivitas.
                   </p>
                 </div>
 

@@ -1,8 +1,9 @@
 import type { SphereId, TaskAssignmentMeta, TaskQuestionItem } from '../types/geosfer';
 
-export const CLOUDFLARE_API_URL =
-  (import.meta.env.VITE_CLOUDFLARE_QUIZ_API_URL as string | undefined)?.replace(/\/$/, '') ||
-  'https://geosfer-quiz-api.shinehighschool.workers.dev';
+export const CLOUDFLARE_API_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_CLOUDFLARE_QUIZ_API_URL as string | undefined)?.replace(/\/$/, '') ||
+    'https://geosfer-quiz-api.shinehighschool.workers.dev'
+  : '';
 
 const ADMIN_TOKEN_STORAGE_KEY = 'atlas_geosfer_cf_admin_token_v1';
 const ADMIN_USER_STORAGE_KEY = 'atlas_geosfer_cf_admin_user_v1';
@@ -124,6 +125,7 @@ export function isValidUuid(value: string): boolean {
 }
 
 export function getStoredAdminToken(): string | null {
+  if (!import.meta.env.DEV) return null;
   try {
     return typeof window !== 'undefined'
       ? window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY)
@@ -136,8 +138,10 @@ export function getStoredAdminToken(): string | null {
 function storeAdminSession(token: string | null, info: AdminSessionInfo): void {
   try {
     if (typeof window === 'undefined') return;
-    if (token && info.isAdmin) {
-      window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+    if (info.isAdmin) {
+      if (import.meta.env.DEV && token) {
+        window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+      }
       window.localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(info));
     } else {
       window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
@@ -178,6 +182,7 @@ async function apiRequest<T>(
   }
   const res = await fetch(`${CLOUDFLARE_API_URL}${path}`, {
     ...options,
+    credentials: 'include',
     headers,
   });
   let payload: unknown = null;
@@ -203,7 +208,7 @@ export function formatTaskServiceError(error: unknown, fallbackMessage: string):
   if (error instanceof Error && error.message.trim().length > 0) {
     const lower = error.message.toLowerCase();
     if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
-      return 'Tidak dapat terhubung ke server Cloudflare D1. Periksa koneksi internet Anda.';
+      return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
     }
     return error.message.trim();
   }
@@ -564,8 +569,6 @@ export async function checkIsCurrentAdmin(): Promise<boolean> {
 }
 
 export async function getCurrentAdminSession(): Promise<AdminSessionInfo> {
-  const token = getStoredAdminToken();
-  if (!token) return { isAdmin: false, userId: null, email: null };
   try {
     const res = await apiRequest<AdminSessionInfo>('/api/auth/me', {}, true);
     if (!res.isAdmin) {
@@ -578,7 +581,11 @@ export async function getCurrentAdminSession(): Promise<AdminSessionInfo> {
   }
 }
 
-export async function signInAdmin(email: string, password: string): Promise<AdminSessionInfo> {
+export async function signInAdmin(
+  email: string,
+  password: string,
+  turnstileToken?: string
+): Promise<AdminSessionInfo> {
   const cleanEmail = email.trim().toLowerCase();
   if (!EMAIL_REGEX.test(cleanEmail)) {
     throw new Error('Format alamat email Guru tidak valid.');
@@ -593,7 +600,7 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
     user: { id: string; email: string; fullName: string };
   }>('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email: cleanEmail, password }),
+    body: JSON.stringify({ email: cleanEmail, password, turnstileToken }),
   });
 
   const info: AdminSessionInfo = {
@@ -606,6 +613,14 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
 }
 
 export async function signOutAdmin(): Promise<void> {
+  try {
+    await fetch(`${CLOUDFLARE_API_URL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch {
+    // ignore
+  }
   storeAdminSession(null, { isAdmin: false, userId: null, email: null });
 }
 
@@ -916,6 +931,7 @@ async function examApiRequest<T>(
   };
   const res = await fetch(`${CLOUDFLARE_API_URL}${path}`, {
     ...options,
+    credentials: 'include',
     headers,
   });
   let payload: unknown = null;

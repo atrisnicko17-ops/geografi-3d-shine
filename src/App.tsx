@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -25,6 +25,7 @@ import {
   type AppViewId,
 } from './components/layout/ObservatorySidebar';
 import { PortalLoginGate } from './components/auth/PortalLoginGate';
+import { ForceChangePinModal } from './components/auth/ForceChangePinModal';
 import { PortalHomeView } from './components/views/PortalHomeView';
 import type { HistorySubMode } from './components/views/HistoryFactsView';
 import type { CategoryFilter } from './components/views/ReferencesView';
@@ -36,13 +37,12 @@ import {
   type AdminSessionInfo,
 } from './services/taskService';
 import {
-  clearStudentSession,
   createStudentCalendarEvent,
   deleteStudentCalendarEvent,
   fetchPortalOverview,
   fetchStudentMe,
-  getCachedStudentProfile,
-  getStudentToken,
+  logoutStudent,
+  reportStudentActivity,
 } from './services/portalService';
 import type { SphereQuizCategory } from './data/quizGamesData';
 import type { VideoId } from './data/videosData';
@@ -96,30 +96,30 @@ const SubjectExplorerView = lazy(() =>
 const DEPRECATED_HOSTS = new Set(['geografi-3d-shine.vercel.app', 'antro-geo-pkn10.vercel.app']);
 const OFFICIAL_URL = 'https://antrogeopkn10.vercel.app';
 
-const VIEW_META: Record<AppViewId, { title: string; subtitle: string }> = {
-  beranda: { title: 'Beranda & Ringkasan', subtitle: 'Progres belajar & agenda Kelas X SMA Shine High School' },
-  jadwal: { title: 'Jadwal & Agenda', subtitle: 'Daftar tenggat tugas, blok tes, dan ujian resmi' },
-  kalender: { title: 'Kalender Akademik', subtitle: 'Agenda resmi guru & catatan pribadi siswa' },
-  profil: { title: 'Profil & Rekap Nilai', subtitle: 'Username NISN terkunci, ubah PIN & riwayat nilai' },
-  pengaturan: { title: 'Pengaturan Portal', subtitle: 'Kelola progres, kalender, akun siswa, kuis, Blok Tes & keamanan' },
-  overview: { title: 'Bumi Utuh 3D', subtitle: 'Geografi X · Atlas 3D sistem geosfer' },
-  litosfer: { title: 'Bab 4 · Litosfer', subtitle: 'Geografi X · Struktur batuan, tektonik & vulkanisme' },
-  atmosfer: { title: 'Bab 5 · Atmosfer', subtitle: 'Geografi X · Lapisan udara, cuaca, iklim & garis Kármán' },
-  hidrosfer: { title: 'Bab 6 · Hidrosfer', subtitle: 'Geografi X · Siklus air, DAS, akuifer & laut' },
-  video: { title: 'Video Pembelajaran', subtitle: 'Video HD 720p tersinkronisasi per konsep' },
-  sejarah: { title: 'Sejarah & Fakta', subtitle: 'Geografi X · Citra evolusi Bumi, Pangea & 24 fakta ilmiah' },
-  regulasi: { title: 'Regulasi & Lembaga RI', subtitle: 'Geografi X · Struktur kementerian, UU & tautan resmi' },
-  referensi: { title: 'Referensi Web', subtitle: 'Geografi X · 36 tautan belajar resmi (tanpa PDF)' },
-  kuis: { title: 'Kuis Interaktif', subtitle: 'Latihan game edukasi dengan timer 40 detik & rekap nilai' },
-  tugas: { title: 'Blok Tes & Misi', subtitle: 'Portal evaluasi resmi dengan token & pengawasan guru' },
-  'ant-eksplorasi': { title: 'Eksplorasi & Materi', subtitle: 'Antropologi X · Bab 2 Diferensiasi & Bab 3 Stratifikasi' },
-  'ant-sejarah': { title: 'Sejarah & Fakta', subtitle: 'Antropologi X · Timeline kajian & fakta sosial Nusantara' },
-  'ant-regulasi': { title: 'Regulasi & Lembaga RI', subtitle: 'Antropologi X · Dasar hukum kesetaraan & lembaga terkait' },
-  'ant-referensi': { title: 'Referensi Web', subtitle: 'Antropologi X · Tautan kajian resmi Bab 2 & Bab 3' },
-  'pkn-eksplorasi': { title: 'Eksplorasi & Materi', subtitle: 'Pendidikan Pancasila X · Bab 3 Bhinneka & Bab 4 NKRI' },
-  'pkn-sejarah': { title: 'Sejarah & Fakta', subtitle: 'Pendidikan Pancasila X · Timeline semboyan & UUD 1945' },
-  'pkn-regulasi': { title: 'Regulasi & Lembaga RI', subtitle: 'Pendidikan Pancasila X · UU Lambang Negara & lembaga negara' },
-  'pkn-referensi': { title: 'Referensi Web', subtitle: 'Pendidikan Pancasila X · Tautan resmi Bab 3 & Bab 4' },
+const VIEW_TITLES: Record<AppViewId, string> = {
+  beranda: 'Beranda',
+  jadwal: 'Jadwal',
+  kalender: 'Kalender',
+  profil: 'Profil',
+  pengaturan: 'Pengaturan Portal',
+  overview: 'Bumi Utuh 3D',
+  litosfer: 'Bab 4 · Litosfer',
+  atmosfer: 'Bab 5 · Atmosfer',
+  hidrosfer: 'Bab 6 · Hidrosfer',
+  video: 'Video Pembelajaran',
+  sejarah: 'Sejarah & Fakta',
+  regulasi: 'Lembaga RI',
+  referensi: 'Referensi',
+  kuis: 'Kuis',
+  tugas: 'Blok Tes',
+  'ant-eksplorasi': 'Materi Antropologi',
+  'ant-sejarah': 'Sejarah & Fakta',
+  'ant-regulasi': 'Lembaga RI',
+  'ant-referensi': 'Referensi',
+  'pkn-eksplorasi': 'Materi Pendidikan Pancasila',
+  'pkn-sejarah': 'Sejarah & Fakta',
+  'pkn-regulasi': 'Lembaga RI',
+  'pkn-referensi': 'Referensi',
 };
 
 const DEFAULT_QUIZ_SPHERE: Record<SubjectId, SphereQuizCategory> = {
@@ -134,11 +134,21 @@ const DEFAULT_VIDEO_ID: Record<SubjectId, VideoId> = {
   pkn: 'pkn-bab3',
 };
 
+const TRACKABLE_MATERIAL_META: Partial<Record<AppViewId, { subjectId: SubjectId; title: string }>> = {
+  litosfer: { subjectId: 'geografi', title: 'Geografi · Bab 4 Litosfer' },
+  atmosfer: { subjectId: 'geografi', title: 'Geografi · Bab 5 Atmosfer' },
+  hidrosfer: { subjectId: 'geografi', title: 'Geografi · Bab 6 Hidrosfer' },
+  sejarah: { subjectId: 'geografi', title: 'Geografi · Sejarah & Fakta' },
+  'ant-eksplorasi': { subjectId: 'antropologi', title: 'Antropologi · Bab 2 & 3' },
+  'ant-sejarah': { subjectId: 'antropologi', title: 'Antropologi · Sejarah & Fakta' },
+  'pkn-eksplorasi': { subjectId: 'pkn', title: 'PKN · Bab 3 & 4' },
+  'pkn-sejarah': { subjectId: 'pkn', title: 'PKN · Sejarah & Fakta' },
+};
+
 const ViewLoadingFallback: React.FC = () => (
-  <div className="flex h-full min-h-[280px] items-center justify-center p-6">
-    <div className="flex items-center gap-2.5 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#5A5248]">
-      <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#1F1B16]/40" />
-      <span>Memuat tampilan...</span>
+  <div className="flex h-full min-h-[260px] items-center justify-center p-6">
+    <div className="rounded-lg border border-[#E4E7EC] bg-white px-4 py-2.5 text-xs font-medium text-[#6B7280]">
+      Memuat...
     </div>
   </div>
 );
@@ -162,17 +172,13 @@ export default function App() {
     hidrosfer: HIDROSFER_MODULE.layers[0]?.id ?? '',
   });
 
-  // Teacher / Admin state
   const [adminSession, setAdminSession] = useState<AdminSessionInfo>({
     isAdmin: false,
     userId: null,
     email: null,
   });
 
-  // Student auth & portal overview state (Cloudflare D1)
-  const [studentProfile, setStudentProfile] = useState<StudentAccountProfile | null>(() =>
-    getCachedStudentProfile()
-  );
+  const [studentProfile, setStudentProfile] = useState<StudentAccountProfile | null>(null);
   const [portalProgress, setPortalProgress] = useState<LearningProgressItem[]>([]);
   const [officialEvents, setOfficialEvents] = useState<CalendarEventItem[]>([]);
   const [personalEvents, setPersonalEvents] = useState<CalendarEventItem[]>([]);
@@ -188,9 +194,10 @@ export default function App() {
     hasAccessibleTask: false,
   });
 
+  const materialSentPctRef = useRef<Record<string, number>>({});
   const isTeacher = adminSession.isAdmin;
 
-  // Hydrate both teacher & student sessions before unlocking portal
+  // Hydrate both teacher & student sessions from HttpOnly cookie / API
   useEffect(() => {
     if (isDeprecatedHost) return;
     let active = true;
@@ -198,19 +205,10 @@ export default function App() {
       if (active) setAdminSession(next);
     });
     const hydrate = async () => {
-      const [adm, stu] = await Promise.all([
-        getCurrentAdminSession(),
-        getStudentToken() ? fetchStudentMe() : Promise.resolve(null),
-      ]);
+      const [adm, stu] = await Promise.all([getCurrentAdminSession(), fetchStudentMe()]);
       if (!active) return;
       setAdminSession(adm);
-      if (stu?.profile) {
-        setStudentProfile(stu.profile);
-      } else if (!getStudentToken()) {
-        setStudentProfile(null);
-      } else {
-        setStudentProfile(null);
-      }
+      setStudentProfile(stu?.profile ?? null);
       setAuthChecked(true);
     };
     void hydrate();
@@ -232,6 +230,25 @@ export default function App() {
     if (!isTeacher && !studentProfile) return;
     void refreshPortalOverview();
   }, [authChecked, isDeprecatedHost, isTeacher, studentProfile, refreshPortalOverview, portalRefreshTrigger]);
+
+  // Report material open progress (30%) for students
+  useEffect(() => {
+    if (!studentProfile || isTeacher || studentProfile.mustChangePin) return;
+    const info = TRACKABLE_MATERIAL_META[activeView];
+    if (!info) return;
+    const prev = materialSentPctRef.current[activeView] ?? 0;
+    if (prev >= 30) return;
+    materialSentPctRef.current[activeView] = 30;
+    void reportStudentActivity({
+      subjectId: info.subjectId,
+      activityType: 'material',
+      itemId: activeView,
+      itemTitle: info.title,
+      progressPct: 30,
+      readSections: 1,
+      totalSections: 3,
+    });
+  }, [activeView, isTeacher, studentProfile]);
 
   const is3DView =
     activeView === 'overview' ||
@@ -317,7 +334,7 @@ export default function App() {
     [activeSubject, isTeacher]
   );
 
-  const handleOpenSubjectFromHome = useCallback((subjectId: SubjectId) => {
+  const handleOpenSubjectMaterial = useCallback((subjectId: SubjectId) => {
     setActiveSubject(subjectId);
     if (subjectId === 'geografi') {
       setActiveView('overview');
@@ -375,50 +392,72 @@ export default function App() {
     if (isTeacher) {
       await signOutAdmin();
       setAdminSession({ isAdmin: false, userId: null, email: null });
+    } else {
+      await logoutStudent();
     }
-    clearStudentSession();
     setStudentProfile(null);
     setActiveView('beranda');
   }, [isTeacher]);
 
-  // ── 1. Block deprecated legacy hosts ────────────────────────────────────────
+  const handleMainScrollCapture = useCallback(
+    (e: React.UIEvent<HTMLElement>) => {
+      if (!studentProfile || isTeacher || studentProfile.mustChangePin) return;
+      const info = TRACKABLE_MATERIAL_META[activeView];
+      if (!info) return;
+      const el = e.target as HTMLElement | null;
+      if (!el || el.scrollHeight <= el.clientHeight + 40) return;
+      const ratio = (el.scrollTop + el.clientHeight) / el.scrollHeight;
+      const nextPct = ratio >= 0.85 ? 100 : ratio >= 0.5 ? 70 : 30;
+      const prev = materialSentPctRef.current[activeView] ?? 0;
+      if (nextPct <= prev) return;
+      materialSentPctRef.current[activeView] = nextPct;
+      void reportStudentActivity({
+        subjectId: info.subjectId,
+        activityType: 'material',
+        itemId: activeView,
+        itemTitle: info.title,
+        progressPct: nextPct,
+        readSections: nextPct === 100 ? 3 : 2,
+        totalSections: 3,
+      });
+    },
+    [activeView, isTeacher, studentProfile]
+  );
+
+  // ── 1. Deprecated Legacy Host Block ─────────────────────────────────────────
   if (isDeprecatedHost) {
     return (
-      <div className="min-h-screen w-full bg-[#F6F7F2] text-[#1F1B16] flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl border border-[#1F1B16]/12 bg-[#FFFFFF] p-7 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F1B16] text-[#F6F7F2]">
-            <Globe2 className="h-6 w-6" strokeWidth={1.7} />
+      <div className="min-h-screen w-full bg-[#F7F8FA] text-[#111827] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-2xl border border-[#E4E7EC] bg-white p-6 text-center space-y-4">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#111827] text-white">
+            <Globe2 className="h-5 w-5" strokeWidth={1.6} />
           </div>
-          <h1 className="text-xl font-semibold">Alamat Lama Dinonaktifkan</h1>
-          <p className="text-sm text-[#5A5248] leading-relaxed">
-            Portal belajar <strong>AntroGeoPKN10</strong> kini hanya dapat diakses melalui satu alamat resmi baru.
-          </p>
+          <h1 className="text-lg font-semibold">Alamat lama dinonaktifkan</h1>
           <a
             href={OFFICIAL_URL}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F1B16] px-4 text-sm font-semibold text-[#F6F7F2] hover:bg-[#332D26] transition-colors"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#111827] px-4 text-sm font-medium text-white hover:bg-[#1F2937]"
           >
-            <span>Buka AntroGeoPKN10 Resmi</span>
+            <span>Buka AntroGeoPKN10</span>
             <ArrowRight className="h-4 w-4" />
           </a>
-          <p className="text-xs text-[#6E655A] break-all">{OFFICIAL_URL}</p>
+          <p className="text-xs text-[#6B7280] break-all">{OFFICIAL_URL}</p>
         </div>
       </div>
     );
   }
 
-  // ── 2. Auth hydration splash ────────────────────────────────────────────────
+  // ── 2. Auth Hydration Splash ────────────────────────────────────────────────
   if (!authChecked) {
     return (
-      <div className="min-h-screen w-full bg-[#F6F7F2] text-[#1F1B16] flex items-center justify-center p-6">
-        <div className="flex items-center gap-3 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-5 py-3.5 text-sm text-[#5A5248]">
-          <Globe2 className="h-4 w-4 animate-pulse text-[#1F1B16]" />
-          <span>Memeriksa sesi AntroGeoPKN10...</span>
+      <div className="min-h-screen w-full bg-[#F7F8FA] text-[#111827] flex items-center justify-center p-6">
+        <div className="rounded-xl border border-[#E4E7EC] bg-white px-4 py-3 text-xs font-medium text-[#6B7280]">
+          Memuat AntroGeoPKN10...
         </div>
       </div>
     );
   }
 
-  // ── 3. Mandatory Login Gate (neither Teacher nor Student signed in) ─────────
+  // ── 3. Mandatory Login Gate ─────────────────────────────────────────────────
   if (!isTeacher && !studentProfile) {
     return (
       <PortalLoginGate
@@ -436,11 +475,24 @@ export default function App() {
     );
   }
 
-  const headerMeta = VIEW_META[activeView];
-  const dynamicSubtitle =
-    activeView === 'video' || activeView === 'kuis' || activeView === 'tugas'
-      ? `${SUBJECT_META[activeSubject].name} · ${headerMeta.subtitle}`
-      : headerMeta.subtitle;
+  // ── 4. Mandatory First-Login PIN Change ─────────────────────────────────────
+  if (!isTeacher && studentProfile?.mustChangePin) {
+    return (
+      <ForceChangePinModal
+        studentProfile={studentProfile}
+        onPinUpdated={() => setStudentProfile({ ...studentProfile, mustChangePin: false })}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
+  const isSubjectView =
+    activeView !== 'beranda' &&
+    activeView !== 'jadwal' &&
+    activeView !== 'kalender' &&
+    activeView !== 'profil' &&
+    activeView !== 'pengaturan';
+  const activeSubjectMeta = SUBJECT_META[activeSubject];
 
   const inspectorTab =
     activeSubId === 'teori' || activeSubId === 'data' || activeSubId === 'topik'
@@ -448,8 +500,7 @@ export default function App() {
       : 'nyata';
 
   return (
-    <div className="min-h-screen lg:h-screen w-full text-[#1F1B16] flex bg-[#F6F7F2]">
-      {/* Collapsible Left 3-Subject Sidebar */}
+    <div className="min-h-screen lg:h-screen w-full text-[#111827] flex bg-[#F7F8FA]">
       <ObservatorySidebar
         activeView={activeView}
         activeSubId={activeSubId}
@@ -467,27 +518,37 @@ export default function App() {
         onLogout={() => void handleLogout()}
       />
 
-      {/* Main Workspace */}
       <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
-        {/* Compact Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#F6F7F2]/95 px-4 sm:px-6 backdrop-blur-sm">
+        {/* Clean Header with subtle 3px subject identity accent bar */}
+        <header
+          style={isSubjectView ? { borderBottomColor: activeSubjectMeta.accent, borderBottomWidth: 2 } : undefined}
+          className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E4E7EC] bg-white px-4 sm:px-6"
+        >
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Buka menu mata pelajaran"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8] lg:hidden cursor-pointer"
+              aria-label="Buka menu"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-[#111827] hover:bg-[#F7F8FA] lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            <div className="min-w-0">
-              <h1 className="truncate text-[15px] sm:text-base font-semibold leading-tight text-[#1F1B16]">
-                {headerMeta.title}
+            <div className="flex items-center gap-2.5 min-w-0">
+              {isSubjectView && (
+                <span
+                  className="hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium shrink-0"
+                  style={{
+                    backgroundColor: activeSubjectMeta.softBg,
+                    color: activeSubjectMeta.ink,
+                  }}
+                >
+                  {activeSubjectMeta.shortName}
+                </span>
+              )}
+              <h1 className="truncate text-[15px] font-semibold text-[#111827]">
+                {VIEW_TITLES[activeView]}
               </h1>
-              <p className="hidden sm:block truncate text-[12px] leading-tight text-[#6E655A]">
-                {dynamicSubtitle}
-              </p>
             </div>
           </div>
 
@@ -495,10 +556,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleSelectRoute('tugas', activeSubject, activeSubject)}
-              className={`hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
+              className={`hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                 portalLiveBadge.hasAccessibleTask
-                  ? 'border-[#0D7A6F]/30 bg-[#E9F7F5] text-[#0D7A6F]'
-                  : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16]'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827]'
               }`}
             >
               {portalLiveBadge.hasAccessibleTask ? (
@@ -508,7 +569,7 @@ export default function App() {
               )}
               <span>
                 {portalLiveBadge.hasAccessibleTask
-                  ? `Blok Tes dibuka (${portalLiveBadge.openAssignmentsCount})`
+                  ? `Blok Tes (${portalLiveBadge.openAssignmentsCount})`
                   : 'Blok Tes terkunci'}
               </span>
             </button>
@@ -517,10 +578,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectRoute('pengaturan')}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   activeView === 'pengaturan'
-                    ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F6F7F2]'
-                    : 'border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8]'
+                    ? 'border-[#111827] bg-[#111827] text-white'
+                    : 'border-[#E4E7EC] bg-white text-[#111827] hover:bg-[#F7F8FA]'
                 }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -530,10 +591,20 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectRoute('profil')}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
               >
-                <User className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline max-w-[130px] truncate">
+                {studentProfile?.photoDataUrl ? (
+                  <img
+                    src={studentProfile.photoDataUrl}
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="h-5 w-5 rounded object-cover"
+                  />
+                ) : (
+                  <User className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden sm:inline max-w-[120px] truncate">
                   {studentProfile?.fullName ?? 'Profil'}
                 </span>
               </button>
@@ -541,8 +612,10 @@ export default function App() {
           </div>
         </header>
 
-        {/* Active View Area with Lazy-Load Suspense */}
-        <main className="flex-1 min-h-0 lg:overflow-hidden pb-20 md:pb-0">
+        <main
+          onScrollCapture={handleMainScrollCapture}
+          className="flex-1 min-h-0 lg:overflow-hidden pb-20 md:pb-0"
+        >
           <Suspense fallback={<ViewLoadingFallback />}>
             {(activeView === 'beranda' ||
               activeView === 'jadwal' ||
@@ -553,7 +626,7 @@ export default function App() {
                 officialEvents={officialEvents}
                 personalEvents={personalEvents}
                 studentProfile={studentProfile}
-                onOpenSubject={handleOpenSubjectFromHome}
+                onOpenSubject={handleOpenSubjectMaterial}
                 onOpenProfile={() => handleSelectRoute(isTeacher ? 'pengaturan' : 'profil')}
                 onAddPersonalEvent={handleAddPersonalEvent}
                 onDeletePersonalEvent={handleDeletePersonalEvent}
@@ -659,6 +732,7 @@ export default function App() {
               <VideoLearningView
                 subjectId={activeSubject}
                 initialVideoId={activeSubId as VideoId}
+                trackActivity={!isTeacher}
               />
             )}
 
@@ -694,17 +768,16 @@ export default function App() {
 
             {activeView === 'tugas' && (
               <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-                <div className="mx-auto max-w-[1160px] rounded-2xl border border-[#1F1B16]/12 bg-[#161513] p-4 sm:p-6 text-[#EFE9DE]">
-                  <StudentTaskSection
-                    activeSphere={activeSphere}
-                    subjectId={activeSubject}
-                    studentProfile={studentProfile}
-                    refreshTrigger={portalRefreshTrigger}
-                    onJumpToSphere={handleSelectSphere}
-                    onPortalStatusChange={setPortalLiveBadge}
-                    onOpenAdminPanel={isTeacher ? () => handleSelectRoute('pengaturan') : undefined}
-                  />
-                </div>
+                <StudentTaskSection
+                  activeSphere={activeSphere}
+                  subjectId={activeSubject}
+                  studentProfile={studentProfile}
+                  refreshTrigger={portalRefreshTrigger}
+                  onJumpToSphere={handleSelectSphere}
+                  onJumpToSubjectMaterial={handleOpenSubjectMaterial}
+                  onPortalStatusChange={setPortalLiveBadge}
+                  onOpenAdminPanel={isTeacher ? () => handleSelectRoute('pengaturan') : undefined}
+                />
               </div>
             )}
           </Suspense>
@@ -714,7 +787,7 @@ export default function App() {
       {/* Exact 5-Tab Mobile Bottom Navigation */}
       <nav
         aria-label={isTeacher ? 'Navigasi bawah guru' : 'Navigasi bawah siswa'}
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#1F1B16]/12 bg-[#FFFFFF]/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4E7EC] bg-white md:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {(
           [
@@ -729,13 +802,7 @@ export default function App() {
               key: 'mapel',
               label: 'Mapel',
               Icon: BookOpen,
-              active:
-                mobileMenuOpen ||
-                (activeView !== 'beranda' &&
-                  activeView !== 'jadwal' &&
-                  activeView !== 'kalender' &&
-                  activeView !== 'profil' &&
-                  activeView !== 'pengaturan'),
+              active: mobileMenuOpen || isSubjectView,
               onClick: () => setMobileMenuOpen(true),
             },
             {
@@ -777,15 +844,15 @@ export default function App() {
               onClick={tab.onClick}
               aria-current={tab.active ? 'page' : undefined}
               className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors cursor-pointer ${
-                tab.active ? 'text-[#1F1B16]' : 'text-[#6E655A] hover:text-[#1F1B16]'
+                tab.active ? 'text-[#111827]' : 'text-[#6B7280]'
               }`}
             >
               <span
-                className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
-                  tab.active ? 'bg-[#1F1B16]/10' : ''
+                className={`flex h-7 w-10 items-center justify-center rounded-md ${
+                  tab.active ? 'bg-[#F1F3F6]' : ''
                 }`}
               >
-                <TabIcon className="h-[18px] w-[18px]" strokeWidth={tab.active ? 2 : 1.7} />
+                <TabIcon className="h-[18px] w-[18px]" strokeWidth={tab.active ? 2 : 1.6} />
               </span>
               <span className="truncate">{tab.label}</span>
             </button>
