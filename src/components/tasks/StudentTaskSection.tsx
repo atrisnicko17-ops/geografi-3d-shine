@@ -298,7 +298,7 @@ const LOCKED_PREVIEW_FALLBACKS: TaskAssignmentMeta[] = [
   },
 ];
 
-const SUGGESTED_CLASSES = ['X-X'];
+const SUGGESTED_CLASSES = ['H-X'];
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 function renderSphereIcon(sphere: TaskAssignmentMeta['sphere']): React.ReactNode {
@@ -343,7 +343,7 @@ export function StudentTaskSection({
 
   // Student identity & answers
   const [studentName, setStudentName] = useState<string>(studentProfile?.fullName ?? '');
-  const [studentClass, setStudentClass] = useState<string>(studentProfile?.className ?? 'X-X');
+  const [studentClass, setStudentClass] = useState<string>(studentProfile?.className ?? 'H-X');
   const [studentNisn, setStudentNisn] = useState<string>(studentProfile?.nisn ?? '');
   const [activityHistory, setActivityHistory] = useState<StudentActivityRow[]>([]);
   const [quizHistory, setQuizHistory] = useState<StudentQuizHistoryItem[]>([]);
@@ -351,7 +351,7 @@ export function StudentTaskSection({
   useEffect(() => {
     if (!studentProfile) return;
     setStudentName((prev) => prev || studentProfile.fullName);
-    setStudentClass((prev) => (prev === 'X-X' && studentProfile.className ? studentProfile.className : prev));
+    setStudentClass((prev) => (prev === 'H-X' && studentProfile.className ? studentProfile.className : prev));
     setStudentNisn((prev) => prev || studentProfile.nisn);
   }, [studentProfile]);
 

@@ -141,7 +141,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       if (parts.length < 2) continue;
       const nisn = parts[0].replace(/\D/g, '');
       const fullName = parts[1];
-      const className = parts[2] || 'X-X';
+      const className = parts[2] || 'H-X';
       if (nisn.length < 4 || fullName.length < 2) continue;
       students.push({ nisn, fullName, className });
     }
@@ -448,7 +448,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             rows={4}
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
-            placeholder={'0111166794, Nama Siswa 1, X-X\n0127877068, Nama Siswa 2, X-X\n3114167399\tNama Siswa 3\tX-X'}
+            placeholder={'0111166794, Nama Siswa 1, H-X\n0127877068, Nama Siswa 2, H-X\n3114167399\tNama Siswa 3\tH-X'}
             className="w-full rounded-lg border border-[#111827]/14 bg-white p-3 font-mono text-xs focus:border-[#111827] focus:outline-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">

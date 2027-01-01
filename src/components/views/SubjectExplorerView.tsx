@@ -14,23 +14,36 @@ import {
   ANTROPOLOGI_FACTS,
   ANTROPOLOGI_GLOSSARY,
   ANTROPOLOGI_HISTORY_TIMELINE,
+  ANTROPOLOGI_IDENTITY_PATHOLOGY,
   ANTROPOLOGI_IKUB_2025,
   ANTROPOLOGI_INSTITUTIONS,
   ANTROPOLOGI_KINSHIP_TABLE,
+  ANTROPOLOGI_PERSPECTIVES,
+  ANTROPOLOGI_PROJECT_STEPS,
   ANTROPOLOGI_REFERENCES,
+  ANTROPOLOGI_STRAT_CLASSIFICATIONS,
+  ANTROPOLOGI_STRAT_ERAS,
   ANTROPOLOGI_STRATIFICATION_SYSTEMS,
 } from '../../data/antropologiData';
 import {
   PKN_CITIZENSHIP_ENVIRONMENTS,
   PKN_CITIZENSHIP_PRINCIPLES,
   PKN_CONSTITUTION_CASES,
+  PKN_DEVELOPMENT_2045,
+  PKN_ECONOMY_REJECTIONS,
   PKN_FACTS,
+  PKN_FOREIGN_POLICY,
   PKN_GOTONG_ROYONG_PIN,
+  PKN_HARMONY_WISDOM,
   PKN_HISTORY_TIMELINE,
   PKN_INSTITUTIONS,
   PKN_KOENTJARANINGRAT_4_TYPES,
   PKN_REFERENCES,
+  PKN_SISHANKAMRATA,
+  PKN_SOCIAL_CAPITAL,
+  PKN_SUTASOMA_ETYMOLOGY,
 } from '../../data/pknData';
+import { TeachingFilesStrip } from '../ui/TeachingFilesStrip';
 import type { SubjectId } from '../../types/portal';
 
 export type SubjectSubSection = 'eksplorasi' | 'sejarah' | 'regulasi' | 'referensi';
@@ -148,6 +161,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
 
             {antroTab === 'bab2' ? (
               <div className="space-y-6">
+                <TeachingFilesStrip chapterKey="ant-bab2" />
                 {/* 6 Forms of Differentiation */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {ANTROPOLOGI_DIFF_FORMS.map((f) => (
@@ -235,9 +249,46 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     </div>
                   </section>
                 </div>
+
+                {/* Rantai Patologi Identitas & Perspektif Antropologis (Materi Ajar Bab 2 PDF) */}
+                <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
+                  <div>
+                    <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                      Rantai Patologi Identitas: Dari Primordialisme hingga Konflik
+                    </h3>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
+                      Pahami tahapan perubahan keragaman netral menjadi konflik agar dapat dicegah sejak dini.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {ANTROPOLOGI_IDENTITY_PATHOLOGY.map((st) => (
+                      <div key={st.step} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-[#B45309] tabular-nums">
+                            Tahap {st.step}
+                          </span>
+                          <span className="text-[10px] text-[#6B7280]">{st.level}</span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold text-[#111827]">{st.title}</p>
+                        <p className="text-xs text-[#4B5563] leading-relaxed">{st.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  {ANTROPOLOGI_PERSPECTIVES.map((pv) => (
+                    <div key={pv.title} className="rounded-2xl border border-[#FDE68A] bg-white p-4 space-y-1.5">
+                      <span className="text-[11px] font-medium text-[#B45309]">{pv.scholar}</span>
+                      <h4 className="text-sm font-semibold text-[#111827]">{pv.title}</h4>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{pv.detail}</p>
+                    </div>
+                  ))}
+                </section>
               </div>
             ) : (
               <div className="space-y-6">
+                <TeachingFilesStrip chapterKey="ant-bab3" />
                 {/* Interactive Pyramid Simulator */}
                 <div className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -313,6 +364,51 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     </div>
                   </div>
                 </div>
+
+                {/* Klasifikasi, Sejarah Indonesia & Projek Inklusif (Materi Ajar Bab 3 PDF) */}
+                <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  {ANTROPOLOGI_STRAT_CLASSIFICATIONS.map((cl) => (
+                    <div key={cl.criteria} className="rounded-2xl border border-[#E4E7EC] bg-white p-4 space-y-1.5">
+                      <span className="text-[11px] font-semibold text-[#B45309]">
+                        Kriteria {cl.criteria}
+                      </span>
+                      <h4 className="text-sm font-semibold text-[#111827]">{cl.types}</h4>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{cl.detail}</p>
+                    </div>
+                  ))}
+                </section>
+
+                <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-3">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    Stratifikasi Sosial dalam Sejarah Indonesia
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {ANTROPOLOGI_STRAT_ERAS.map((er) => (
+                      <div key={er.era} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
+                        <p className="text-xs font-semibold text-[#111827]">{er.era}</p>
+                        <p className="text-[11px] font-medium text-[#B45309]">{er.pattern}</p>
+                        <p className="text-[11px] text-[#4B5563] leading-relaxed">{er.note}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="rounded-2xl border border-[#FDE68A] bg-white p-5 space-y-3">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    Alur Projek Kajian Struktur Sosial Inklusif (6 Tahap)
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {ANTROPOLOGI_PROJECT_STEPS.map((ps) => (
+                      <div key={ps.num} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3 space-y-1">
+                        <span className="text-[11px] font-semibold text-[#B45309] tabular-nums">
+                          Tahap {ps.num}
+                        </span>
+                        <p className="text-xs font-semibold text-[#111827]">{ps.title}</p>
+                        <p className="text-[11px] text-[#4B5563] leading-relaxed">{ps.output}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
               </div>
             )}
 
@@ -443,6 +539,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
 
           {pknTab === 'bab3' ? (
             <div className="space-y-6">
+              <TeachingFilesStrip chapterKey="pkn-bab3" />
               {/* Interactive Nusantara Gotong Royong Map */}
               <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
                 <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#111827]/12 bg-[#EAF2F6] p-2">
@@ -510,9 +607,80 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   </div>
                 ))}
               </section>
+
+              {/* Bedah Sutasoma, Modal Sosial & Ekonomi Pancasila (Materi Ajar PKN Bab 3 PDF) */}
+              <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-3">
+                <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                  Bedah Etimologis Kakawin Sutasoma (Pupuh 139 Bait 5)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {PKN_SUTASOMA_ETYMOLOGY.map((et) => (
+                    <div key={et.phrase} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
+                      <p className="text-xs sm:text-sm font-semibold text-[#BE123C]">{et.phrase}</p>
+                      <p className="text-[11px] font-medium text-[#111827]">Arti: {et.literal}</p>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{et.meaning}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-[#FECDD3] bg-white p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    Modal Sosial (Social Capital) — {PKN_SOCIAL_CAPITAL.scholars}
+                  </h3>
+                  <p className="text-xs text-[#6B7280] mt-0.5">
+                    Tiga pilar pembentuk modal sosial serta perbandingan Bonding vs Bridging.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {PKN_SOCIAL_CAPITAL.pillars.map((pl) => (
+                    <div key={pl.title} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
+                      <p className="text-xs font-semibold text-[#111827]">{pl.title}</p>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{pl.desc}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {PKN_SOCIAL_CAPITAL.comparison.map((cp) => (
+                    <div key={cp.kind} className="rounded-xl border border-[#E4E7EC] bg-[#FFF1F2]/60 p-3.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-[#111827]">{cp.kind}</p>
+                        <span className="text-[10px] font-medium text-[#BE123C]">{cp.direction}</span>
+                      </div>
+                      <p className="text-xs text-[#374151]"><strong>Contoh:</strong> {cp.example}</p>
+                      <p className="text-[11px] text-[#4B5563]">{cp.benefit}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {PKN_HARMONY_WISDOM.map((hw) => (
+                  <div key={hw.title} className="rounded-xl border border-[#E4E7EC] bg-white p-4 space-y-1.5">
+                    <h4 className="text-xs sm:text-sm font-semibold text-[#111827]">{hw.title}</h4>
+                    <p className="text-xs text-[#4B5563] leading-relaxed">{hw.desc}</p>
+                  </div>
+                ))}
+              </section>
+
+              <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-3">
+                <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                  3 Penyimpangan yang Ditolak Sistem Ekonomi Pancasila (Pasal 33 UUD 1945)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {PKN_ECONOMY_REJECTIONS.map((er) => (
+                    <div key={er.term} className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 space-y-1">
+                      <p className="text-xs font-semibold text-rose-900">{er.term}</p>
+                      <p className="text-xs text-[#374151] leading-relaxed">{er.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
           ) : (
             <div className="space-y-6">
+              <TeachingFilesStrip chapterKey="pkn-bab4" />
               {/* Interactive Environment Switcher */}
               <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -693,6 +861,73 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       </article>
                     );
                   })}
+                </div>
+              </section>
+
+              {/* Sishankamrata, Politik Luar Negeri & Indonesia Emas 2045 (Materi Ajar PKN Bab 4 PDF) */}
+              <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    Sishankamrata, Ancaman Multidimensional &amp; Bela Negara
+                  </h3>
+                  <p className="text-xs text-[#6B7280] mt-0.5">
+                    Pasal 30 Ayat (1)–(2) UUD NRI 1945 — 3 ciri utama dan spektrum ancaman abad ke-21.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {PKN_SISHANKAMRATA.traits.map((tr) => (
+                    <div key={tr.title} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
+                      <p className="text-xs font-semibold text-[#BE123C]">{tr.title}</p>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{tr.desc}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {PKN_SISHANKAMRATA.threats.map((th) => (
+                    <div key={th.kind} className="rounded-xl border border-[#FECDD3] bg-[#FFF1F2]/60 p-3.5 space-y-1">
+                      <p className="text-xs font-semibold text-[#111827]">{th.kind}</p>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{th.desc}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {PKN_SISHANKAMRATA.belaNegaraValues.map((v, i) => (
+                    <span
+                      key={v}
+                      className="rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-medium text-[#111827] tabular-nums"
+                    >
+                      {i + 1}. {v}
+                    </span>
+                  ))}
+                </div>
+              </section>
+
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-3">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    Politik Luar Negeri Bebas Aktif
+                  </h3>
+                  <div className="space-y-2.5">
+                    {PKN_FOREIGN_POLICY.map((fp) => (
+                      <div key={fp.forum} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3">
+                        <p className="text-xs font-semibold text-[#111827]">{fp.forum}</p>
+                        <p className="text-xs text-[#4B5563] mt-0.5 leading-relaxed">{fp.role}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-3">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    3 Prinsip Pembangunan Menuju Indonesia Emas 2045
+                  </h3>
+                  <div className="space-y-2.5">
+                    {PKN_DEVELOPMENT_2045.map((dv) => (
+                      <div key={dv.principle} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3">
+                        <p className="text-xs font-semibold text-[#BE123C]">{dv.principle}</p>
+                        <p className="text-xs text-[#4B5563] mt-0.5 leading-relaxed">{dv.desc}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </section>
             </div>

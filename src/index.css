@@ -2,36 +2,89 @@
 
 @layer base {
   :root {
-    --bg-canvas: #F7F8FA;
-    --bg-sidebar: #F1F3F6;
-    --bg-surface: #FFFFFF;
-    --bg-raised: #ECEFF3;
-    --border-hairline: #E4E7EC;
-    --border-strong: #CBD5E1;
-    --text-primary: #111827;
-    --text-secondary: #4B5563;
-    --text-muted: #6B7280;
+    color-scheme: light;
+    /* Matte Eye-Comfort Light Palette (zero harsh #FFFFFF glare, >= 4.5:1 AA contrast) */
+    --bg-canvas: #E9ECE8;
+    --bg-sidebar: #DFE4DE;
+    --bg-surface: #F3F5F2;
+    --bg-raised: #E4E8E3;
+    --bg-modal: #F6F8F5;
+    --border-hairline: #CFD6CE;
+    --border-strong: #B4BEB3;
+    --text-primary: #18201B;
+    --text-secondary: #3E4A42;
+    --text-muted: #58635C;
 
     /* Distinct 3-Subject Identity Colors */
     --subject-geografi: #0F766E;
-    --subject-geografi-soft: #F0FDFA;
+    --subject-geografi-soft: #E1EFEA;
     --subject-antropologi: #B45309;
-    --subject-antropologi-soft: #FFFBEB;
+    --subject-antropologi-soft: #F3ECE0;
     --subject-pkn: #BE123C;
-    --subject-pkn-soft: #FFF1F2;
+    --subject-pkn-soft: #F3E5E8;
+  }
+
+  /* @aletmp Eye-Comfort Dark Mode (Videos #30 & #37: tinted near-black + elevation steps) */
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-canvas: #121417;
+    --bg-sidebar: #171A1F;
+    --bg-surface: #1C1F24;
+    --bg-raised: #262A31;
+    --bg-modal: #30353D;
+    --border-hairline: #2E343E;
+    --border-strong: #404856;
+    --text-primary: #E6E8EB;
+    --text-secondary: #B6BCC6;
+    --text-muted: #949CA8;
+
+    --subject-geografi: #2DD4BF;
+    --subject-geografi-soft: #132A27;
+    --subject-antropologi: #F5B041;
+    --subject-antropologi-soft: #2B2113;
+    --subject-pkn: #FB7185;
+    --subject-pkn-soft: #2C171E;
   }
 
   html {
-    color-scheme: light;
     font-family: 'Instrument Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     overflow-x: hidden;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, h4 {
+    line-height: 1.24;
+  }
+
+  /* Tactile @aletmp micro-interaction press feedback (Video #25) */
+  button:not(:disabled) {
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+
+  /* Crisp visible keyboard/form focus rings (@aletmp Video #24) */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--subject-geografi);
+    outline-offset: 2px;
   }
 
   .font-mono-data {
@@ -44,7 +97,143 @@
   }
 }
 
-/* Restrained transition only for deliberate state changes */
+/* Soften harsh pure-white / bright-gray Tailwind surfaces across the ENTIRE portal (non-glaring) */
+html .bg-white,
+html .bg-\[\#FFFFFF\],
+html .bg-\[\#ffffff\] {
+  background-color: var(--bg-surface) !important;
+}
+
+html .bg-\[\#F7F8FA\],
+html .bg-\[\#F9FAFB\],
+html .bg-\[\#F9F9F6\],
+html .bg-\[\#FAFBFD\] {
+  background-color: var(--bg-canvas) !important;
+}
+
+html .bg-\[\#F1F3F6\],
+html .bg-\[\#ECEFF3\],
+html .bg-\[\#F7F4EE\],
+html .bg-\[\#F7F4EE\]\/70 {
+  background-color: var(--bg-raised) !important;
+}
+
+html .border-\[\#E4E7EC\],
+html .border-\[\#F1F3F6\],
+html .border-\[\#111827\]\/10,
+html .border-\[\#111827\]\/12,
+html .border-\[\#111827\]\/14,
+html .border-\[\#1F1B16\]\/10,
+html .border-\[\#1F1B16\]\/12,
+html .border-\[\#1F1B16\]\/14 {
+  border-color: var(--border-hairline) !important;
+}
+
+html .text-\[\#111827\],
+html .text-\[\#1F1B16\] {
+  color: var(--text-primary) !important;
+}
+
+html .text-\[\#4B5563\],
+html .text-\[\#374151\],
+html .text-\[\#5A5248\] {
+  color: var(--text-secondary) !important;
+}
+
+html .text-\[\#6B7280\],
+html .text-\[\#6E655A\] {
+  color: var(--text-muted) !important;
+}
+
+/* Dark mode elevation & soft-surface adjustments (no pure black, no glaring white/pastel) */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: var(--bg-raised) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-strong) !important;
+}
+
+html[data-theme="dark"] .divide-\[\#F1F3F6\] > :not(:first-child),
+html[data-theme="dark"] .divide-\[\#111827\]\/8 > :not(:first-child) {
+  border-color: var(--border-hairline) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F0FDFA\],
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-emerald-50\/50,
+html[data-theme="dark"] .bg-emerald-50\/60 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FFFBEB\],
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-amber-50\/50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FFF1F2\],
+html[data-theme="dark"] .bg-\[\#FFF1F2\]\/60,
+html[data-theme="dark"] .bg-rose-50,
+html[data-theme="dark"] .bg-rose-50\/60 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+html[data-theme="dark"] .text-\[\#115E59\],
+html[data-theme="dark"] .text-\[\#134E4A\],
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-950,
+html[data-theme="dark"] .text-emerald-800 {
+  color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-950,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-\[\#92400E\] {
+  color: #FCD34D !important;
+}
+
+html[data-theme="dark"] .text-rose-900,
+html[data-theme="dark"] .text-rose-950,
+html[data-theme="dark"] .text-rose-800,
+html[data-theme="dark"] .text-rose-700,
+html[data-theme="dark"] .text-\[\#9F1239\],
+html[data-theme="dark"] .text-\[\#991B1B\] {
+  color: #FDA4AF !important;
+}
+
+html[data-theme="dark"] .border-\[\#99F6E4\],
+html[data-theme="dark"] .border-emerald-200,
+html[data-theme="dark"] .border-emerald-300 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+html[data-theme="dark"] .border-\[\#FDE68A\],
+html[data-theme="dark"] .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+html[data-theme="dark"] .border-\[\#FECDD3\],
+html[data-theme="dark"] .border-rose-200,
+html[data-theme="dark"] .border-rose-300 {
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#F7F8FA\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#ECEFF3\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#EFECE5\]:hover {
+  background-color: var(--bg-modal) !important;
+}
+
+/* Keep solid primary CTA buttons high-contrast in dark mode */
+html[data-theme="dark"] .bg-\[\#111827\],
+html[data-theme="dark"] .bg-\[\#1F1B16\] {
+  background-color: #262A31 !important;
+  color: #E6E8EB !important;
+}
+
+/* Restrained @aletmp panel transition (220ms ease-out) */
 @keyframes panelEnter {
   from {
     opacity: 0;
@@ -57,13 +246,13 @@
 }
 
 .animate-panel-in {
-  animation: panelEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: panelEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .interactive-card {
   transition:
-    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .interactive-card:hover {
   border-color: var(--border-strong);
@@ -77,11 +266,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(17, 24, 39, 0.16);
+  background: rgba(24, 32, 27, 0.22);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 24, 39, 0.30);
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(230, 232, 235, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -96,9 +285,11 @@
 /* Admin / Panel Guru print-friendly PDF view */
 @media print {
   html,
+  html[data-theme="dark"],
   body,
   #root {
     background: #ffffff !important;
+    color: #111827 !important;
     height: auto !important;
     overflow: visible !important;
   }
@@ -127,6 +318,7 @@
     border: 1px solid #d1d5db !important;
     padding: 4px 6px !important;
     color: #111827 !important;
+    background: #ffffff !important;
   }
 
   section,

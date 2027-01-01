@@ -1,6 +1,6 @@
 import type { SubjectId } from '../types/portal';
 
-export const CLASS_X_NAME = 'X-X';
+export const CLASS_X_NAME = 'H-X';
 
 export interface ClassTimetableSlot {
   id: string;

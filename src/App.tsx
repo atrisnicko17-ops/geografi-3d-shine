@@ -8,8 +8,10 @@ import {
   Home,
   Lock,
   Menu,
+  Moon,
   ShieldCheck,
   SlidersHorizontal,
+  Sun,
   Unlock,
   User,
 } from 'lucide-react';
@@ -163,6 +165,23 @@ export default function App() {
   const [activeSubject, setActiveSubject] = useState<SubjectId>('geografi');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = window.localStorage.getItem('antrogeopkn10_theme');
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', themeMode);
+    try {
+      window.localStorage.setItem('antrogeopkn10_theme', themeMode);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [themeMode]);
 
   const [selectedLayerBySphere, setSelectedLayerBySphere] = useState<
     Record<Exclude<SphereId, 'overview'>, string>
@@ -553,6 +572,24 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setThemeMode((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={
+                themeMode === 'dark'
+                  ? 'Ganti ke mode terang redup'
+                  : 'Ganti ke mode gelap nyaman di mata'
+              }
+              title={themeMode === 'dark' ? 'Mode Terang Redup' : 'Mode Gelap Nyaman'}
+              className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827] cursor-pointer"
+            >
+              {themeMode === 'dark' ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => handleSelectRoute('tugas', activeSubject, activeSubject)}

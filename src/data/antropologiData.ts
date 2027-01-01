@@ -110,9 +110,9 @@ export const ANTROPOLOGI_DIFF_FORMS: DifferentiationForm[] = [
     title: 'Profesi & Pembagian Kerja',
     basis: 'Ciri Sosial',
     summary:
-      'Diferensiasi fungsional berdasarkan keahlian dan peran kerja. Guru, dokter, nelayan, petani, pedagang, teknisi, dan perawat memiliki derajat kemanusiaan yang setara karena saling menopang.',
+      'Diferensiasi fungsional berdasarkan keahlian dan peran kerja. Data Sakernas BPS Agustus 2026 mencatat 147,99 juta penduduk bekerja: pertanian (28,20%), perdagangan (17,86%), dan industri pengolahan (13,75%), ditambah ±24,6 juta pekerja gig (Kemenaker 2025).',
     indonesiaExample:
-      'Pembagian peran antara sektor agraris, maritim, industri, pendidikan, kesehatan, dan jasa publik.',
+      'Pekerja sektor informal mencapai 57,93% (85,73 juta) dibanding formal 42,07% (62,25 juta) — semua profesi sah setara secara fungsional, namun pekerja informal rentan tanpa jaminan sosial layak.',
     localSorongContext:
       'Di Sorong, nelayan pesisir, pekerja pelabuhan/migas, guru, tenaga kesehatan, dan pedagang mama-mama Papua saling bergantung.',
     accent: '#0B6FA4',
@@ -122,11 +122,11 @@ export const ANTROPOLOGI_DIFF_FORMS: DifferentiationForm[] = [
     title: 'Gender & Peran Sosial',
     basis: 'Ciri Sosial & Budaya',
     summary:
-      'Perbedaan peran, tanggung jawab, dan ekspektasi sosial antara laki-laki dan perempuan yang dibentuk budaya (berbeda dari jenis kelamin biologis/kodrat). Gender bersifat dinamis dan menuntut kesetaraan hak.',
+      'Ann Oakley (1972), Mansour Fakih (2005), dan Anthony Giddens memisahkan seks (kodrat biologis) dari gender (peran sosial-budaya yang dinamis dan dapat berubah).',
     indonesiaExample:
-      'Peluang setara bagi perempuan dan laki-laki dalam pendidikan, kepemimpinan publik, pekerjaan profesional, serta pengasuhan keluarga.',
+      'Bundo Kanduang (Minangkabau) mengelola harta pusaka tinggi dan musyawarah nagari; Rohana Kudus (Kerajinan Amai Setia, 1912) mempelopori kemandirian ekonomi dan jurnalisme perempuan.',
     localSorongContext:
-      'Mama-mama Papua di pasar tradisional menunjukkan peran sentral ekonomi keluarga sekaligus kepemimpinan komunitas.',
+      'Mama-mama Papua di Pasar Remu Kota Sorong (termasuk perempuan Suku Kokoda) menjadi pilar ekonomi keluarga sekaligus kepemimpinan komunitas.',
     accent: '#7C3AED',
   },
 ];
@@ -343,6 +343,51 @@ export const ANTROPOLOGI_GLOSSARY: AntropologiGlossaryItem[] = [
   { term: 'Mobilitas Horizontal', chapter: 'Bab 3', definition: 'Perpindahan posisi atau pekerjaan pada lapisan sosial yang masih sederajat.', example: 'Guru SMA yang pindah mengajar dari satu kota ke kota lain.' },
   { term: 'Ascribed Status', chapter: 'Bab 3', definition: 'Kedudukan sosial yang diperoleh otomatis sejak lahir tanpa usaha pribadi.', example: 'Anak bangsawan pada masyarakat feodal.' },
   { term: 'Achieved Status', chapter: 'Bab 3', definition: 'Kedudukan sosial yang diraih melalui pendidikan, kerja keras, dan prestasi.', example: 'Sarjana, atlet nasional, atau insinyur.' },
+  { term: 'Emik', chapter: 'Bab 2', definition: 'Pendekatan antropologis memahami budaya dari sudut pandang pelaku masyarakat setempat (Kenneth Lee Pike & Marvin Harris).', example: 'Menanyakan langsung makna tradisi adat kepada tetua Suku Moi.' },
+  { term: 'Etik', chapter: 'Bab 2', definition: 'Pendekatan analisis ilmiah dari sudut pandang pengamat luar secara lintas budaya.', example: 'Membandingkan data statistik kekerabatan antarprovinsi.' },
+  { term: 'Relativisme Budaya', chapter: 'Bab 2', definition: 'Sikap menilai suatu tradisi berdasarkan konteks budayanya sendiri (Franz Boas), namun tetap dibatasi HAM universal.', example: 'Menghormati tata krama lokal tanpa membenarkan kekerasan.' },
+  { term: 'Etnosentrisme', chapter: 'Bab 2', definition: 'Menjadikan budaya kelompok sendiri (in-group) sebagai tolok ukur mutlak menilai kelompok lain (William Graham Sumner, 1906).', example: 'Menganggap kebiasaan makan daerah sendiri paling unggul.' },
+  { term: 'Prasangka (Prejudice)', chapter: 'Bab 2', definition: 'Sikap antipati/perasaan negatif terhadap seseorang semata-mata karena identitas kelompoknya (Gordon Allport).', example: 'Langsung mencurigai teman baru sebelum mengenalnya.' },
+  { term: 'Diskriminasi', chapter: 'Bab 2', definition: 'Tindakan tidak adil nyata yang membatasi hak atau akses seseorang berbasis identitas kelompok.', example: 'Menolak pelamar kerja yang kompeten karena asal suku.' },
+  { term: 'Interseksi', chapter: 'Bab 2', definition: 'Silang keanggotaan sosial (Peter M. Blau) yang mempertemukan individu berbeda identitas dalam wadah bersama dan meredam konflik.', example: 'Tim basket sekolah yang anggotanya lintas suku dan agama.' },
+  { term: 'Konsolidasi', chapter: 'Bab 2', definition: 'Tumpang tindih identitas yang tajam antar kelompok (Peter M. Blau) sehingga memicu pengkotakan dan potensi konflik.', example: 'Satu kelompok terpisah total baik dari sisi tempat tinggal, agama, maupun ekonomi.' },
+];
+
+export const ANTROPOLOGI_IDENTITY_PATHOLOGY = [
+  { step: 1, title: 'Primordialisme', level: 'Akar Emosional', desc: 'Loyalitas kuat pada asal-usul; positif untuk solidaritas, namun berbahaya bila mengeras menjadi eksklusivisme & sektarianisme.' },
+  { step: 2, title: 'Etnosentrisme', level: 'Sumner (1906)', desc: 'Menjadikan budaya kelompok sendiri (in-group) sebagai ukuran mutlak menilai kelompok luar (out-group).' },
+  { step: 3, title: 'Stereotip', level: 'Kognitif (Pikiran)', desc: 'Generalisasi kaku terhadap seluruh anggota suatu kelompok tanpa melihat keunikan tiap individu.' },
+  { step: 4, title: 'Prasangka', level: 'Allport (Perasaan)', desc: 'Sikap antipati atau emosi negatif terhadap seseorang semata karena keanggotaan kelompoknya.' },
+  { step: 5, title: 'Diskriminasi', level: 'Perilaku (Tindakan)', desc: 'Pembatasan hak atau perlakuan tidak adil secara nyata di bidang pendidikan, kerja, atau layanan publik.' },
+  { step: 6, title: 'Konflik Komunal', level: 'Eskalasi Sosial', desc: 'Terjadi saat perbedaan identitas berpadu ketimpangan akses, politisasi elit, dan hoaks digital.' },
+];
+
+export const ANTROPOLOGI_PERSPECTIVES = [
+  { title: 'Pendekatan Emik vs Etik', scholar: 'Kenneth Lee Pike & Marvin Harris', detail: 'Emik menggali makna dari dalam sudut pandang masyarakat pelaku; Etik menganalisis secara komparatif memakai kerangka ilmuwan luar.' },
+  { title: 'Relativisme Budaya & Batas HAM', scholar: 'Franz Boas', detail: 'Gunakan relativisme metodologis untuk memahami tanpa menghakimi, tetapi hindari relativisme moral ekstrem yang melanggar HAM universal.' },
+  { title: 'Interseksi vs Konsolidasi', scholar: 'Peter M. Blau', detail: 'Interseksi (persilangan hobi/sekolah/profesi lintas identitas) memperkuat kohesi; konsolidasi (identitas menumpuk eksklusif) memperbesar polarisasi.' },
+];
+
+export const ANTROPOLOGI_STRAT_CLASSIFICATIONS = [
+  { criteria: 'Ekonomi', types: 'Kelas Atas, Menengah & Bawah', detail: 'Didasarkan pada kepemilikan aset, pendapatan, dan akses sumber daya ekonomi (pengusaha besar, pekerja profesional, buruh/informal).' },
+  { criteria: 'Sosial', types: 'Kasta & Feodal', detail: 'Kasta berdasarkan keturunan kaku; Feodal berbasis penguasaan tanah & kesetiaan penguasa (Kerajaan Mataram, Majapahit, dan sistem priyayi).' },
+  { criteria: 'Politik', types: 'Kasta Politik, Oligarkis & Demokratis', detail: 'Oligarkis dikuasai segelintir elite berkoneksi besar; Demokratis membuka partisipasi lewat pemilu dan kebebasan berpendapat yang setara.' },
+];
+
+export const ANTROPOLOGI_STRAT_ERAS = [
+  { era: 'Kerajaan (Hindu-Buddha & Islam)', pattern: 'Feodal', note: 'Raja dan bangsawan di puncak, diikuti pejabat, lalu rakyat berdasarkan penguasaan tanah dan gelar.' },
+  { era: 'Kolonial Hindia Belanda', pattern: 'Eropa · Timur Asing · Pribumi', note: 'Pelapisan rasial dalam aturan kolonial yang memicu ketimpangan hukum, pendidikan, dan ekonomi.' },
+  { era: 'Kemerdekaan & Pembangunan', pattern: 'Kelas Menengah Baru', note: 'Tumbuh melalui pendidikan, birokrasi, dan industri; mobilitas meningkat walau kesenjangan daerah masih ada.' },
+  { era: 'Masyarakat Kontemporer', pattern: 'Pendidikan · Aset · Digital', note: 'Akses pendidikan, pekerjaan formal, dan konektivitas digital menjadi penentu utama peluang mobilitas.' },
+];
+
+export const ANTROPOLOGI_PROJECT_STEPS = [
+  { num: 1, title: 'Pilih Lingkungan', output: 'Deskripsi singkat sekolah, RT, desa, atau pasar.' },
+  { num: 2, title: 'Observasi & Wawancara Etis', output: 'Amati & wawancarai 2–3 narasumber sukarela tanpa menyebut nama pribadi.' },
+  { num: 3, title: 'Petakan Struktur', output: 'Bagan 4 dasar pelapisan dan sifatnya (tertutup/terbuka/campuran).' },
+  { num: 4, title: 'Analisis Hambatan', output: 'Tabel hambatan mobilitas (alamiah atau sengaja disusun).' },
+  { num: 5, title: 'Rancang Gagasan Inklusif', output: 'Proposal 1 halaman untuk mendorong keadilan & empati sosial.' },
+  { num: 6, title: 'Presentasi & Refleksi', output: 'Paparan kelas serta lembar refleksi pribadi.' },
 ];
 
 export const ANTROPOLOGI_ETHICS_GUIDE: AntropologiEthicsStep[] = [

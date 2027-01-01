@@ -306,3 +306,78 @@ export const PKN_CONSTITUTION_CASES: PknConstitutionCase[] = [
       'Pasal 30 Ayat (1)–(2) menegaskan usaha pertahanan dan keamanan negara dilaksanakan melalui Sishankamrata: TNI/Polri sebagai kekuatan utama, dan rakyat sebagai kekuatan pendukung.',
   },
 ];
+
+export const PKN_SUTASOMA_ETYMOLOGY = [
+  { phrase: 'Bhinna + Ika (Bhinneka)', literal: 'Terpecah / beraneka ragam itu', meaning: 'Pengakuan nyata atas kemajemukan suku, agama, ras, bahasa daerah, dan adat Nusantara.' },
+  { phrase: 'Tunggal + Ika', literal: 'Satu jua / tetap satu itu', meaning: 'Kesatuan bangsa dan tekad hidup bersama dalam wadah NKRI.' },
+  { phrase: 'Tan Hana Dharma Mangrwa', literal: 'Tidak ada kebenaran/pengabdian yang mendua', meaning: 'Di balik perbedaan lahiriah (pupuh 139 bait 5), tujuan pengabdian pada kebaikan, kemanusiaan, dan keutuhan bangsa tetap satu.' },
+];
+
+export const PKN_SOCIAL_CAPITAL = {
+  scholars: 'Robert Putnam & Francis Fukuyama',
+  pillars: [
+    { title: 'Kepercayaan Sosial (Trust)', desc: 'Keyakinan bahwa warga lain bertindak jujur, adil, dan dapat diandalkan sehingga memudahkan kerja sama.' },
+    { title: 'Norma & Nilai Bersama', desc: 'Aturan tertulis maupun tidak tertulis yang menjaga ketertiban dan saling menghormati.' },
+    { title: 'Jejaring Kerja Sama', desc: 'Koneksi antarorganisasi, paguyuban, dan komunitas yang mempercepat aksi kolektif.' },
+  ],
+  comparison: [
+    {
+      kind: 'Bonding Social Capital (Pengikat)',
+      direction: 'Ke dalam (inward-looking)',
+      example: 'Keluarga besar, paguyuban marga, atau kerukunan satu suku.',
+      benefit: 'Rasa aman & solidaritas internal; risiko bila terlalu tertutup: eksklusivisme.',
+    },
+    {
+      kind: 'Bridging Social Capital (Penjembatan)',
+      direction: 'Ke luar (outward-looking)',
+      example: 'Forum pemuda lintas agama, kelompok belajar lintas suku, kolaborasi perajin noken Papua dengan desainer Nusantara.',
+      benefit: 'Merajut persatuan lintas kelompok dan membuka peluang pembangunan inklusif.',
+    },
+  ],
+};
+
+export const PKN_HARMONY_WISDOM = [
+  { title: 'Toleransi Pasif vs Aktif', desc: 'Pasif hanya membiarkan tanpa mengganggu; aktif berarti merangkul, berdialog, dan menolak/meluruskan hoaks SARA.' },
+  { title: 'Satu Tungku Tiga Batu (Fakfak)', desc: 'Filosofi damai Papua Barat: tiga unsur umat (Islam, Kristen Protestan, Katolik) menopang satu tungku kehidupan bersama.' },
+  { title: 'Helem Foi Kenambai Umbai (Papua)', desc: 'Gotong royong kampung membangun kebun, rumah adat, dan membantu warga tertimpa musibah dengan tulus.' },
+  { title: 'Mediasi Restoratif', desc: 'Penyelesaian gesekan sosial melalui musyawarah inklusif yang memulihkan hubungan baik kedua pihak.' },
+];
+
+export const PKN_ECONOMY_REJECTIONS = [
+  { term: 'Free Fight Liberalism', desc: 'Persaingan bebas eksploitatif yang mematikan pelaku usaha kecil.' },
+  { term: 'Etatisme', desc: 'Dominasi mutlak negara yang mematikan inisiatif dan kreativitas ekonomi warga.' },
+  { term: 'Monopoli', desc: 'Pemusatan kekuatan ekonomi pada satu kelompok yang merugikan masyarakat luas.' },
+];
+
+export const PKN_SISHANKAMRATA = {
+  traits: [
+    { title: 'Kerakyatan', desc: 'Diselenggarakan dari rakyat dan diabdikan bagi kepentingan seluruh rakyat Indonesia.' },
+    { title: 'Kesemestaan', desc: 'Mendayagunakan seluruh sumber daya manusia, alam, buatan, dan sarana nasional secara terpadu.' },
+    { title: 'Kewilayahan', desc: 'Gelar pertahanan menyebar di seluruh negara kepulauan termasuk kawasan maritim Papua Barat Daya.' },
+  ],
+  threats: [
+    { kind: 'Ancaman Militer', desc: 'Agresi bersenjata, pelanggaran batas darat/laut/udara, spionase, dan sabotase objek vital.' },
+    { kind: 'Ancaman Nonmiliter', desc: 'Serangan siber/phishing, hoaks pemecah belah, radikalisme, narkoba, judi daring, bencana alam, serta illegal fishing di perairan Papua Barat Daya.' },
+    { kind: 'Ancaman Hibrida', desc: 'Gabungan terpadu serangan siber, kampanye disinformasi adu domba, dan tekanan ekonomi ilegal.' },
+  ],
+  belaNegaraValues: [
+    'Cinta tanah air',
+    'Sadar berbangsa dan bernegara',
+    'Setia pada Pancasila sebagai ideologi negara',
+    'Rela berkorban untuk bangsa dan negara',
+    'Kemampuan awal bela negara (termasuk keamanan digital)',
+  ],
+};
+
+export const PKN_FOREIGN_POLICY = [
+  { forum: 'ASEAN', role: 'Menjaga stabilitas, perdamaian, dan kerja sama ekonomi kawasan Asia Tenggara.' },
+  { forum: 'PBB & Kontingen Garuda', role: '4× anggota tidak tetap DK PBB dan pengiriman pasukan perdamaian Konga sejak 1957.' },
+  { forum: 'GNB (Dasasila Bandung 1955)', role: 'Pelopor KAA 1955 yang melahirkan 10 prinsip perdamaian dan cikal bakal GNB 1961.' },
+  { forum: 'G20 & Kawasan Pasifik', role: 'Presidensi G20 Bali 2022 mewakili Global South; Papua Barat Daya sebagai gerbang diplomasi budaya & maritim Pasifik.' },
+];
+
+export const PKN_DEVELOPMENT_2045 = [
+  { principle: 'Pembangunan Inklusif (No One Left Behind)', desc: 'Wajib melibatkan warga melalui Musrenbang — mencakup masyarakat adat, perempuan, disabilitas, wilayah 3T, dan Papua Barat Daya.' },
+  { principle: 'Keadilan Sosial & Antikorupsi', desc: 'Pemerataan Sabang–Merauke serta integritas menolak korupsi anggaran fasilitas publik (Sila ke-2 & ke-5).' },
+  { principle: 'Keberlanjutan Lingkungan & Etika IPTEK/AI', desc: 'Pertumbuhan ekonomi tidak boleh merusak hutan, mangrove, atau laut serta wajib menjaga etika teknologi.' },
+];

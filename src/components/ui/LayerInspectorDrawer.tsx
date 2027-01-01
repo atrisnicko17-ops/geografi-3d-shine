@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { GeosferSubLayer, SphereCurriculumModule, SphereId } from '../../types/geosfer';
 import { RealPhotoAnnotatedViewer } from './RealPhotoAnnotatedViewer';
+import { TeachingFilesStrip } from './TeachingFilesStrip';
 
 export interface LayerInspectorDrawerProps {
   layers: GeosferSubLayer[];
@@ -229,6 +230,7 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {activeTab === 'nyata' && (
           <>
+            <TeachingFilesStrip chapterKey={activeSphere} compact />
             <RealPhotoAnnotatedViewer
               visual={selectedLayer.realVisual}
               accentColor={accent}

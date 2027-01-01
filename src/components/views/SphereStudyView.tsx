@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { SphereCurriculumModule } from '../../types/geosfer';
 import { RealPhotoAnnotatedViewer } from '../ui/RealPhotoAnnotatedViewer';
+import { TeachingFilesStrip } from '../ui/TeachingFilesStrip';
 
 export interface SphereStudyViewProps {
   module: SphereCurriculumModule;
@@ -43,6 +44,8 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
             </h2>
             <p className="mt-1 text-sm text-[#4B5563] max-w-3xl">{module.heroTagline}</p>
           </div>
+
+          <TeachingFilesStrip chapterKey={module.id} />
 
           <div className="space-y-4">
             {module.layers.map((layer, idx) => (
@@ -121,6 +124,8 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
             </p>
           </section>
 
+          <TeachingFilesStrip chapterKey={module.id} />
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {module.layers.map((layer) => (
               <article
@@ -176,9 +181,11 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
             Topik Pendalaman, Kuis Mandiri &amp; Glosarium — {module.babLabel}
           </h2>
           <p className="mt-1 text-sm text-[#4B5563]">
-            Halaman fokus bacaan penuh (3D disembunyikan) agar siswa lebih nyaman mendalami materi Kelas 10 Fase E.
+            Halaman fokus bacaan penuh (3D disembunyikan) agar siswa lebih nyaman mendalami materi Kelas H-X Fase E.
           </p>
         </div>
+
+        <TeachingFilesStrip chapterKey={module.id} />
 
         {/* Deep Topics Grid */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
