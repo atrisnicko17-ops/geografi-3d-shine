@@ -19,6 +19,7 @@ import {
   Wind,
 } from 'lucide-react';
 import type { SphereId, TaskAssignmentMeta, TaskQuestionItem } from '../../types/geosfer';
+import type { StudentAccountProfile, SubjectId } from '../../types/portal';
 import {
   ackExamNotification,
   fetchPortalStatus,
@@ -45,6 +46,10 @@ export interface StudentTaskSectionProps {
   assignments?: TaskAssignmentMeta[];
   /** Opsional: sphere 3D yang sedang aktif untuk menyorot paket tugas terkait */
   activeSphere?: SphereId;
+  /** Opsional: filter blok tes berdasarkan mata pelajaran */
+  subjectId?: SubjectId;
+  /** Opsional: profil siswa aktif untuk mengisi otomatis Nama, Kelas, dan NISN */
+  studentProfile?: StudentAccountProfile | null;
   /** Opsional: pemicu muat ulang manual setelah Guru mengubah pengaturan */
   refreshTrigger?: number;
   /** Pintasan kembali ke panggung eksplorasi 3D Bab terkait */
@@ -119,11 +124,67 @@ const SPHERE_THEMES: Record<TaskAssignmentMeta['sphere'], SphereVisualTheme> = {
     badgeBg: 'bg-[#2B1F09]',
     badgeText: 'text-[#FDE68A]',
     badgeBorder: 'border-[#785313]',
-    prepHeading: 'Persiapan Evaluasi Terpadu (Block Test) Lintas Geosfer Kelas 10:',
+    prepHeading: 'Persiapan Evaluasi Terpadu (Block Test) Kelas 10:',
     prepChecklist: [
-      'Hubungkan interaksi nyata ketiga geosfer: misalnya letusan gunung api bawah laut terhadap atmosfer & hidrosfer.',
-      'Uji pemahaman awalmu menggunakan Latihan Mandiri di setiap Bab Litosfer, Atmosfer, dan Hidrosfer.',
-      'Tinjau kembali istilah kunci pada glosarium geosfer dan studi kasus bencana kebumian di kepulauan Indonesia.',
+      'Hubungkan interaksi nyata antar konsep utama pada bab yang sedang diujikan.',
+      'Uji pemahaman awalmu menggunakan Kuis Interaktif di masing-masing bab.',
+      'Tinjau kembali istilah kunci dan studi kasus nyata di Indonesia.',
+    ],
+    targetSphere: null,
+  },
+  'ant-bab2': {
+    chapterLabel: 'Bab 2 · Diferensiasi Sosial (Antropologi)',
+    accentHex: '#D99B26',
+    badgeBg: 'bg-[#2B200B]',
+    badgeText: 'text-[#FDE68A]',
+    badgeBorder: 'border-[#7A5918]',
+    prepHeading: 'Persiapan Blok Tes Antropologi Bab 2 — Diferensiasi Sosial:',
+    prepChecklist: [
+      'Pahami perbedaan penggolongan horizontal (diferensiasi) dan vertikal (stratifikasi).',
+      'Pelajari fakta ilmiah ras (99,9% DNA identik), 1.340 suku, 718 bahasa daerah, dan sistem klan Nusantara.',
+      'Tinjau kembali Putusan MK 97/2016 serta dimensi Indeks Kerukunan Umat Beragama (IKUB) 2025.',
+    ],
+    targetSphere: null,
+  },
+  'ant-bab3': {
+    chapterLabel: 'Bab 3 · Stratifikasi Sosial (Antropologi)',
+    accentHex: '#6E9A54',
+    badgeBg: 'bg-[#132613]',
+    badgeText: 'text-[#C6F6D5]',
+    badgeBorder: 'border-[#2E5D30]',
+    prepHeading: 'Persiapan Blok Tes Antropologi Bab 3 — Stratifikasi Sosial:',
+    prepChecklist: [
+      'Kuasai 4 dasar pelapisan sosial: kekayaan, kekuasaan, kehormatan, dan ilmu pengetahuan.',
+      'Bandingkan sifat stratifikasi tertutup, terbuka, dan campuran beserta arah mobilitas sosial.',
+      'Pahami klasifikasi ekonomi–sosial–politik serta prinsip keadilan kesempatan dan empati sosial.',
+    ],
+    targetSphere: null,
+  },
+  'pkn-bab3': {
+    chapterLabel: 'Bab 3 · Bhinneka Tunggal Ika (PKN)',
+    accentHex: '#E05252',
+    badgeBg: 'bg-[#2B1212]',
+    badgeText: 'text-[#FECACA]',
+    badgeBorder: 'border-[#7F2929]',
+    prepHeading: 'Persiapan Blok Tes Pendidikan Pancasila Bab 3 — Bhinneka Tunggal Ika:',
+    prepChecklist: [
+      'Tinjau asal-usul semboyan Kitab Sutasoma, makna bulu Garuda, dan UU No. 24 Tahun 2009.',
+      'Pahami 5 tradisi gotong royong Nusantara dan 4 jenis gotong royong menurut Koentjaraningrat.',
+      'Kuasai prinsip ekonomi Pancasila (koperasi & asas kekeluargaan) dan sikap anti-SARA.',
+    ],
+    targetSphere: null,
+  },
+  'pkn-bab4': {
+    chapterLabel: 'Bab 4 · NKRI & Bela Negara (PKN)',
+    accentHex: '#64748B',
+    badgeBg: 'bg-[#141D2A]',
+    badgeText: 'text-[#CBD5E1]',
+    badgeBorder: 'border-[#334155]',
+    prepHeading: 'Persiapan Blok Tes Pendidikan Pancasila Bab 4 — NKRI & Bela Negara:',
+    prepChecklist: [
+      'Pahami keseimbangan hak dan kewajiban warga di lingkungan sekolah, masyarakat, dan negara.',
+      'Kuasai asas kewarganegaraan: ius sanguinis, ius soli, apatride, dan bipatride.',
+      'Review Pasal 27–30 UUD 1945 serta bentuk bela negara pelajar, profesi, dan TNI/Polri.',
     ],
     targetSphere: null,
   },
@@ -205,6 +266,8 @@ export function StudentTaskSection({
   portalNote: externalPortalNote,
   assignments: externalAssignments,
   activeSphere,
+  subjectId,
+  studentProfile,
   refreshTrigger = 0,
   onJumpToSphere,
   onPortalStatusChange,
@@ -225,9 +288,16 @@ export function StudentTaskSection({
   const [questionsError, setQuestionsError] = useState<string | null>(null);
 
   // Student identity & answers
-  const [studentName, setStudentName] = useState<string>('');
-  const [studentClass, setStudentClass] = useState<string>('X-1');
-  const [studentNisn, setStudentNisn] = useState<string>('');
+  const [studentName, setStudentName] = useState<string>(studentProfile?.fullName ?? '');
+  const [studentClass, setStudentClass] = useState<string>(studentProfile?.className ?? 'X-1');
+  const [studentNisn, setStudentNisn] = useState<string>(studentProfile?.nisn ?? '');
+
+  useEffect(() => {
+    if (!studentProfile) return;
+    setStudentName((prev) => prev || studentProfile.fullName);
+    setStudentClass((prev) => (prev === 'X-1' && studentProfile.className ? studentProfile.className : prev));
+    setStudentNisn((prev) => prev || studentProfile.nisn);
+  }, [studentProfile]);
   const [examDate, setExamDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [answersByAssignment, setAnswersByAssignment] = useState<
     Record<string, StudentAnswerMap>
@@ -299,14 +369,26 @@ export function StudentTaskSection({
     externalPortalNote !== undefined ? externalPortalNote : internalPortalNote;
 
   const displayAssignments = useMemo<TaskAssignmentMeta[]>(() => {
-    if (externalAssignments && externalAssignments.length > 0) {
-      return externalAssignments;
-    }
-    if (internalAssignments.length > 0) {
-      return internalAssignments;
-    }
-    return LOCKED_PREVIEW_FALLBACKS;
-  }, [externalAssignments, internalAssignments]);
+    const raw =
+      externalAssignments && externalAssignments.length > 0
+        ? externalAssignments
+        : internalAssignments.length > 0
+          ? internalAssignments
+          : LOCKED_PREVIEW_FALLBACKS;
+    if (!subjectId) return raw;
+    const filtered = raw.filter((item) => {
+      if (item.subjectId) return item.subjectId === subjectId;
+      if (subjectId === 'antropologi') return item.sphere === 'ant-bab2' || item.sphere === 'ant-bab3';
+      if (subjectId === 'pkn') return item.sphere === 'pkn-bab3' || item.sphere === 'pkn-bab4';
+      return (
+        item.sphere === 'litosfer' ||
+        item.sphere === 'atmosfer' ||
+        item.sphere === 'hidrosfer' ||
+        item.sphere === 'evaluasi'
+      );
+    });
+    return filtered;
+  }, [externalAssignments, internalAssignments, subjectId]);
 
   // Select appropriate default assignment (prefer matching activeSphere if set)
   useEffect(() => {
@@ -774,8 +856,8 @@ export function StudentTaskSection({
   };
 
   const selectedTheme = selectedAssignment
-    ? SPHERE_THEMES[selectedAssignment.sphere]
-    : SPHERE_THEMES.litosfer;
+    ? SPHERE_THEMES[selectedAssignment.sphere] ?? SPHERE_THEMES.evaluasi
+    : SPHERE_THEMES.evaluasi;
 
   return (
     <section
@@ -894,7 +976,7 @@ export function StudentTaskSection({
             className="lg:col-span-5 space-y-3"
           >
             {displayAssignments.map((assignment) => {
-              const theme = SPHERE_THEMES[assignment.sphere];
+              const theme = SPHERE_THEMES[assignment.sphere] ?? SPHERE_THEMES.evaluasi;
               const isSelected = selectedAssignment?.id === assignment.id;
               const isAccessible =
                 effectiveGlobalOpen && assignment.isOpen && isValidUuid(assignment.id);

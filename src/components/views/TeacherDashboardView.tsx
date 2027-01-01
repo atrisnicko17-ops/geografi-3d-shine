@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   Check,
   ClipboardList,
   Copy,
@@ -23,7 +24,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import {
-  QUIZ_GAMES,
+  getAllQuizGames,
   SPHERE_QUIZ_META,
   type QuizGameItem,
   type SphereQuizCategory,
@@ -70,9 +71,10 @@ import {
   type StudentSubmissionRecord,
 } from '../../services/taskService';
 import type { TaskAssignmentMeta } from '../../types/geosfer';
+import { AdminCalendarProgressTab } from './AdminCalendarProgressTab';
 import { ProctorDashboardTab } from './ProctorDashboardTab';
 
-type TeacherTab = 'ringkasan' | 'blok-tes' | 'pengawas' | 'nilai' | 'kuis' | 'rekap-kuis' | 'keamanan';
+type TeacherTab = 'ringkasan' | 'kalender' | 'blok-tes' | 'pengawas' | 'nilai' | 'kuis' | 'rekap-kuis' | 'keamanan';
 
 export interface TeacherDashboardViewProps {
   adminSession: AdminSessionInfo;
@@ -82,14 +84,19 @@ export interface TeacherDashboardViewProps {
 }
 
 const SPHERE_LABELS: Record<string, string> = {
-  litosfer: 'Bab 4 · Litosfer',
-  atmosfer: 'Bab 5 · Atmosfer',
-  hidrosfer: 'Bab 6 · Hidrosfer',
+  litosfer: 'Bab 4 · Litosfer (Geografi)',
+  atmosfer: 'Bab 5 · Atmosfer (Geografi)',
+  hidrosfer: 'Bab 6 · Hidrosfer (Geografi)',
   evaluasi: 'Terpadu · Fase E',
+  'ant-bab2': 'Bab 2 · Diferensiasi Sosial (Antropologi)',
+  'ant-bab3': 'Bab 3 · Stratifikasi Sosial (Antropologi)',
+  'pkn-bab3': 'Bab 3 · Bhinneka Tunggal Ika (PKN)',
+  'pkn-bab4': 'Bab 4 · NKRI & Bela Negara (PKN)',
 };
 
 const TAB_ITEMS: Array<{ id: TeacherTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'ringkasan', label: 'Ringkasan & Portal', icon: LayoutDashboard },
+  { id: 'kalender', label: 'Kalender & Progres', icon: Calendar },
   { id: 'blok-tes', label: 'Blok Tes & Token', icon: KeyRound },
   { id: 'pengawas', label: 'Pengawas Live', icon: Radio },
   { id: 'nilai', label: 'Nilai & Pengumpulan', icon: ClipboardList },
@@ -139,8 +146,9 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   // Quiz lock & Bank Soal state
   const [lockTick, setLockTick] = useState(0);
+  const allQuizGames = useMemo(() => getAllQuizGames(), []);
   const [selectedQuizId, setSelectedQuizId] = useState<string>(
-    () => QUIZ_GAMES.find(supportsQuestionOverrides)?.id ?? QUIZ_GAMES[0].id
+    () => getAllQuizGames().find(supportsQuestionOverrides)?.id ?? getAllQuizGames()[0].id
   );
   const [editingQuestion, setEditingQuestion] = useState<EditableQuizQuestion | null>(null);
   const [isNewQuestion, setIsNewQuestion] = useState(false);
@@ -437,8 +445,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   );
 
   const selectedQuizGame: QuizGameItem = useMemo(
-    () => QUIZ_GAMES.find((g) => g.id === selectedQuizId) ?? QUIZ_GAMES[0],
-    [selectedQuizId]
+    () => allQuizGames.find((g) => g.id === selectedQuizId) ?? allQuizGames[0],
+    [allQuizGames, selectedQuizId]
   );
 
   const editableQuestions = useMemo(
@@ -464,9 +472,9 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   }, [recapGame, recapSphere, recapSearch, lockTick]);
 
   const openQuizCount = useMemo(
-    () => QUIZ_GAMES.filter((g) => !isGameLocked(g.id, g.sphere)).length,
+    () => allQuizGames.filter((g) => !isGameLocked(g.id, g.sphere)).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lockTick]
+    [allQuizGames, lockTick]
   );
 
   // ── Full-page Login View when unauthenticated ──────────────────────────────
@@ -674,7 +682,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
                     <p className="text-xs text-[#6E655A]">Kuis latihan terbuka</p>
                     <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
-                      {openQuizCount} / {QUIZ_GAMES.length}
+                      {openQuizCount} / {allQuizGames.length}
                     </p>
                   </div>
                 </div>
@@ -1113,6 +1121,13 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
               </section>
             )}
 
+            {/* ── TAB 1B: KALENDER, PROGRES & AKUN SISWA ──────────────────── */}
+            {activeTab === 'kalender' && (
+              <AdminCalendarProgressTab
+                onToast={(msg, tone) => showToast(tone === 'error' ? 'err' : 'ok', msg)}
+              />
+            )}
+
             {/* ── TAB 2B: PENGAWAS LIVE ────────────────────────────────────── */}
             {activeTab === 'pengawas' && (
               <ProctorDashboardTab assignments={assignments} onToast={showToast} />
@@ -1279,14 +1294,24 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                 <div>
                   <h2 className="text-lg font-semibold text-[#1F1B16]">Kelola Kuis & Bank Soal</h2>
                   <p className="mt-1 text-sm text-[#6E655A]">
-                    Buka/kunci 18 kuis latihan per bab atau per game, dan sunting soal langsung.
+                    Buka/kunci {allQuizGames.length} kuis latihan lintas Geografi, Antropologi, dan PKN per bab atau per game, dan sunting soal langsung.
                   </p>
                 </div>
 
                 {/* Sphere Quick Locks */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {(['litosfer', 'atmosfer', 'hidrosfer'] as SphereQuizCategory[]).map((sphere) => {
-                    const games = QUIZ_GAMES.filter((g) => g.sphere === sphere);
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {(
+                    [
+                      'litosfer',
+                      'atmosfer',
+                      'hidrosfer',
+                      'ant-bab2',
+                      'ant-bab3',
+                      'pkn-bab3',
+                      'pkn-bab4',
+                    ] as SphereQuizCategory[]
+                  ).map((sphere) => {
+                    const games = allQuizGames.filter((g) => g.sphere === sphere);
                     const unlocked = games.filter((g) => !isGameLocked(g.id, sphere)).length;
                     const meta = SPHERE_QUIZ_META[sphere];
                     return (
@@ -1377,7 +1402,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         }}
                         className="rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-1.5 text-xs text-[#1F1B16]"
                       >
-                        {QUIZ_GAMES.filter(supportsQuestionOverrides).map((g) => (
+                        {allQuizGames.filter(supportsQuestionOverrides).map((g) => (
                           <option key={g.id} value={g.id}>
                             {g.title}
                           </option>
@@ -1567,17 +1592,21 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
                   >
                     <option value="all">Semua bab</option>
-                    <option value="litosfer">Bab 4 · Litosfer</option>
-                    <option value="atmosfer">Bab 5 · Atmosfer</option>
-                    <option value="hidrosfer">Bab 6 · Hidrosfer</option>
+                    <option value="litosfer">Geografi · Bab 4 Litosfer</option>
+                    <option value="atmosfer">Geografi · Bab 5 Atmosfer</option>
+                    <option value="hidrosfer">Geografi · Bab 6 Hidrosfer</option>
+                    <option value="ant-bab2">Antropologi · Bab 2 Diferensiasi</option>
+                    <option value="ant-bab3">Antropologi · Bab 3 Stratifikasi</option>
+                    <option value="pkn-bab3">PKN · Bab 3 Bhinneka Tunggal Ika</option>
+                    <option value="pkn-bab4">PKN · Bab 4 NKRI &amp; Bela Negara</option>
                   </select>
                   <select
                     value={recapGame}
                     onChange={(e) => setRecapGame(e.target.value)}
                     className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
                   >
-                    <option value="all">Semua game ({QUIZ_GAMES.length})</option>
-                    {QUIZ_GAMES.filter((g) => recapSphere === 'all' || g.sphere === recapSphere).map(
+                    <option value="all">Semua game ({allQuizGames.length})</option>
+                    {allQuizGames.filter((g) => recapSphere === 'all' || g.sphere === recapSphere).map(
                       (g) => (
                         <option key={g.id} value={g.id}>
                           {g.title}

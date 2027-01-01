@@ -6,11 +6,27 @@ export interface Env {
 
 const ALLOWED_ORIGINS = new Set([
   'https://geografi-3d-shine.vercel.app',
+  'https://antrogeopkn10.vercel.app',
+  'https://antro-geo-pkn10.vercel.app',
   'https://mrant.vercel.app',
   'https://mr-ant.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ]);
+
+const STUDENT_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7d
+const VALID_SUBJECTS = new Set(['geografi', 'antropologi', 'pkn']);
+const VALID_SPHERES_V6 = new Set([
+  'litosfer',
+  'atmosfer',
+  'hidrosfer',
+  'ant-bab2',
+  'ant-bab3',
+  'pkn-bab3',
+  'pkn-bab4',
+]);
+const VALID_CAL_CATEGORIES = new Set(['blok_tes', 'tugas', 'ujian', 'agenda']);
+const VALID_PROGRESS_STATUS = new Set(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED']);
 
 const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24h
 const encoder = new TextEncoder();
@@ -18,11 +34,11 @@ const decoder = new TextDecoder();
 
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
-  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://geografi-3d-shine.vercel.app';
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://antrogeopkn10.vercel.app';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Exam-Session',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Exam-Session, X-Student-Token',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -137,6 +153,65 @@ async function verifyExamToken(token: string, assignmentId: string, secret: stri
   } catch {
     return false;
   }
+}
+
+async function signStudentToken(nisn: string, secret: string): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const headerB64 = base64UrlEncode(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'STUDENT' })));
+  const bodyB64 = base64UrlEncode(
+    encoder.encode(JSON.stringify({ nisn, role: 'student', iat: now, exp: now + STUDENT_TOKEN_TTL_SECONDS }))
+  );
+  const data = `${headerB64}.${bodyB64}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(data)));
+  return `${data}.${base64UrlEncode(sig)}`;
+}
+
+async function getAuthenticatedStudentNisn(request: Request, env: Env): Promise<string | null> {
+  if (!env.JWT_SECRET) return null;
+  const raw = request.headers.get('X-Student-Token')?.trim() ?? '';
+  if (!raw) return null;
+  const parts = raw.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, bodyB64, sigB64] = parts;
+  try {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(env.JWT_SECRET),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const ok = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      base64UrlDecode(sigB64),
+      encoder.encode(`${headerB64}.${bodyB64}`)
+    );
+    if (!ok) return null;
+    const parsed = JSON.parse(decoder.decode(base64UrlDecode(bodyB64))) as {
+      nisn?: string;
+      role?: string;
+      exp?: number;
+    };
+    if (parsed.role !== 'student' || !parsed.nisn || !parsed.exp) return null;
+    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    return parsed.nisn;
+  } catch {
+    return null;
+  }
+}
+
+function inferSubjectFromSphere(sphere: string): 'geografi' | 'antropologi' | 'pkn' {
+  if (sphere.startsWith('ant-')) return 'antropologi';
+  if (sphere.startsWith('pkn-')) return 'pkn';
+  return 'geografi';
 }
 
 async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
@@ -834,10 +909,308 @@ export default {
       if (path === '/health' && request.method === 'GET') {
         return jsonResponse(request, {
           ok: true,
-          service: 'geosfer-api',
+          service: 'antrogeopkn10-api',
           db: 'cloudflare-d1',
           supabase: false,
         });
+      }
+
+      // ── STUDENT ACCOUNTS (NISN + PIN 4-6 digit) ──────────────────────────────
+      if (path === '/api/student/register' && request.method === 'POST') {
+        if (!env.JWT_SECRET) {
+          return jsonResponse(request, { error: 'Server belum dikonfigurasi JWT_SECRET.' }, 500);
+        }
+        const body = (await request.json().catch(() => ({}))) as {
+          nisn?: string;
+          fullName?: string;
+          className?: string;
+          pin?: string;
+          avatarId?: string;
+        };
+        const nisn = (body.nisn ?? '').replace(/\D/g, '').trim();
+        const fullName = (body.fullName ?? '').trim().slice(0, 80);
+        const className = (body.className ?? '').trim().slice(0, 32);
+        const pin = (body.pin ?? '').replace(/\D/g, '').trim();
+        const avatarId = (body.avatarId ?? 'vulkan').trim().slice(0, 32) || 'vulkan';
+
+        if (nisn.length < 4 || nisn.length > 12) {
+          return jsonResponse(request, { error: 'NISN harus berupa 4–12 digit angka.' }, 400);
+        }
+        if (fullName.length < 2) {
+          return jsonResponse(request, { error: 'Nama lengkap minimal 2 karakter.' }, 400);
+        }
+        if (className.length < 1) {
+          return jsonResponse(request, { error: 'Kelas wajib diisi (contoh: X-A).' }, 400);
+        }
+        if (pin.length < 4 || pin.length > 6) {
+          return jsonResponse(request, { error: 'PIN harus berupa 4–6 digit angka.' }, 400);
+        }
+
+        const existing = await env.DB.prepare('SELECT nisn FROM student_accounts WHERE nisn = ?1')
+          .bind(nisn)
+          .first<{ nisn: string }>();
+        if (existing) {
+          return jsonResponse(
+            request,
+            { error: 'NISN ini sudah terdaftar. Silakan masuk atau minta Guru reset PIN.' },
+            409
+          );
+        }
+
+        const now = new Date().toISOString();
+        const pinHash = await hashPassword(pin);
+        await env.DB.prepare(
+          `INSERT INTO student_accounts (nisn, full_name, class_name, pin_hash, avatar_id, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
+        )
+          .bind(nisn, fullName, className, pinHash, avatarId, now, now)
+          .run();
+
+        const token = await signStudentToken(nisn, env.JWT_SECRET);
+        return jsonResponse(
+          request,
+          {
+            ok: true,
+            token,
+            profile: { nisn, fullName, className, avatarId, createdAt: now },
+          },
+          201
+        );
+      }
+
+      if (path === '/api/student/login' && request.method === 'POST') {
+        if (!env.JWT_SECRET) {
+          return jsonResponse(request, { error: 'Server belum dikonfigurasi JWT_SECRET.' }, 500);
+        }
+        const body = (await request.json().catch(() => ({}))) as { nisn?: string; pin?: string };
+        const nisn = (body.nisn ?? '').replace(/\D/g, '').trim();
+        const pin = (body.pin ?? '').replace(/\D/g, '').trim();
+        const ip = getClientIp(request);
+        const rateKey = `stulogin:${nisn}:${ip}`;
+        const rl = await checkRateLimit(env, rateKey);
+        if (rl.blocked) {
+          return jsonResponse(
+            request,
+            { error: 'Terlalu banyak percobaan PIN salah. Tunggu beberapa menit lalu coba lagi.' },
+            429
+          );
+        }
+
+        const row = await env.DB.prepare(
+          `SELECT nisn, full_name, class_name, pin_hash, avatar_id, created_at
+           FROM student_accounts WHERE nisn = ?1`
+        )
+          .bind(nisn)
+          .first<{
+            nisn: string;
+            full_name: string;
+            class_name: string;
+            pin_hash: string;
+            avatar_id: string;
+            created_at: string;
+          }>();
+        if (!row) {
+          await recordRateLimitFail(env, rateKey);
+          return jsonResponse(request, { error: 'NISN belum terdaftar atau PIN salah.' }, 401);
+        }
+        const ok = await verifyPassword(pin, row.pin_hash);
+        if (!ok) {
+          await recordRateLimitFail(env, rateKey);
+          return jsonResponse(request, { error: 'NISN belum terdaftar atau PIN salah.' }, 401);
+        }
+        await clearRateLimit(env, rateKey);
+        const token = await signStudentToken(row.nisn, env.JWT_SECRET);
+        return jsonResponse(request, {
+          ok: true,
+          token,
+          profile: {
+            nisn: row.nisn,
+            fullName: row.full_name,
+            className: row.class_name,
+            avatarId: row.avatar_id,
+            createdAt: row.created_at,
+          },
+        });
+      }
+
+      if (path === '/api/student/me' && request.method === 'GET') {
+        const nisn = await getAuthenticatedStudentNisn(request, env);
+        if (!nisn) {
+          return jsonResponse(request, { error: 'Sesi siswa tidak valid.' }, 401);
+        }
+        const profile = await env.DB.prepare(
+          `SELECT nisn, full_name, class_name, avatar_id, created_at FROM student_accounts WHERE nisn = ?1`
+        )
+          .bind(nisn)
+          .first<{
+            nisn: string;
+            full_name: string;
+            class_name: string;
+            avatar_id: string;
+            created_at: string;
+          }>();
+        if (!profile) {
+          return jsonResponse(request, { error: 'Akun siswa tidak ditemukan.' }, 404);
+        }
+
+        const [quizRes, examRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT id, game_id, game_title, subject_id, sphere, correct_count, wrong_count,
+                    total_questions, score_percent, elapsed_ms, created_at
+             FROM quiz_attempts
+             WHERE student_nisn = ?1 OR lower(trim(student_name)) = lower(trim(?2))
+             ORDER BY created_at DESC LIMIT 200`
+          )
+            .bind(nisn, profile.full_name)
+            .all<Record<string, unknown>>(),
+          env.DB.prepare(
+            `SELECT s.id, s.assignment_id, a.title AS assignment_title, a.subject_id, a.sphere,
+                    s.auto_score, s.max_objective_score, s.teacher_score, s.teacher_feedback,
+                    s.status, s.submitted_at
+             FROM student_submissions s
+             LEFT JOIN assignments a ON a.id = s.assignment_id
+             WHERE s.student_nisn = ?1
+             ORDER BY s.submitted_at DESC LIMIT 100`
+          )
+            .bind(nisn)
+            .all<Record<string, unknown>>(),
+        ]);
+
+        return jsonResponse(request, {
+          profile: {
+            nisn: profile.nisn,
+            fullName: profile.full_name,
+            className: profile.class_name,
+            avatarId: profile.avatar_id,
+            createdAt: profile.created_at,
+          },
+          quizHistory: quizRes.results ?? [],
+          examHistory: examRes.results ?? [],
+        });
+      }
+
+      if (path === '/api/student/profile' && request.method === 'PUT') {
+        const nisn = await getAuthenticatedStudentNisn(request, env);
+        if (!nisn) return jsonResponse(request, { error: 'Sesi siswa tidak valid.' }, 401);
+        const body = (await request.json().catch(() => ({}))) as {
+          fullName?: string;
+          className?: string;
+          avatarId?: string;
+          newPin?: string;
+        };
+        const now = new Date().toISOString();
+        const updates: string[] = ['updated_at = ?1'];
+        const params: unknown[] = [now];
+        if (typeof body.fullName === 'string' && body.fullName.trim().length >= 2) {
+          updates.push(`full_name = ?${params.length + 1}`);
+          params.push(body.fullName.trim().slice(0, 80));
+        }
+        if (typeof body.className === 'string' && body.className.trim().length >= 1) {
+          updates.push(`class_name = ?${params.length + 1}`);
+          params.push(body.className.trim().slice(0, 32));
+        }
+        if (typeof body.avatarId === 'string' && body.avatarId.trim().length >= 2) {
+          updates.push(`avatar_id = ?${params.length + 1}`);
+          params.push(body.avatarId.trim().slice(0, 32));
+        }
+        if (typeof body.newPin === 'string' && body.newPin.trim().length > 0) {
+          const cleanPin = body.newPin.replace(/\D/g, '');
+          if (cleanPin.length < 4 || cleanPin.length > 6) {
+            return jsonResponse(request, { error: 'PIN baru harus 4–6 digit angka.' }, 400);
+          }
+          updates.push(`pin_hash = ?${params.length + 1}`);
+          params.push(await hashPassword(cleanPin));
+        }
+        params.push(nisn);
+        await env.DB.prepare(
+          `UPDATE student_accounts SET ${updates.join(', ')} WHERE nisn = ?${params.length}`
+        )
+          .bind(...params)
+          .run();
+        return jsonResponse(request, { ok: true, updatedAt: now });
+      }
+
+      // ── PORTAL OVERVIEW (Progress + 2-Layer Calendar) ────────────────────────
+      if (path === '/api/portal/overview' && request.method === 'GET') {
+        const studentNisn = await getAuthenticatedStudentNisn(request, env);
+        const [progRes, officialRes, personalRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT id, subject_id, chapter_code, chapter_title, status, progress_pct, current_note, sort_order, updated_at
+             FROM learning_progress ORDER BY sort_order ASC`
+          ).all<Record<string, unknown>>(),
+          env.DB.prepare(
+            `SELECT id, subject_id, title, category, event_date, event_time, description, owner_nisn, created_by, created_at
+             FROM calendar_events WHERE owner_nisn IS NULL ORDER BY event_date ASC, event_time ASC`
+          ).all<Record<string, unknown>>(),
+          studentNisn
+            ? env.DB.prepare(
+                `SELECT id, subject_id, title, category, event_date, event_time, description, owner_nisn, created_by, created_at
+                 FROM calendar_events WHERE owner_nisn = ?1 ORDER BY event_date ASC, event_time ASC`
+              )
+                .bind(studentNisn)
+                .all<Record<string, unknown>>()
+            : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+        ]);
+
+        return jsonResponse(request, {
+          progress: progRes.results ?? [],
+          officialEvents: officialRes.results ?? [],
+          personalEvents: personalRes.results ?? [],
+        });
+      }
+
+      if (path === '/api/student/calendar' && request.method === 'POST') {
+        const nisn = await getAuthenticatedStudentNisn(request, env);
+        if (!nisn) return jsonResponse(request, { error: 'Silakan masuk sebagai siswa untuk menambah catatan pribadi.' }, 401);
+        const body = (await request.json().catch(() => ({}))) as {
+          subjectId?: string;
+          title?: string;
+          category?: string;
+          eventDate?: string;
+          eventTime?: string;
+          description?: string;
+        };
+        const title = (body.title ?? '').trim().slice(0, 100);
+        const eventDate = (body.eventDate ?? '').trim();
+        const subjectId = body.subjectId && ['all', 'geografi', 'antropologi', 'pkn'].includes(body.subjectId)
+          ? body.subjectId
+          : 'all';
+        const category = body.category && VALID_CAL_CATEGORIES.has(body.category)
+          ? body.category
+          : 'agenda';
+        if (title.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+          return jsonResponse(request, { error: 'Judul dan tanggal (YYYY-MM-DD) wajib diisi.' }, 400);
+        }
+        const id = `cal-stu-${crypto.randomUUID()}`;
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          `INSERT INTO calendar_events (id, subject_id, title, category, event_date, event_time, description, owner_nisn, created_by, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'student', ?9)`
+        )
+          .bind(
+            id,
+            subjectId,
+            title,
+            category,
+            eventDate,
+            (body.eventTime ?? '').trim().slice(0, 10),
+            (body.description ?? '').trim().slice(0, 300),
+            nisn,
+            now
+          )
+          .run();
+        return jsonResponse(request, { ok: true, id, createdAt: now }, 201);
+      }
+
+      const stuCalDelMatch = path.match(/^\/api\/student\/calendar\/([^/]+)$/);
+      if (stuCalDelMatch && request.method === 'DELETE') {
+        const nisn = await getAuthenticatedStudentNisn(request, env);
+        if (!nisn) return jsonResponse(request, { error: 'Sesi siswa tidak valid.' }, 401);
+        const id = decodeURIComponent(stuCalDelMatch[1]);
+        await env.DB.prepare('DELETE FROM calendar_events WHERE id = ?1 AND owner_nisn = ?2')
+          .bind(id, nisn)
+          .run();
+        return jsonResponse(request, { ok: true, deletedId: id });
       }
 
       // ── AUTH (100% Cloudflare D1 + PBKDF2 + HMAC-SHA256 JWT) ─────────────────
@@ -969,7 +1342,7 @@ export default {
             .bind('global_portal_open')
             .first<{ bool_value: number; note: string | null; updated_at: string | null }>(),
           env.DB.prepare(
-            `SELECT id, slug, sphere, title, subtitle, estimated_minutes, total_points,
+            `SELECT id, slug, subject_id, sphere, title, subtitle, estimated_minutes, total_points,
                     is_open, requires_token, teacher_note, opened_at, due_at, order_num, updated_at
              FROM assignments ORDER BY order_num ASC`
           ).all(),
@@ -1376,7 +1749,9 @@ export default {
           id?: string;
           gameId?: string;
           gameTitle?: string;
+          subjectId?: string;
           sphere?: string;
+          studentNisn?: string | null;
           studentName?: string;
           studentClass?: string | null;
           avatarId?: string;
@@ -1389,6 +1764,16 @@ export default {
         };
         const studentName = (body.studentName ?? '').trim();
         const sphere = body.sphere ?? '';
+        const subjectId =
+          typeof body.subjectId === 'string' && VALID_SUBJECTS.has(body.subjectId)
+            ? body.subjectId
+            : inferSubjectFromSphere(sphere);
+        const tokenNisn = await getAuthenticatedStudentNisn(request, env);
+        const studentNisn =
+          tokenNisn ||
+          (typeof body.studentNisn === 'string'
+            ? body.studentNisn.replace(/\D/g, '').slice(0, 12) || null
+            : null);
         const gameId = (body.gameId ?? '').trim();
         const gameTitle = (body.gameTitle ?? '').trim();
         const avatarId = (body.avatarId ?? '').trim();
@@ -1401,7 +1786,7 @@ export default {
         if (
           studentName.length < 2 ||
           studentName.length > 80 ||
-          !['litosfer', 'atmosfer', 'hidrosfer'].includes(sphere) ||
+          !VALID_SPHERES_V6.has(sphere) ||
           gameId.length < 2 ||
           gameId.length > 64 ||
           gameTitle.length < 2 ||
@@ -1438,16 +1823,18 @@ export default {
 
         await env.DB.prepare(
           `INSERT INTO quiz_attempts (
-            id, game_id, game_title, sphere, student_name, student_class, avatar_id,
+            id, game_id, game_title, subject_id, sphere, student_nisn, student_name, student_class, avatar_id,
             correct_count, wrong_count, total_questions, score_percent, elapsed_ms,
             answers_review_json, created_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)`
         )
           .bind(
             id,
             gameId,
             gameTitle,
+            subjectId,
             sphere,
+            studentNisn,
             studentName,
             studentClass,
             avatarId,
@@ -2032,7 +2419,7 @@ export default {
 
         if (path === '/api/admin/assignments' && request.method === 'GET') {
           const res = await env.DB.prepare(
-            `SELECT id, slug, sphere, title, subtitle, estimated_minutes, total_points,
+            `SELECT id, slug, subject_id, sphere, title, subtitle, estimated_minutes, total_points,
                     is_open, requires_token, access_token, teacher_note, opened_at, due_at, order_num, updated_at
              FROM assignments ORDER BY order_num ASC`
           ).all<Record<string, unknown>>();
@@ -2666,7 +3053,7 @@ export default {
             clauses.push(`game_id = ?${params.length + 1}`);
             params.push(gameId);
           }
-          if (sphere && ['litosfer', 'atmosfer', 'hidrosfer'].includes(sphere)) {
+          if (sphere && VALID_SPHERES_V6.has(sphere)) {
             clauses.push(`sphere = ?${params.length + 1}`);
             params.push(sphere);
           }
@@ -2717,6 +3104,111 @@ export default {
             .run();
           await writeAudit(env, auth.user.sub, 'update_quiz_override', gameId, {});
           return jsonResponse(request, { ok: true, gameId });
+        }
+
+        // ── ADMIN: LEARNING PROGRESS CONTROL ───────────────────────────────────
+        if (path === '/api/admin/progress' && request.method === 'PUT') {
+          const body = (await request.json().catch(() => ({}))) as {
+            id?: string;
+            status?: string;
+            progressPct?: number;
+            currentNote?: string;
+          };
+          const id = (body.id ?? '').trim();
+          const status = body.status && VALID_PROGRESS_STATUS.has(body.status) ? body.status : null;
+          const pct = Number(body.progressPct);
+          if (!id || !status || !Number.isFinite(pct)) {
+            return jsonResponse(request, { error: 'id, status, dan progressPct wajib diisi.' }, 400);
+          }
+          const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `UPDATE learning_progress SET status = ?1, progress_pct = ?2, current_note = ?3, updated_at = ?4 WHERE id = ?5`
+          )
+            .bind(status, safePct, (body.currentNote ?? '').trim().slice(0, 300), now, id)
+            .run();
+          await writeAudit(env, auth.user.sub, 'update_learning_progress', id, { status, progressPct: safePct });
+          return jsonResponse(request, { ok: true, id, updatedAt: now });
+        }
+
+        // ── ADMIN: OFFICIAL CALENDAR EVENTS (ALL STUDENTS) ─────────────────────
+        if (path === '/api/admin/calendar' && request.method === 'POST') {
+          const body = (await request.json().catch(() => ({}))) as {
+            subjectId?: string;
+            title?: string;
+            category?: string;
+            eventDate?: string;
+            eventTime?: string;
+            description?: string;
+          };
+          const title = (body.title ?? '').trim().slice(0, 120);
+          const eventDate = (body.eventDate ?? '').trim();
+          const subjectId =
+            body.subjectId && ['all', 'geografi', 'antropologi', 'pkn'].includes(body.subjectId)
+              ? body.subjectId
+              : 'all';
+          const category =
+            body.category && VALID_CAL_CATEGORIES.has(body.category) ? body.category : 'agenda';
+          if (title.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+            return jsonResponse(request, { error: 'Judul dan tanggal (YYYY-MM-DD) wajib diisi.' }, 400);
+          }
+          const id = `cal-adm-${crypto.randomUUID()}`;
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            `INSERT INTO calendar_events (id, subject_id, title, category, event_date, event_time, description, owner_nisn, created_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, 'admin', ?8)`
+          )
+            .bind(
+              id,
+              subjectId,
+              title,
+              category,
+              eventDate,
+              (body.eventTime ?? '').trim().slice(0, 10),
+              (body.description ?? '').trim().slice(0, 400),
+              now
+            )
+            .run();
+          await writeAudit(env, auth.user.sub, 'create_calendar_event', id, { subjectId, category, eventDate });
+          return jsonResponse(request, { ok: true, id, createdAt: now }, 201);
+        }
+
+        const admCalDelMatch = path.match(/^\/api\/admin\/calendar\/([^/]+)$/);
+        if (admCalDelMatch && request.method === 'DELETE') {
+          const id = decodeURIComponent(admCalDelMatch[1]);
+          await env.DB.prepare('DELETE FROM calendar_events WHERE id = ?1 AND owner_nisn IS NULL')
+            .bind(id)
+            .run();
+          await writeAudit(env, auth.user.sub, 'delete_calendar_event', id, {});
+          return jsonResponse(request, { ok: true, deletedId: id });
+        }
+
+        // ── ADMIN: STUDENT ACCOUNTS & RESET PIN ────────────────────────────────
+        if (path === '/api/admin/students' && request.method === 'GET') {
+          const res = await env.DB.prepare(
+            `SELECT nisn, full_name, class_name, avatar_id, created_at, updated_at
+             FROM student_accounts ORDER BY class_name ASC, full_name ASC LIMIT 500`
+          ).all<Record<string, unknown>>();
+          return jsonResponse(request, { students: res.results ?? [] });
+        }
+
+        const resetPinMatch = path.match(/^\/api\/admin\/students\/([^/]+)\/reset-pin$/);
+        if (resetPinMatch && request.method === 'POST') {
+          const nisn = decodeURIComponent(resetPinMatch[1]).replace(/\D/g, '');
+          const body = (await request.json().catch(() => ({}))) as { newPin?: string };
+          const cleanPin = (body.newPin ?? '123456').replace(/\D/g, '');
+          if (cleanPin.length < 4 || cleanPin.length > 6) {
+            return jsonResponse(request, { error: 'PIN baru harus 4–6 digit angka.' }, 400);
+          }
+          const pinHash = await hashPassword(cleanPin);
+          const now = new Date().toISOString();
+          await env.DB.prepare(
+            'UPDATE student_accounts SET pin_hash = ?1, updated_at = ?2 WHERE nisn = ?3'
+          )
+            .bind(pinHash, now, nisn)
+            .run();
+          await writeAudit(env, auth.user.sub, 'reset_student_pin', nisn, {});
+          return jsonResponse(request, { ok: true, nisn });
         }
       }
 

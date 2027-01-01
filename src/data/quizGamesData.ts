@@ -1,4 +1,11 @@
-export type SphereQuizCategory = 'litosfer' | 'atmosfer' | 'hidrosfer';
+export type SphereQuizCategory =
+  | 'litosfer'
+  | 'atmosfer'
+  | 'hidrosfer'
+  | 'ant-bab2'
+  | 'ant-bab3'
+  | 'pkn-bab3'
+  | 'pkn-bab4';
 
 export type GameMechanic =
   | 'explorer_room'
@@ -17,7 +24,8 @@ export type GameMechanic =
   | 'crossword'
   | 'gameshow_visual'
   | 'diagram_drag_pin'
-  | 'lives_visual_quiz';
+  | 'lives_visual_quiz'
+  | 'scenario_decision';
 
 export type AvatarSvgKey =
   | 'vulkan'
@@ -316,6 +324,38 @@ export const SPHERE_QUIZ_META: Record<
     border: '#BBE2DD',
     tagline: 'Siklus hidrologi, akuifer, zona dasar laut, UNCLOS 1982, Arlindo, dan DAS.',
   },
+  'ant-bab2': {
+    label: 'Diferensiasi Sosial',
+    babLabel: 'Bab 2 · Antropologi',
+    accent: '#9A6B16',
+    softBg: '#FBF5E8',
+    border: '#E9D6AC',
+    tagline: 'Penggolongan horizontal: ras (99,9% DNA), suku, klan Sorong-Nusantara, agama, profesi, dan gender.',
+  },
+  'ant-bab3': {
+    label: 'Stratifikasi Sosial',
+    babLabel: 'Bab 3 · Antropologi',
+    accent: '#5C7A4A',
+    softBg: '#F0F5EC',
+    border: '#C8D8BC',
+    tagline: 'Pelapisan vertikal: 4 dasar, sifat tertutup/terbuka/campuran, mobilitas sosial, dan keadilan.',
+  },
+  'pkn-bab3': {
+    label: 'Bhinneka Tunggal Ika',
+    babLabel: 'Bab 3 · PKN',
+    accent: '#B91C1C',
+    softBg: '#FCEEEE',
+    border: '#ECC6C6',
+    tagline: 'Semboyan persatuan, harmonisasi keberagaman, gotong royong Nusantara, dan ekonomi kekeluargaan.',
+  },
+  'pkn-bab4': {
+    label: 'NKRI & Bela Negara',
+    babLabel: 'Bab 4 · PKN',
+    accent: '#334155',
+    softBg: '#F1F5F9',
+    border: '#CBD5E1',
+    tagline: 'Hak dan kewajiban warga, asas kewarganegaraan, Pasal 27–30 UUD 1945, dan peran bela negara.',
+  },
 };
 
 export const MECHANIC_LABELS: Record<GameMechanic, string> = {
@@ -336,6 +376,7 @@ export const MECHANIC_LABELS: Record<GameMechanic, string> = {
   gameshow_visual: 'Kuis Gameshow',
   diagram_drag_pin: 'Diagram Berlabel',
   lives_visual_quiz: 'Kuis Visual 2 Nyawa',
+  scenario_decision: 'Simulasi Kasus',
 };
 
 export const EXPLORER_AVATARS: readonly ExplorerAvatar[] = [
@@ -2477,12 +2518,29 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   },
 ];
 
+import type { SubjectId } from '../types/portal';
+import { EXTRA_SUBJECT_QUIZ_GAMES } from './extraSubjectQuizzes';
+
+export function getAllQuizGames(): QuizGameItem[] {
+  return [...QUIZ_GAMES, ...EXTRA_SUBJECT_QUIZ_GAMES];
+}
+
+export function getSubjectFromSphereCategory(sphere: SphereQuizCategory): SubjectId {
+  if (sphere.startsWith('ant-')) return 'antropologi';
+  if (sphere.startsWith('pkn-')) return 'pkn';
+  return 'geografi';
+}
+
+export function getQuizGamesBySubject(subjectId: SubjectId): QuizGameItem[] {
+  return getAllQuizGames().filter((game) => getSubjectFromSphereCategory(game.sphere) === subjectId);
+}
+
 export function getQuizGamesBySphere(sphere: SphereQuizCategory): QuizGameItem[] {
-  return QUIZ_GAMES.filter((game) => game.sphere === sphere);
+  return getAllQuizGames().filter((game) => game.sphere === sphere);
 }
 
 export function getQuizGameById(id: string): QuizGameItem | undefined {
-  return QUIZ_GAMES.find((game) => game.id === id);
+  return getAllQuizGames().find((game) => game.id === id);
 }
 
 export function getAvatarById(id: string): ExplorerAvatar {

@@ -12,14 +12,15 @@ import {
 } from 'lucide-react';
 import {
   MECHANIC_LABELS,
-  QUIZ_GAMES,
   SPHERE_QUIZ_META,
   getAvatarById,
   getQuizGamesBySphere,
+  getQuizGamesBySubject,
   type QuizCompletionPayload,
   type QuizGameItem,
   type SphereQuizCategory,
 } from '../../data/quizGamesData';
+import type { SubjectId } from '../../types/portal';
 import {
   formatElapsedMs,
   getAttemptsBySphere,
@@ -44,13 +45,18 @@ import { RaceGame } from '../quiz/RaceGame';
 import { WordwallGameRouter } from '../quiz/WordwallGames';
 
 export interface InteractiveQuizViewProps {
+  subjectId?: SubjectId;
   initialSphere?: SphereQuizCategory;
   onSphereChange?: (sphere: SphereQuizCategory) => void;
 }
 
 type QuizViewPhase = 'lobby' | 'playing' | 'result';
 
-const SPHERE_ORDER: SphereQuizCategory[] = ['litosfer', 'atmosfer', 'hidrosfer'];
+const SPHERE_ORDER_BY_SUBJECT: Record<SubjectId, SphereQuizCategory[]> = {
+  geografi: ['litosfer', 'atmosfer', 'hidrosfer'],
+  antropologi: ['ant-bab2', 'ant-bab3'],
+  pkn: ['pkn-bab3', 'pkn-bab4'],
+};
 
 const DIFFICULTY_STYLES: Record<
   QuizGameItem['difficulty'],
@@ -69,10 +75,17 @@ function getRankBadgeClass(rank: number): string {
 }
 
 export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
-  initialSphere = 'litosfer',
+  subjectId = 'geografi',
+  initialSphere,
   onSphereChange,
 }) => {
-  const [activeSphere, setActiveSphere] = useState<SphereQuizCategory>(initialSphere);
+  const subjectSpheres = SPHERE_ORDER_BY_SUBJECT[subjectId] ?? SPHERE_ORDER_BY_SUBJECT.geografi;
+  const resolvedInitial: SphereQuizCategory =
+    initialSphere && subjectSpheres.includes(initialSphere)
+      ? initialSphere
+      : subjectSpheres[0];
+  const subjectGames = useMemo(() => getQuizGamesBySubject(subjectId), [subjectId]);
+  const [activeSphere, setActiveSphere] = useState<SphereQuizCategory>(resolvedInitial);
   const [showAllSpheres, setShowAllSpheres] = useState<boolean>(false);
   const [phase, setPhase] = useState<QuizViewPhase>('lobby');
 
@@ -111,13 +124,13 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
   // Sinkronkan sub-menu aktif saat pengguna berpindah dari sidebar
   useEffect(() => {
-    setActiveSphere(initialSphere);
+    setActiveSphere(resolvedInitial);
     setShowAllSpheres(false);
     setLeaderboardGameFilter('ALL');
     setPhase('lobby');
     setActiveGame(null);
     setLatestAttempt(null);
-  }, [initialSphere]);
+  }, [resolvedInitial, subjectId]);
 
   const activeMeta = SPHERE_QUIZ_META[activeSphere];
 
@@ -132,9 +145,9 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
   );
 
   const visibleGames = useMemo<QuizGameItem[]>(() => {
-    const base = showAllSpheres ? QUIZ_GAMES : getQuizGamesBySphere(activeSphere);
+    const base = showAllSpheres ? subjectGames : getQuizGamesBySphere(activeSphere);
     return base.map((g) => getEffectiveGame(g));
-  }, [activeSphere, showAllSpheres]);
+  }, [activeSphere, showAllSpheres, subjectGames]);
 
   const sphereGames = useMemo<QuizGameItem[]>(
     () => getQuizGamesBySphere(activeSphere),
@@ -153,11 +166,11 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
   const bestAttemptsByGame = useMemo<Record<string, QuizAttemptRecord | null>>(() => {
     void leaderboardVersion;
     const map: Record<string, QuizAttemptRecord | null> = {};
-    for (const g of QUIZ_GAMES) {
+    for (const g of subjectGames) {
       map[g.id] = getBestAttemptForGame(g.id);
     }
     return map;
-  }, [leaderboardVersion]);
+  }, [leaderboardVersion, subjectGames]);
 
   const activeGameLeaderboard = useMemo<QuizAttemptRecord[]>(() => {
     void leaderboardVersion;
@@ -253,7 +266,8 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
             activeGame.mechanic === 'crossword' ||
             activeGame.mechanic === 'gameshow_visual' ||
             activeGame.mechanic === 'diagram_drag_pin' ||
-            activeGame.mechanic === 'lives_visual_quiz' ? (
+            activeGame.mechanic === 'lives_visual_quiz' ||
+            activeGame.mechanic === 'scenario_decision' ? (
             <WordwallGameRouter
               game={activeGame}
               studentName={activeProfile.studentName}
@@ -333,19 +347,19 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                 </span>
                 <span className="rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#5A5248]">
                   {showAllSpheres
-                    ? `Menampilkan ${QUIZ_GAMES.length} Game (Semua Bab)`
+                    ? `Menampilkan ${subjectGames.length} Game (Semua Bab)`
                     : `${activeMeta.babLabel} · ${activeMeta.label} (${sphereGames.length} game)`}
                 </span>
               </div>
 
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1F1B16]">
                 {showAllSpheres
-                  ? 'Semua Game Geosfer'
+                  ? 'Semua Game Mapel Ini'
                   : `Arena Kuis ${activeMeta.label}`}
               </h2>
               <p className="text-sm text-[#4F473E] max-w-2xl leading-relaxed">
                 {showAllSpheres
-                  ? `Pilih salah satu dari ${QUIZ_GAMES.length} game interaktif lintas Bab 4 Litosfer, Bab 5 Atmosfer, dan Bab 6 Hidrosfer.`
+                  ? `Pilih salah satu dari ${subjectGames.length} game interaktif pada mata pelajaran ini.`
                   : activeMeta.tagline}
               </p>
             </div>
@@ -359,7 +373,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                   style={{ color: activeMeta.accent }}
                   className="text-lg font-bold tabular-nums"
                 >
-                  {showAllSpheres ? QUIZ_GAMES.length : sphereGames.length}
+                  {showAllSpheres ? subjectGames.length : sphereGames.length}
                 </span>
               </div>
               <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
@@ -380,7 +394,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
               aria-label="Pilih Bab Kuis Geosfer"
               className="flex flex-wrap items-center gap-2"
             >
-              {SPHERE_ORDER.map((sphereId) => {
+              {subjectSpheres.map((sphereId) => {
                 const meta = SPHERE_QUIZ_META[sphereId];
                 const isSelected = !showAllSpheres && activeSphere === sphereId;
                 return (
@@ -431,7 +445,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
-                {showAllSpheres ? 'Fokus 1 Bab' : `Lihat Semua ${QUIZ_GAMES.length} Game`}
+                {showAllSpheres ? 'Fokus 1 Bab' : `Lihat Semua ${subjectGames.length} Game`}
               </span>
             </button>
           </div>

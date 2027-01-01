@@ -89,7 +89,14 @@ export interface SphereCurriculumModule {
 export interface TaskAssignmentMeta {
   id: string;
   slug: string;
-  sphere: Exclude<SphereId, 'overview'> | 'evaluasi';
+  sphere:
+    | Exclude<SphereId, 'overview'>
+    | 'evaluasi'
+    | 'ant-bab2'
+    | 'ant-bab3'
+    | 'pkn-bab3'
+    | 'pkn-bab4';
+  subjectId?: 'geografi' | 'antropologi' | 'pkn';
   title: string;
   subtitle: string;
   estimatedMinutes: number;

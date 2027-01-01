@@ -1,24 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, ExternalLink, Film, Layers, Play } from 'lucide-react';
-import { LEARNING_VIDEOS } from '../../data/videosData';
+import { LEARNING_VIDEOS, type VideoId } from '../../data/videosData';
+import type { SubjectId } from '../../types/portal';
 
 export interface VideoLearningViewProps {
-  initialVideoId?: 'litosfer' | 'atmosfer' | 'hidrosfer';
+  subjectId?: SubjectId;
+  initialVideoId?: VideoId;
 }
 
 export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
-  initialVideoId = 'litosfer',
+  subjectId = 'geografi',
+  initialVideoId,
 }) => {
-  const [selectedId, setSelectedId] = useState<'litosfer' | 'atmosfer' | 'hidrosfer'>(
-    initialVideoId
-  );
+  const subjectVideos = LEARNING_VIDEOS.filter((v) => v.subjectId === subjectId);
+  const fallbackId = initialVideoId && subjectVideos.some((v) => v.id === initialVideoId)
+    ? initialVideoId
+    : subjectVideos[0]?.id ?? 'litosfer';
+
+  const [selectedId, setSelectedId] = useState<VideoId>(fallbackId);
 
   useEffect(() => {
-    setSelectedId(initialVideoId);
-  }, [initialVideoId]);
+    setSelectedId(fallbackId);
+  }, [fallbackId]);
 
   const activeVideo =
-    LEARNING_VIDEOS.find((v) => v.id === selectedId) ?? LEARNING_VIDEOS[0];
+    subjectVideos.find((v) => v.id === selectedId) ?? subjectVideos[0] ?? LEARNING_VIDEOS[0];
 
   return (
     <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -112,8 +118,8 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
         {/* Selector Cards for All 3 Videos */}
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-[#1F1B16]">Pilih Video Bab Lainnya</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {LEARNING_VIDEOS.map((vid) => {
+          <div className={`grid grid-cols-1 gap-4 ${subjectVideos.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+            {subjectVideos.map((vid) => {
               const isCurrent = vid.id === activeVideo.id;
               return (
                 <button

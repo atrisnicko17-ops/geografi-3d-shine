@@ -1,5 +1,17 @@
+import type { SubjectId } from '../types/portal';
+
+export type VideoId =
+  | 'litosfer'
+  | 'atmosfer'
+  | 'hidrosfer'
+  | 'ant-bab2'
+  | 'ant-bab3'
+  | 'pkn-bab3'
+  | 'pkn-bab4';
+
 export interface LearningVideoItem {
-  id: 'litosfer' | 'atmosfer' | 'hidrosfer';
+  id: VideoId;
+  subjectId: SubjectId;
   babLabel: string;
   title: string;
   duration: string;
@@ -19,6 +31,7 @@ const RAW_BASE =
 export const LEARNING_VIDEOS: LearningVideoItem[] = [
   {
     id: 'litosfer',
+    subjectId: 'geografi',
     babLabel: 'Bab 4',
     title: 'Dinamika Litosfer',
     duration: '07:00',
@@ -40,6 +53,7 @@ export const LEARNING_VIDEOS: LearningVideoItem[] = [
   },
   {
     id: 'atmosfer',
+    subjectId: 'geografi',
     babLabel: 'Bab 5',
     title: 'Dinamika Atmosfer',
     duration: '06:45',
@@ -61,6 +75,7 @@ export const LEARNING_VIDEOS: LearningVideoItem[] = [
   },
   {
     id: 'hidrosfer',
+    subjectId: 'geografi',
     babLabel: 'Bab 6',
     title: 'Dinamika Hidrosfer',
     duration: '06:28',
@@ -78,6 +93,96 @@ export const LEARNING_VIDEOS: LearningVideoItem[] = [
       'Infiltrasi, air tanah freatik & artesis',
       'Zona litoral, neritik, batial & abisal',
       'Arlindo, UNCLOS 1982 & Ekonomi Biru',
+    ],
+  },
+  // ── ANTROPOLOGI KELAS X ──
+  {
+    id: 'ant-bab2',
+    subjectId: 'antropologi',
+    babLabel: 'Bab 2',
+    title: 'Diferensiasi Sosial',
+    duration: '01:38',
+    beats: 12,
+    sizeLabel: '2,0 MB',
+    accentColor: '#9A6B16',
+    accentBg: '#FBF5E8',
+    coverUrl: '/assets/videos/cover-ant2.webp',
+    videoUrl: `${RAW_BASE}/4%20-%20Bab%202%20Diferensiasi%20Sosial%20(Antropologi%20Kelas%2010%20SMA).mp4`,
+    summary:
+      'Pembahasan sinkron VO dan diagram visual tentang hakikat diferensiasi horizontal vs stratifikasi vertikal, 99,9% DNA identik, 1.340 suku & 718 bahasa, kekerabatan Moi/Biak/Minang/Jawa, serta IKUB 2025.',
+    keyTopics: [
+      'Horizontal vs vertikal (3 ciri & 3 jenis)',
+      '99,9% DNA identik (AAA & AABA)',
+      '1.340 suku bangsa & 428 bahasa Papua',
+      'Patrilineal (Moi/Biak), matrilineal & parental',
+      'Putusan MK 97/2016 & grafik IKUB 2025',
+    ],
+  },
+  {
+    id: 'ant-bab3',
+    subjectId: 'antropologi',
+    babLabel: 'Bab 3',
+    title: 'Stratifikasi Sosial',
+    duration: '01:43',
+    beats: 12,
+    sizeLabel: '2,1 MB',
+    accentColor: '#5C7A4A',
+    accentBg: '#F0F5EC',
+    coverUrl: '/assets/videos/cover-ant3.webp',
+    videoUrl: `${RAW_BASE}/5%20-%20Bab%203%20Stratifikasi%20Sosial%20(Antropologi%20Kelas%2010%20SMA).mp4`,
+    summary:
+      'Penjelasan terstruktur 4 dasar pelapisan (kekayaan, kekuasaan, kehormatan, ilmu), sifat tertutup/terbuka/campuran, mobilitas sosial, klasifikasi ekonomi–sosial–politik, serta keadilan & empati sosial.',
+    keyTopics: [
+      'Piramida 4 dasar stratifikasi sosial',
+      'Proses alamiah vs sengaja disusun',
+      'Tertutup, terbuka, campuran & 3 arah mobilitas',
+      'Feodal, kasta, kelas, oligarkis & demokratis',
+      'Keadilan kesempatan & etika kajian sosial',
+    ],
+  },
+  // ── PENDIDIKAN PANCASILA KELAS X ──
+  {
+    id: 'pkn-bab3',
+    subjectId: 'pkn',
+    babLabel: 'Bab 3',
+    title: 'Bhinneka Tunggal Ika',
+    duration: '01:22',
+    beats: 12,
+    sizeLabel: '1,7 MB',
+    accentColor: '#B91C1C',
+    accentBg: '#FCEEEE',
+    coverUrl: '/assets/videos/cover-pkn3.webp',
+    videoUrl: `${RAW_BASE}/6%20-%20Bab%203%20Bhinneka%20Tunggal%20Ika%20(Pendidikan%20Pancasila%20Kelas%2010%20SMA).mp4`,
+    summary:
+      'Ulasan sejarah semboyan dari Kitab Sutasoma ke Garuda Pancasila (UU 24/2009), peta 5 tradisi gotong royong Nusantara, 4 jenis gotong royong Koentjaraningrat, serta ekonomi asas kekeluargaan & koperasi.',
+    keyTopics: [
+      'Kitab Sutasoma, M. Yamin & Sultan Hamid II',
+      'Makna bulu Garuda 17–8–1945 (UU 24/2009)',
+      'Marsiadapari, Sambatan, Subak, Mapalus, Bakar Batu',
+      '4 jenis gotong royong Koentjaraningrat',
+      'Koperasi Mohammad Hatta & asas kekeluargaan',
+    ],
+  },
+  {
+    id: 'pkn-bab4',
+    subjectId: 'pkn',
+    babLabel: 'Bab 4',
+    title: 'NKRI & Bela Negara',
+    duration: '01:41',
+    beats: 12,
+    sizeLabel: '2,1 MB',
+    accentColor: '#334155',
+    accentBg: '#F1F5F9',
+    coverUrl: '/assets/videos/cover-pkn4.webp',
+    videoUrl: `${RAW_BASE}/7%20-%20Bab%204%20NKRI%20dan%20Bela%20Negara%20(Pendidikan%20Pancasila%20Kelas%2010%20SMA).mp4`,
+    summary:
+      'Penjelasan keseimbangan hak dan kewajiban di sekolah–masyarakat–negara, asas kewarganegaraan (ius sanguinis, ius soli, apatride, bipatride), Pasal 27–30 UUD 1945, serta wujud bela negara pelajar dan profesi.',
+    keyTopics: [
+      'Hak & kewajiban di 3 lingkungan warga',
+      'Pasal 27 Ayat (1) persamaan hukum',
+      'Ius sanguinis, ius soli, apatride, bipatride',
+      'Peran positif, negatif & Pasal 28 (OSIS)',
+      'Bela negara TNI/Polri, profesi & pelajar',
     ],
   },
 ];

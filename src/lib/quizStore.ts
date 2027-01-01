@@ -15,7 +15,15 @@ export const QUIZ_LOCKS_STORAGE_KEY = 'atlas_geosfer_quiz_locks_v1';
 export const QUIZ_OVERRIDES_STORAGE_KEY = 'atlas_geosfer_quiz_overrides_v1';
 
 const CSV_FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]|^\s+[=+\-@\t\r]/;
-const VALID_SPHERES: ReadonlySet<string> = new Set(['litosfer', 'atmosfer', 'hidrosfer']);
+const VALID_SPHERES: ReadonlySet<string> = new Set([
+  'litosfer',
+  'atmosfer',
+  'hidrosfer',
+  'ant-bab2',
+  'ant-bab3',
+  'pkn-bab3',
+  'pkn-bab4',
+]);
 
 export interface StudentQuizProfile {
   studentName: string;
@@ -243,14 +251,37 @@ export async function submitQuizAttempt(
 
   // Utama: kirim ke Cloudflare D1 Worker API (Free-Tier, tanpa batas proyek Supabase)
   try {
+    const stuToken =
+      typeof window !== 'undefined'
+        ? window.localStorage.getItem('antrogeopkn10_student_token') || ''
+        : '';
+    let stuNisn: string | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        const rawProf = window.localStorage.getItem('antrogeopkn10_student_profile');
+        if (rawProf) stuNisn = (JSON.parse(rawProf) as { nisn?: string }).nisn ?? null;
+      } catch {
+        stuNisn = null;
+      }
+    }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (stuToken) headers['X-Student-Token'] = stuToken;
+    const subjectId = record.sphere.startsWith('ant-')
+      ? 'antropologi'
+      : record.sphere.startsWith('pkn-')
+      ? 'pkn'
+      : 'geografi';
+
     const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/attempts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         id: record.id,
         gameId: record.gameId,
         gameTitle: record.gameTitle,
+        subjectId,
         sphere: record.sphere,
+        studentNisn: stuNisn,
         studentName: record.studentName,
         studentClass: record.studentClass || null,
         avatarId: record.avatarId,
@@ -741,7 +772,8 @@ export function supportsQuestionOverrides(game: QuizGameItem): boolean {
     game.mechanic === 'balloon_ascent' ||
     game.mechanic === 'pipe_puzzle' ||
     game.mechanic === 'gameshow_visual' ||
-    game.mechanic === 'lives_visual_quiz'
+    game.mechanic === 'lives_visual_quiz' ||
+    game.mechanic === 'scenario_decision'
   );
 }
 

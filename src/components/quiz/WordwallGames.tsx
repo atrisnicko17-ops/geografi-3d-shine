@@ -2336,6 +2336,224 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
 };
 
 // ============================================================================
+// 6. SCENARIO DECISION GAME (Antropologi & PKN — iCivics / Case Studies)
+// ============================================================================
+const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
+  game,
+  studentName,
+  studentClass,
+  avatarId,
+  onComplete,
+  onExit,
+}) => {
+  const questions = useMemo(() => game.questions ?? [], [game.questions]);
+  const timeLimit = game.timePerQuestionSec ?? 40;
+  const [idx, setIdx] = useState(0);
+  const [remainingSec, setRemainingSec] = useState(timeLimit);
+  const [pickedOrig, setPickedOrig] = useState<number | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [review, setReview] = useState<AnswerReviewItem[]>([]);
+  const startedAtRef = useRef<number>(Date.now());
+
+  const q = questions[idx];
+  const shuffledOpts = useMemo<ShuffledOption[]>(
+    () => (q ? shuffleOptions(q.options) : []),
+    [q]
+  );
+
+  useEffect(() => {
+    if (!q || pickedOrig !== null) return undefined;
+    const id = window.setInterval(() => {
+      setRemainingSec((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [q, pickedOrig]);
+
+  const handleChoose = useCallback(
+    (origIdx: number, timedOut = false) => {
+      if (!q || pickedOrig !== null) return;
+      const isCorrect = !timedOut && origIdx === q.correctIndex;
+      setPickedOrig(origIdx);
+      setCorrectCount((c) => c + (isCorrect ? 1 : 0));
+      setWrongCount((w) => w + (isCorrect ? 0 : 1));
+      setReview((prev) => [
+        ...prev,
+        {
+          questionId: q.id,
+          prompt: q.prompt,
+          userAnswer: timedOut ? '(Waktu habis)' : q.options[origIdx] ?? '(Tidak terjawab)',
+          correctAnswer: q.options[q.correctIndex] ?? '',
+          isCorrect,
+          explanation: q.explanation,
+        },
+      ]);
+    },
+    [q, pickedOrig]
+  );
+
+  useEffect(() => {
+    if (remainingSec === 0 && pickedOrig === null && q) {
+      handleChoose(-1, true);
+    }
+  }, [remainingSec, pickedOrig, q, handleChoose]);
+
+  const handleNext = () => {
+    if (idx + 1 >= questions.length) {
+      onComplete({
+        correctCount,
+        wrongCount,
+        elapsedMs: Date.now() - startedAtRef.current,
+        answersReview: review,
+      });
+      return;
+    }
+    setIdx((i) => i + 1);
+    setPickedOrig(null);
+    setRemainingSec(timeLimit);
+  };
+
+  if (!q) {
+    return (
+      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+        Skenario kasus belum tersedia.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <WordwallHud
+        game={game}
+        studentName={studentName}
+        studentClass={studentClass}
+        avatarId={avatarId}
+        statusLabel={`Kasus ${idx + 1} dari ${questions.length}`}
+        progressPct={((idx + (pickedOrig !== null ? 1 : 0)) / Math.max(1, questions.length)) * 100}
+        timerNode={
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold font-mono-data ${
+              remainingSec <= 10
+                ? 'border-rose-300 bg-rose-50 text-rose-700'
+                : 'border-[#1F1B16]/12 bg-[#F6F7F2] text-[#1F1B16]'
+            }`}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            {formatCountdown(remainingSec)}
+          </span>
+        }
+        onExit={onExit}
+      />
+
+      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-6 space-y-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span
+            className="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold text-white"
+            style={{ backgroundColor: game.accentColor }}
+          >
+            Analisis Kasus #{idx + 1}
+          </span>
+          <span className="text-xs font-medium text-[#6E655A] tabular-nums">
+            Benar: {correctCount} · Salah: {wrongCount}
+          </span>
+        </div>
+
+        <h3 className="text-base sm:text-lg font-semibold text-[#1F1B16] leading-snug">
+          {q.prompt}
+        </h3>
+
+        <div className="grid grid-cols-1 gap-2.5">
+          {shuffledOpts.map((opt, dIdx) => {
+            const pal = OPTION_PALETTE[dIdx % OPTION_PALETTE.length];
+            const isPicked = pickedOrig === opt.originalIndex;
+            const isCorrect = opt.originalIndex === q.correctIndex;
+            let bg = '#FFFFFF';
+            let border = 'rgba(31,27,22,0.14)';
+            let txt = '#1F1B16';
+            if (pickedOrig !== null) {
+              if (isCorrect) {
+                bg = '#ECFDF5';
+                border = '#16A34A';
+                txt = '#14532D';
+              } else if (isPicked) {
+                bg = '#FEF2F2';
+                border = '#DC2626';
+                txt = '#7F1D1D';
+              } else {
+                bg = '#F9F9F6';
+                txt = '#6E655A';
+              }
+            }
+
+            return (
+              <button
+                key={opt.originalIndex}
+                type="button"
+                disabled={pickedOrig !== null}
+                onClick={() => handleChoose(opt.originalIndex)}
+                className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition hover:bg-[#F6F7F2] cursor-pointer disabled:cursor-default"
+                style={{ backgroundColor: bg, borderColor: border, color: txt }}
+              >
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+                  style={{
+                    backgroundColor:
+                      pickedOrig !== null && isCorrect
+                        ? '#16A34A'
+                        : pickedOrig !== null && isPicked
+                        ? '#DC2626'
+                        : pal.badge,
+                  }}
+                >
+                  {pal.key}
+                </span>
+                <span className="leading-snug">{opt.text}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {pickedOrig !== null ? (
+          <div
+            className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              pickedOrig === q.correctIndex
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                : 'border-rose-200 bg-rose-50 text-rose-950'
+            }`}
+          >
+            <p className="text-xs sm:text-sm leading-relaxed flex-1">
+              <strong>
+                {pickedOrig === q.correctIndex
+                  ? 'Keputusan tepat.'
+                  : pickedOrig === -1
+                  ? 'Waktu habis.'
+                  : 'Kurang tepat.'}
+              </strong>{' '}
+              {q.explanation}
+            </p>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: game.accentColor }}
+            >
+              <span>{idx + 1 >= questions.length ? 'Lihat Hasil' : 'Kasus Berikutnya'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
 // ROUTER
 // ============================================================================
 export const WordwallGameRouter: React.FC<WordwallGameProps> = (props) => {
@@ -2350,6 +2568,8 @@ export const WordwallGameRouter: React.FC<WordwallGameProps> = (props) => {
       return <DiagramDragPinGame {...props} />;
     case 'lives_visual_quiz':
       return <LivesVisualQuizGame {...props} />;
+    case 'scenario_decision':
+      return <ScenarioDecisionGame {...props} />;
     default:
       return (
         <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">

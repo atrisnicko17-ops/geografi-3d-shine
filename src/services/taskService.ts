@@ -7,7 +7,7 @@ export const CLOUDFLARE_API_URL =
 const ADMIN_TOKEN_STORAGE_KEY = 'atlas_geosfer_cf_admin_token_v1';
 const ADMIN_USER_STORAGE_KEY = 'atlas_geosfer_cf_admin_user_v1';
 
-export type TaskSphereCategory = Exclude<SphereId, 'overview'> | 'evaluasi';
+export type TaskSphereCategory = TaskAssignmentMeta['sphere'];
 export type StudentAnswerMap = Record<string, number | string>;
 
 export interface PortalStatusSnapshot {
@@ -109,6 +109,10 @@ const VALID_SPHERES: ReadonlySet<string> = new Set([
   'atmosfer',
   'hidrosfer',
   'evaluasi',
+  'ant-bab2',
+  'ant-bab3',
+  'pkn-bab3',
+  'pkn-bab4',
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -214,11 +218,22 @@ function parseSphereCategory(raw: unknown): TaskSphereCategory {
 }
 
 function mapRowToAssignmentMeta(row: Record<string, unknown>): TaskAssignmentMeta {
+  const sphere = parseSphereCategory(row.sphere);
+  const rawSubj = typeof row.subject_id === 'string' ? row.subject_id : '';
+  const subjectId: TaskAssignmentMeta['subjectId'] =
+    rawSubj === 'geografi' || rawSubj === 'antropologi' || rawSubj === 'pkn'
+      ? rawSubj
+      : sphere === 'ant-bab2' || sphere === 'ant-bab3'
+        ? 'antropologi'
+        : sphere === 'pkn-bab3' || sphere === 'pkn-bab4'
+          ? 'pkn'
+          : 'geografi';
   return {
     id: String(row.id ?? ''),
     slug: String(row.slug ?? ''),
-    sphere: parseSphereCategory(row.sphere),
-    title: String(row.title ?? 'Misi Eksplorasi Geosfer'),
+    sphere,
+    subjectId,
+    title: String(row.title ?? 'Misi Eksplorasi Kelas X'),
     subtitle: String(row.subtitle ?? ''),
     estimatedMinutes: Number(row.estimated_minutes ?? 30),
     totalPoints: Number(row.total_points ?? 100),
