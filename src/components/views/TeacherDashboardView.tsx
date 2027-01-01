@@ -81,6 +81,7 @@ export interface TeacherDashboardViewProps {
   onSessionChanged: (session: AdminSessionInfo) => void;
   onBackToAtlas: () => void;
   onPortalUpdated?: () => void;
+  embedded?: boolean;
 }
 
 const SPHERE_LABELS: Record<string, string> = {
@@ -110,6 +111,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   onSessionChanged,
   onBackToAtlas,
   onPortalUpdated,
+  embedded = false,
 }) => {
   const [activeTab, setActiveTab] = useState<TeacherTab>('ringkasan');
 
@@ -564,49 +566,55 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
     );
   }
 
-  // ── Authenticated Full-Page Teacher Dashboard ──────────────────────────────
+  // ── Authenticated Teacher Dashboard (Full-page or Embedded) ────────────────
   return (
-    <div className="min-h-screen h-screen w-full overflow-hidden bg-[#F6F7F2] text-[#1F1B16] flex flex-col">
-      {/* Top Bar */}
-      <header className="shrink-0 flex h-14 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#FFFFFF] px-4 sm:px-6">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onBackToAtlas}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Kembali ke Atlas</span>
-          </button>
-          <div className="hidden sm:block h-5 w-px bg-[#1F1B16]/12" />
-          <div className="min-w-0 hidden sm:block">
-            <h1 className="text-sm font-semibold text-[#1F1B16] leading-none">
-              Panel Kontrol Guru
-            </h1>
-            <p className="mt-0.5 text-[11px] text-[#6E655A] truncate">{adminSession.email}</p>
+    <div
+      className={`${
+        embedded ? 'h-full' : 'min-h-screen h-screen'
+      } w-full overflow-hidden bg-[#F6F7F2] text-[#1F1B16] flex flex-col`}
+    >
+      {/* Top Bar (shown only when standalone) */}
+      {!embedded ? (
+        <header className="shrink-0 flex h-14 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#FFFFFF] px-4 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onBackToAtlas}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Atlas</span>
+            </button>
+            <div className="hidden sm:block h-5 w-px bg-[#1F1B16]/12" />
+            <div className="min-w-0 hidden sm:block">
+              <h1 className="text-sm font-semibold text-[#1F1B16] leading-none">
+                Panel Kontrol Guru
+              </h1>
+              <p className="mt-0.5 text-[11px] text-[#6E655A] truncate">{adminSession.email}</p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void loadAllTeacherData()}
-            disabled={loadingData}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 px-2.5 py-1.5 text-xs font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Muat ulang</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#B91C1C]/20 bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-medium text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Keluar</span>
-          </button>
-        </div>
-      </header>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadAllTeacherData()}
+              disabled={loadingData}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 px-2.5 py-1.5 text-xs font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Muat ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#B91C1C]/20 bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-medium text-[#991B1B] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </header>
+      ) : null}
 
       {/* Main Split Workspace */}
       <div className="flex flex-1 min-h-0 flex-col md:flex-row">

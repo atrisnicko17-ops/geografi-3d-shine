@@ -5,9 +5,7 @@ export interface Env {
 }
 
 const ALLOWED_ORIGINS = new Set([
-  'https://geografi-3d-shine.vercel.app',
   'https://antrogeopkn10.vercel.app',
-  'https://antro-geo-pkn10.vercel.app',
   'https://mrant.vercel.app',
   'https://mr-ant.vercel.app',
   'http://localhost:5173',
@@ -97,6 +95,17 @@ async function hashPassword(password: string): Promise<string> {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   return `pbkdf2$${iterations}$${toHex(salt)}$${toHex(bits)}`;
+}
+
+function generateRandomPin(): string {
+  const weakPins = new Set(['000000', '111111', '123456', '654321', '123123', '112233']);
+  for (let i = 0; i < 10; i++) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const pin = String(arr[0] % 1_000_000).padStart(6, '0');
+    if (!weakPins.has(pin)) return pin;
+  }
+  return '482917';
 }
 
 function generateExamCode(): string {
@@ -917,64 +926,10 @@ export default {
 
       // ── STUDENT ACCOUNTS (NISN + PIN 4-6 digit) ──────────────────────────────
       if (path === '/api/student/register' && request.method === 'POST') {
-        if (!env.JWT_SECRET) {
-          return jsonResponse(request, { error: 'Server belum dikonfigurasi JWT_SECRET.' }, 500);
-        }
-        const body = (await request.json().catch(() => ({}))) as {
-          nisn?: string;
-          fullName?: string;
-          className?: string;
-          pin?: string;
-          avatarId?: string;
-        };
-        const nisn = (body.nisn ?? '').replace(/\D/g, '').trim();
-        const fullName = (body.fullName ?? '').trim().slice(0, 80);
-        const className = (body.className ?? '').trim().slice(0, 32);
-        const pin = (body.pin ?? '').replace(/\D/g, '').trim();
-        const avatarId = (body.avatarId ?? 'vulkan').trim().slice(0, 32) || 'vulkan';
-
-        if (nisn.length < 4 || nisn.length > 12) {
-          return jsonResponse(request, { error: 'NISN harus berupa 4–12 digit angka.' }, 400);
-        }
-        if (fullName.length < 2) {
-          return jsonResponse(request, { error: 'Nama lengkap minimal 2 karakter.' }, 400);
-        }
-        if (className.length < 1) {
-          return jsonResponse(request, { error: 'Kelas wajib diisi (contoh: X-A).' }, 400);
-        }
-        if (pin.length < 4 || pin.length > 6) {
-          return jsonResponse(request, { error: 'PIN harus berupa 4–6 digit angka.' }, 400);
-        }
-
-        const existing = await env.DB.prepare('SELECT nisn FROM student_accounts WHERE nisn = ?1')
-          .bind(nisn)
-          .first<{ nisn: string }>();
-        if (existing) {
-          return jsonResponse(
-            request,
-            { error: 'NISN ini sudah terdaftar. Silakan masuk atau minta Guru reset PIN.' },
-            409
-          );
-        }
-
-        const now = new Date().toISOString();
-        const pinHash = await hashPassword(pin);
-        await env.DB.prepare(
-          `INSERT INTO student_accounts (nisn, full_name, class_name, pin_hash, avatar_id, created_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
-        )
-          .bind(nisn, fullName, className, pinHash, avatarId, now, now)
-          .run();
-
-        const token = await signStudentToken(nisn, env.JWT_SECRET);
         return jsonResponse(
           request,
-          {
-            ok: true,
-            token,
-            profile: { nisn, fullName, className, avatarId, createdAt: now },
-          },
-          201
+          { error: 'Pendaftaran mandiri dinonaktifkan. Akun NISN & PIN awal dibagikan oleh Guru.' },
+          403
         );
       }
 
@@ -1093,39 +1048,33 @@ export default {
         const nisn = await getAuthenticatedStudentNisn(request, env);
         if (!nisn) return jsonResponse(request, { error: 'Sesi siswa tidak valid.' }, 401);
         const body = (await request.json().catch(() => ({}))) as {
-          fullName?: string;
-          className?: string;
-          avatarId?: string;
+          currentPin?: string;
           newPin?: string;
         };
+        const currentPin = (body.currentPin ?? '').replace(/\D/g, '').trim();
+        const newPin = (body.newPin ?? '').replace(/\D/g, '').trim();
+        if (currentPin.length < 4 || currentPin.length > 6) {
+          return jsonResponse(request, { error: 'PIN saat ini wajib diisi (4–6 digit angka).' }, 400);
+        }
+        if (newPin.length < 4 || newPin.length > 6) {
+          return jsonResponse(request, { error: 'PIN baru harus 4–6 digit angka.' }, 400);
+        }
+        const row = await env.DB.prepare('SELECT pin_hash FROM student_accounts WHERE nisn = ?1')
+          .bind(nisn)
+          .first<{ pin_hash: string }>();
+        if (!row) {
+          return jsonResponse(request, { error: 'Akun siswa tidak ditemukan.' }, 404);
+        }
+        const validCurrent = await verifyPassword(currentPin, row.pin_hash);
+        if (!validCurrent) {
+          return jsonResponse(request, { error: 'PIN saat ini tidak sesuai.' }, 401);
+        }
         const now = new Date().toISOString();
-        const updates: string[] = ['updated_at = ?1'];
-        const params: unknown[] = [now];
-        if (typeof body.fullName === 'string' && body.fullName.trim().length >= 2) {
-          updates.push(`full_name = ?${params.length + 1}`);
-          params.push(body.fullName.trim().slice(0, 80));
-        }
-        if (typeof body.className === 'string' && body.className.trim().length >= 1) {
-          updates.push(`class_name = ?${params.length + 1}`);
-          params.push(body.className.trim().slice(0, 32));
-        }
-        if (typeof body.avatarId === 'string' && body.avatarId.trim().length >= 2) {
-          updates.push(`avatar_id = ?${params.length + 1}`);
-          params.push(body.avatarId.trim().slice(0, 32));
-        }
-        if (typeof body.newPin === 'string' && body.newPin.trim().length > 0) {
-          const cleanPin = body.newPin.replace(/\D/g, '');
-          if (cleanPin.length < 4 || cleanPin.length > 6) {
-            return jsonResponse(request, { error: 'PIN baru harus 4–6 digit angka.' }, 400);
-          }
-          updates.push(`pin_hash = ?${params.length + 1}`);
-          params.push(await hashPassword(cleanPin));
-        }
-        params.push(nisn);
+        const newHash = await hashPassword(newPin);
         await env.DB.prepare(
-          `UPDATE student_accounts SET ${updates.join(', ')} WHERE nisn = ?${params.length}`
+          'UPDATE student_accounts SET pin_hash = ?1, updated_at = ?2 WHERE nisn = ?3'
         )
-          .bind(...params)
+          .bind(newHash, now, nisn)
           .run();
         return jsonResponse(request, { ok: true, updatedAt: now });
       }
@@ -3183,7 +3132,7 @@ export default {
           return jsonResponse(request, { ok: true, deletedId: id });
         }
 
-        // ── ADMIN: STUDENT ACCOUNTS & RESET PIN ────────────────────────────────
+        // ── ADMIN: STUDENT ACCOUNTS, BULK IMPORT, RESET PIN & DELETE ───────────
         if (path === '/api/admin/students' && request.method === 'GET') {
           const res = await env.DB.prepare(
             `SELECT nisn, full_name, class_name, avatar_id, created_at, updated_at
@@ -3192,23 +3141,136 @@ export default {
           return jsonResponse(request, { students: res.results ?? [] });
         }
 
+        if (path === '/api/admin/students/bulk' && request.method === 'POST') {
+          const body = (await request.json().catch(() => ({}))) as {
+            students?: Array<{
+              nisn?: string;
+              fullName?: string;
+              className?: string;
+              pin?: string;
+              avatarId?: string;
+            }>;
+            resetExistingPin?: boolean;
+          };
+          const rawList = Array.isArray(body.students) ? body.students : [];
+          if (rawList.length === 0) {
+            return jsonResponse(request, { error: 'Daftar siswa tidak boleh kosong.' }, 400);
+          }
+          if (rawList.length > 300) {
+            return jsonResponse(request, { error: 'Maksimal 300 siswa per impor.' }, 400);
+          }
+          const resetExistingPin = Boolean(body.resetExistingPin);
+          const now = new Date().toISOString();
+          let createdCount = 0;
+          let updatedCount = 0;
+          let skippedCount = 0;
+          const credentials: Array<{
+            nisn: string;
+            fullName: string;
+            className: string;
+            pin: string | null;
+            status: 'created' | 'updated';
+          }> = [];
+
+          for (const item of rawList) {
+            const nisn = (item.nisn ?? '').replace(/\D/g, '').trim();
+            const fullName = (item.fullName ?? '').trim().slice(0, 80);
+            const className = (item.className ?? '').trim().slice(0, 32);
+            const avatarId = (item.avatarId ?? 'vulkan').trim().slice(0, 32) || 'vulkan';
+            if (nisn.length < 4 || nisn.length > 12 || fullName.length < 2 || className.length < 1) {
+              skippedCount += 1;
+              continue;
+            }
+            const providedPin = (item.pin ?? '').replace(/\D/g, '').trim();
+            const cleanPin =
+              providedPin.length >= 4 && providedPin.length <= 6 ? providedPin : generateRandomPin();
+
+            const existing = await env.DB.prepare('SELECT nisn FROM student_accounts WHERE nisn = ?1')
+              .bind(nisn)
+              .first<{ nisn: string }>();
+
+            if (!existing) {
+              const pinHash = await hashPassword(cleanPin);
+              await env.DB.prepare(
+                `INSERT INTO student_accounts (nisn, full_name, class_name, pin_hash, avatar_id, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
+              )
+                .bind(nisn, fullName, className, pinHash, avatarId, now, now)
+                .run();
+              createdCount += 1;
+              credentials.push({ nisn, fullName, className, pin: cleanPin, status: 'created' });
+            } else if (resetExistingPin) {
+              const pinHash = await hashPassword(cleanPin);
+              await env.DB.prepare(
+                `UPDATE student_accounts
+                 SET full_name = ?1, class_name = ?2, pin_hash = ?3, updated_at = ?4
+                 WHERE nisn = ?5`
+              )
+                .bind(fullName, className, pinHash, now, nisn)
+                .run();
+              updatedCount += 1;
+              credentials.push({ nisn, fullName, className, pin: cleanPin, status: 'updated' });
+            } else {
+              await env.DB.prepare(
+                `UPDATE student_accounts
+                 SET full_name = ?1, class_name = ?2, updated_at = ?3
+                 WHERE nisn = ?4`
+              )
+                .bind(fullName, className, now, nisn)
+                .run();
+              updatedCount += 1;
+              credentials.push({ nisn, fullName, className, pin: null, status: 'updated' });
+            }
+          }
+
+          await writeAudit(env, auth.user.sub, 'bulk_import_students', 'student_accounts', {
+            createdCount,
+            updatedCount,
+            skippedCount,
+            resetExistingPin,
+          });
+          return jsonResponse(request, {
+            ok: true,
+            createdCount,
+            updatedCount,
+            skippedCount,
+            credentials,
+          });
+        }
+
         const resetPinMatch = path.match(/^\/api\/admin\/students\/([^/]+)\/reset-pin$/);
         if (resetPinMatch && request.method === 'POST') {
           const nisn = decodeURIComponent(resetPinMatch[1]).replace(/\D/g, '');
-          const body = (await request.json().catch(() => ({}))) as { newPin?: string };
-          const cleanPin = (body.newPin ?? '123456').replace(/\D/g, '');
-          if (cleanPin.length < 4 || cleanPin.length > 6) {
+          const body = (await request.json().catch(() => ({}))) as {
+            newPin?: string;
+            random?: boolean;
+          };
+          const rawPin = (body.newPin ?? '').replace(/\D/g, '').trim();
+          const useRandom = body.random === true || rawPin.length === 0;
+          const finalPin = useRandom ? generateRandomPin() : rawPin;
+          if (finalPin.length < 4 || finalPin.length > 6) {
             return jsonResponse(request, { error: 'PIN baru harus 4–6 digit angka.' }, 400);
           }
-          const pinHash = await hashPassword(cleanPin);
+          const pinHash = await hashPassword(finalPin);
           const now = new Date().toISOString();
           await env.DB.prepare(
             'UPDATE student_accounts SET pin_hash = ?1, updated_at = ?2 WHERE nisn = ?3'
           )
             .bind(pinHash, now, nisn)
             .run();
-          await writeAudit(env, auth.user.sub, 'reset_student_pin', nisn, {});
-          return jsonResponse(request, { ok: true, nisn });
+          await writeAudit(env, auth.user.sub, 'reset_student_pin', nisn, { random: useRandom });
+          return jsonResponse(request, { ok: true, nisn, generatedPin: finalPin });
+        }
+
+        const deleteStudentMatch = path.match(/^\/api\/admin\/students\/([^/]+)$/);
+        if (deleteStudentMatch && request.method === 'DELETE') {
+          const nisn = decodeURIComponent(deleteStudentMatch[1]).replace(/\D/g, '');
+          if (!nisn) {
+            return jsonResponse(request, { error: 'NISN tidak valid.' }, 400);
+          }
+          await env.DB.prepare('DELETE FROM student_accounts WHERE nisn = ?1').bind(nisn).run();
+          await writeAudit(env, auth.user.sub, 'delete_student_account', nisn, {});
+          return jsonResponse(request, { ok: true, deletedNisn: nisn });
         }
       }
 

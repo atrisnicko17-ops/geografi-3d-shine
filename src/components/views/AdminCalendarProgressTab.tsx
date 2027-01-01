@@ -1,20 +1,26 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Calendar,
+  Download,
   KeyRound,
   Plus,
   RefreshCw,
   Save,
+  Shuffle,
   Trash2,
+  Upload,
   Users,
 } from 'lucide-react';
 import {
+  adminBulkCreateStudents,
   adminCreateCalendarEvent,
   adminDeleteCalendarEvent,
+  adminDeleteStudent,
   adminListStudents,
   adminResetStudentPin,
   adminUpdateProgress,
   fetchPortalOverview,
+  type BulkStudentCredential,
 } from '../../services/portalService';
 import {
   SUBJECT_META,
@@ -45,6 +51,11 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
   const [evTime, setEvTime] = useState('08:00');
   const [evDesc, setEvDesc] = useState('');
   const [pinDraft, setPinDraft] = useState<Record<string, string>>({});
+  const [bulkText, setBulkText] = useState('');
+  const [bulkResetExisting, setBulkResetExisting] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [generatedCreds, setGeneratedCreds] = useState<BulkStudentCredential[]>([]);
+  const [lastResetNote, setLastResetNote] = useState<{ nisn: string; name: string; pin: string } | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -112,18 +123,97 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
     }
   };
 
-  const handleResetPin = async (nisn: string, name: string) => {
-    const nextPin = (pinDraft[nisn] ?? '123456').replace(/\D/g, '').slice(0, 6);
-    if (nextPin.length < 4) {
-      onToast('PIN baru minimal 4 digit angka.', 'error');
+  const sanitizeCsvCell = (val: string): string => {
+    const str = String(val ?? '');
+    const safe = /^[=+\-@\t\r]|^\s+[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
+  const handleBulkImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const lines = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    const students: Array<{ nisn: string; fullName: string; className: string }> = [];
+    for (const line of lines) {
+      const parts = line.split(/[,\t;]+/).map((p) => p.trim());
+      if (parts.length < 2) continue;
+      const nisn = parts[0].replace(/\D/g, '');
+      const fullName = parts[1];
+      const className = parts[2] || 'X-A';
+      if (nisn.length < 4 || fullName.length < 2) continue;
+      students.push({ nisn, fullName, className });
+    }
+    if (students.length === 0) {
+      onToast('Format baris belum valid. Gunakan: NISN, Nama Lengkap, Kelas', 'error');
       return;
     }
-    const ok = await adminResetStudentPin(nisn, nextPin);
-    if (ok) {
-      onToast(`PIN untuk ${name} direset ke ${nextPin}.`, 'success');
+    setBulkBusy(true);
+    try {
+      const res = await adminBulkCreateStudents({
+        students,
+        resetExistingPin: bulkResetExisting,
+      });
+      if (!res.ok) {
+        onToast(res.error, 'error');
+        return;
+      }
+      setGeneratedCreds(res.credentials.filter((c) => c.pin !== null));
+      setBulkText('');
+      onToast(
+        `Impor selesai: ${res.createdCount} baru, ${res.updatedCount} diperbarui, ${res.skippedCount} dilewati.`,
+        'success'
+      );
+      void loadAll();
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleDownloadCredsCsv = () => {
+    if (generatedCreds.length === 0) return;
+    const header = ['NISN (Username)', 'Nama Lengkap', 'Kelas', 'PIN Awal', 'Status']
+      .map(sanitizeCsvCell)
+      .join(',');
+    const rows = generatedCreds.map((c) =>
+      [c.nisn, c.fullName, c.className, c.pin ?? '', c.status].map(sanitizeCsvCell).join(',')
+    );
+    const csv = `\uFEFF${[header, ...rows].join('\r\n')}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kredensial-siswa-antrogeopkn10-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleResetPin = async (nisn: string, name: string, random = false) => {
+    const manualPin = (pinDraft[nisn] ?? '').replace(/\D/g, '').slice(0, 6);
+    if (!random && manualPin.length < 4) {
+      onToast('Isi 4–6 digit PIN atau klik tombol Acak.', 'error');
+      return;
+    }
+    const res = await adminResetStudentPin(nisn, random ? undefined : manualPin, random);
+    if (res.ok) {
+      const shownPin = res.generatedPin ?? manualPin;
+      setLastResetNote({ nisn, name, pin: shownPin });
+      onToast(`PIN baru untuk ${name}: ${shownPin}`, 'success');
       setPinDraft((p) => ({ ...p, [nisn]: '' }));
     } else {
-      onToast('Gagal mereset PIN siswa.', 'error');
+      onToast(res.error || 'Gagal mereset PIN siswa.', 'error');
+    }
+  };
+
+  const handleDeleteStudent = async (nisn: string, name: string) => {
+    if (!window.confirm(`Hapus akun siswa ${name} (${nisn})?`)) return;
+    const ok = await adminDeleteStudent(nisn);
+    if (ok) {
+      setStudents((prev) => prev.filter((s) => s.nisn !== nisn));
+      onToast(`Akun ${name} dihapus.`, 'info');
+    } else {
+      onToast('Gagal menghapus akun siswa.', 'error');
     }
   };
 
@@ -331,27 +421,119 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
         </div>
       </section>
 
-      {/* 3. Registered Student Accounts & Reset PIN */}
-      <section className="rounded-2xl border border-[#1F1B16]/10 bg-white p-5 space-y-3">
+      {/* 3. Registered Student Accounts, Bulk Import & Random PIN */}
+      <section className="rounded-2xl border border-[#1F1B16]/10 bg-white p-5 space-y-5">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-[#5A5248]" />
-          <h4 className="text-sm font-semibold text-[#1F1B16]">
-            3. Akun Siswa Terdaftar ({students.length})
-          </h4>
+          <div>
+            <h4 className="text-sm font-semibold text-[#1F1B16]">
+              3. Kelola Akun Siswa ({students.length})
+            </h4>
+            <p className="text-[11px] text-[#6E655A]">
+              Pendaftaran mandiri siswa dimatikan. Guru mengimpor NISN, Nama, dan Kelas; PIN 6 digit dibuat otomatis secara acak.
+            </p>
+          </div>
         </div>
+
+        {/* Bulk Import Form */}
+        <form
+          onSubmit={(e) => void handleBulkImport(e)}
+          className="rounded-xl border border-[#1F1B16]/10 bg-[#FAF9F5] p-4 space-y-3"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#1F1B16]">
+            <Upload className="h-3.5 w-3.5" />
+            <span>Impor Massal Siswa (format: NISN, Nama Lengkap, Kelas)</span>
+          </div>
+          <textarea
+            rows={4}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder={'0081112233, Andi Saputra, X-A\n0081112244, Maria Korwa, X-A\n0081112255\tBudi Santoso\tX-B'}
+            className="w-full rounded-lg border border-[#1F1B16]/14 bg-white p-3 font-mono text-xs focus:border-[#1F1B16] focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-xs text-[#4F473E] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bulkResetExisting}
+                onChange={(e) => setBulkResetExisting(e.target.checked)}
+              />
+              <span>Acak ulang PIN jika NISN sudah ada</span>
+            </label>
+            <button
+              type="submit"
+              disabled={bulkBusy}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#1F1B16] px-4 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>{bulkBusy ? 'Memproses...' : 'Buat Akun & Acak PIN'}</span>
+            </button>
+          </div>
+        </form>
+
+        {/* One-time Generated Credentials Table */}
+        {generatedCreds.length > 0 ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-emerald-900">
+                Kredensial Baru ({generatedCreds.length} siswa) — simpan sebelum menutup halaman!
+              </p>
+              <button
+                type="button"
+                onClick={handleDownloadCredsCsv}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-800 px-3 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV Kredensial
+              </button>
+            </div>
+            <div className="overflow-x-auto max-h-60 overflow-y-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-emerald-200 text-emerald-900">
+                    <th className="py-1.5 pr-3 font-medium">NISN</th>
+                    <th className="py-1.5 pr-3 font-medium">Nama</th>
+                    <th className="py-1.5 pr-3 font-medium">Kelas</th>
+                    <th className="py-1.5 font-medium">PIN Awal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-emerald-100">
+                  {generatedCreds.map((c) => (
+                    <tr key={c.nisn}>
+                      <td className="py-1.5 pr-3 font-mono-data">{c.nisn}</td>
+                      <td className="py-1.5 pr-3">{c.fullName}</td>
+                      <td className="py-1.5 pr-3">{c.className}</td>
+                      <td className="py-1.5 font-mono-data font-bold text-emerald-900">
+                        {c.pin}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
+        {lastResetNote ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            PIN baru untuk <strong>{lastResetNote.name}</strong> ({lastResetNote.nisn}):{' '}
+            <strong className="font-mono-data text-sm">{lastResetNote.pin}</strong> — segera sampaikan ke siswa.
+          </div>
+        ) : null}
+
         {students.length === 0 ? (
           <p className="text-xs text-[#6E655A]">
-            Belum ada siswa yang mendaftar akun NISN + PIN.
+            Belum ada akun siswa terdaftar. Gunakan formulir impor di atas untuk membuat akun NISN + PIN acak.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#1F1B16]/10 text-[#6E655A]">
-                  <th className="py-2 pr-3 font-medium">NISN</th>
+                  <th className="py-2 pr-3 font-medium">NISN (Username)</th>
                   <th className="py-2 pr-3 font-medium">Nama</th>
                   <th className="py-2 pr-3 font-medium">Kelas</th>
-                  <th className="py-2 font-medium text-right">Reset PIN</th>
+                  <th className="py-2 font-medium text-right">Aksi PIN &amp; Akun</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1F1B16]/8">
@@ -361,11 +543,11 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                     <td className="py-2 pr-3 font-medium text-[#1F1B16]">{st.full_name}</td>
                     <td className="py-2 pr-3 text-[#5A5248]">{st.class_name}</td>
                     <td className="py-2 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <input
                           type="text"
                           inputMode="numeric"
-                          placeholder="123456"
+                          placeholder="PIN baru"
                           value={pinDraft[st.nisn] ?? ''}
                           onChange={(e) =>
                             setPinDraft((p) => ({
@@ -377,11 +559,27 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                         />
                         <button
                           type="button"
-                          onClick={() => void handleResetPin(st.nisn, st.full_name)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#1F1B16]/14 bg-[#F6F7F2] px-2.5 py-1 text-[11px] font-semibold text-[#1F1B16] cursor-pointer"
+                          onClick={() => void handleResetPin(st.nisn, st.full_name, false)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#1F1B16]/14 bg-[#F6F7F2] px-2 py-1 text-[11px] font-semibold text-[#1F1B16] cursor-pointer"
                         >
                           <KeyRound className="h-3 w-3" />
-                          Reset
+                          Set
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleResetPin(st.nisn, st.full_name, true)}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#1F1B16] px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                        >
+                          <Shuffle className="h-3 w-3" />
+                          Acak
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteStudent(st.nisn, st.full_name)}
+                          aria-label={`Hapus ${st.full_name}`}
+                          className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
                     </td>

@@ -17,6 +17,14 @@ const API_BASE =
 const STUDENT_TOKEN_KEY = 'antrogeopkn10_student_token';
 const STUDENT_PROFILE_KEY = 'antrogeopkn10_student_profile';
 
+export interface BulkStudentCredential {
+  nisn: string;
+  fullName: string;
+  className: string;
+  pin: string | null;
+  status: 'created' | 'updated';
+}
+
 export function getStudentToken(): string | null {
   try {
     return window.localStorage.getItem(STUDENT_TOKEN_KEY);
@@ -62,35 +70,6 @@ function getAdminAuthHeader(): Record<string, string> {
     return token ? { Authorization: `Bearer ${token}` } : {};
   } catch {
     return {};
-  }
-}
-
-export async function registerStudent(payload: {
-  nisn: string;
-  fullName: string;
-  className: string;
-  pin: string;
-  avatarId: string;
-}): Promise<{ ok: true; profile: StudentAccountProfile } | { ok: false; error: string }> {
-  try {
-    const res = await fetch(`${API_BASE}/api/student/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json()) as {
-      ok?: boolean;
-      token?: string;
-      profile?: StudentAccountProfile;
-      error?: string;
-    };
-    if (!res.ok || !data.token || !data.profile) {
-      return { ok: false, error: data.error || 'Gagal mendaftar akun siswa.' };
-    }
-    saveStudentSession(data.token, data.profile);
-    return { ok: true, profile: data.profile };
-  } catch {
-    return { ok: false, error: 'Gagal terhubung ke server. Periksa koneksi internet.' };
   }
 }
 
@@ -148,11 +127,9 @@ export async function fetchStudentMe(): Promise<{
   }
 }
 
-export async function updateStudentProfile(payload: {
-  fullName?: string;
-  className?: string;
-  avatarId?: string;
-  newPin?: string;
+export async function updateStudentPin(payload: {
+  currentPin: string;
+  newPin: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const token = getStudentToken();
   if (!token) return { ok: false, error: 'Sesi siswa berakhir.' };
@@ -166,7 +143,7 @@ export async function updateStudentProfile(payload: {
       body: JSON.stringify(payload),
     });
     const data = (await res.json()) as { ok?: boolean; error?: string };
-    if (!res.ok) return { ok: false, error: data.error || 'Gagal menyimpan perubahan profil.' };
+    if (!res.ok) return { ok: false, error: data.error || 'Gagal mengganti PIN.' };
     return { ok: true };
   } catch {
     return { ok: false, error: 'Koneksi bermasalah.' };
@@ -314,7 +291,56 @@ export async function adminListStudents(): Promise<AdminStudentAccountRow[]> {
   }
 }
 
-export async function adminResetStudentPin(nisn: string, newPin: string): Promise<boolean> {
+export async function adminBulkCreateStudents(payload: {
+  students: Array<{ nisn: string; fullName: string; className: string; pin?: string }>;
+  resetExistingPin?: boolean;
+}): Promise<
+  | {
+      ok: true;
+      createdCount: number;
+      updatedCount: number;
+      skippedCount: number;
+      credentials: BulkStudentCredential[];
+    }
+  | { ok: false; error: string }
+> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/students/bulk`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAdminAuthHeader(),
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      createdCount?: number;
+      updatedCount?: number;
+      skippedCount?: number;
+      credentials?: BulkStudentCredential[];
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'Gagal mengimpor akun siswa.' };
+    }
+    return {
+      ok: true,
+      createdCount: data.createdCount ?? 0,
+      updatedCount: data.updatedCount ?? 0,
+      skippedCount: data.skippedCount ?? 0,
+      credentials: data.credentials ?? [],
+    };
+  } catch {
+    return { ok: false, error: 'Gagal terhubung ke server.' };
+  }
+}
+
+export async function adminResetStudentPin(
+  nisn: string,
+  newPin?: string,
+  random = false
+): Promise<{ ok: boolean; generatedPin?: string; error?: string }> {
   try {
     const res = await fetch(
       `${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}/reset-pin`,
@@ -324,9 +350,25 @@ export async function adminResetStudentPin(nisn: string, newPin: string): Promis
           'Content-Type': 'application/json',
           ...getAdminAuthHeader(),
         },
-        body: JSON.stringify({ newPin }),
+        body: JSON.stringify({ newPin, random }),
       }
     );
+    const data = (await res.json()) as { ok?: boolean; generatedPin?: string; error?: string };
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'Gagal mereset PIN siswa.' };
+    }
+    return { ok: true, generatedPin: data.generatedPin };
+  } catch {
+    return { ok: false, error: 'Koneksi bermasalah.' };
+  }
+}
+
+export async function adminDeleteStudent(nisn: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}`, {
+      method: 'DELETE',
+      headers: getAdminAuthHeader(),
+    });
     return res.ok;
   } catch {
     return false;

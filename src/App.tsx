@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
   Calendar,
   Clock,
+  Globe2,
   Home,
   Lock,
   Menu,
   ShieldCheck,
+  SlidersHorizontal,
   Unlock,
   User,
 } from 'lucide-react';
@@ -21,33 +24,25 @@ import {
   ObservatorySidebar,
   type AppViewId,
 } from './components/layout/ObservatorySidebar';
-import { GeosferCanvasStage } from './components/three/GeosferCanvasStage';
-import { LayerInspectorDrawer } from './components/ui/LayerInspectorDrawer';
-import { HistoryFactsView, type HistorySubMode } from './components/views/HistoryFactsView';
-import { ReferencesView, type CategoryFilter } from './components/views/ReferencesView';
-import {
-  InstitutionsView,
-  type InstitutionSubTab,
-} from './components/views/InstitutionsView';
-import { SphereStudyView } from './components/views/SphereStudyView';
-import { VideoLearningView } from './components/views/VideoLearningView';
-import { InteractiveQuizView } from './components/views/InteractiveQuizView';
-import { StudentTaskSection } from './components/tasks/StudentTaskSection';
-import { TeacherDashboardView } from './components/views/TeacherDashboardView';
+import { PortalLoginGate } from './components/auth/PortalLoginGate';
 import { PortalHomeView } from './components/views/PortalHomeView';
-import { StudentProfileView } from './components/views/StudentProfileView';
-import { SubjectExplorerView } from './components/views/SubjectExplorerView';
+import type { HistorySubMode } from './components/views/HistoryFactsView';
+import type { CategoryFilter } from './components/views/ReferencesView';
+import type { InstitutionSubTab } from './components/views/InstitutionsView';
 import {
   getCurrentAdminSession,
+  signOutAdmin,
   watchAdminAuthState,
   type AdminSessionInfo,
 } from './services/taskService';
 import {
+  clearStudentSession,
   createStudentCalendarEvent,
   deleteStudentCalendarEvent,
   fetchPortalOverview,
   fetchStudentMe,
   getCachedStudentProfile,
+  getStudentToken,
 } from './services/portalService';
 import type { SphereQuizCategory } from './data/quizGamesData';
 import type { VideoId } from './data/videosData';
@@ -60,11 +55,53 @@ import {
   type SubjectId,
 } from './types/portal';
 
+// Code-split heavy views and 3D canvas for fast mobile initial load
+const GeosferCanvasStage = lazy(() =>
+  import('./components/three/GeosferCanvasStage').then((m) => ({ default: m.GeosferCanvasStage }))
+);
+const LayerInspectorDrawer = lazy(() =>
+  import('./components/ui/LayerInspectorDrawer').then((m) => ({ default: m.LayerInspectorDrawer }))
+);
+const SphereStudyView = lazy(() =>
+  import('./components/views/SphereStudyView').then((m) => ({ default: m.SphereStudyView }))
+);
+const HistoryFactsView = lazy(() =>
+  import('./components/views/HistoryFactsView').then((m) => ({ default: m.HistoryFactsView }))
+);
+const ReferencesView = lazy(() =>
+  import('./components/views/ReferencesView').then((m) => ({ default: m.ReferencesView }))
+);
+const InstitutionsView = lazy(() =>
+  import('./components/views/InstitutionsView').then((m) => ({ default: m.InstitutionsView }))
+);
+const VideoLearningView = lazy(() =>
+  import('./components/views/VideoLearningView').then((m) => ({ default: m.VideoLearningView }))
+);
+const InteractiveQuizView = lazy(() =>
+  import('./components/views/InteractiveQuizView').then((m) => ({ default: m.InteractiveQuizView }))
+);
+const StudentTaskSection = lazy(() =>
+  import('./components/tasks/StudentTaskSection').then((m) => ({ default: m.StudentTaskSection }))
+);
+const TeacherDashboardView = lazy(() =>
+  import('./components/views/TeacherDashboardView').then((m) => ({ default: m.TeacherDashboardView }))
+);
+const StudentProfileView = lazy(() =>
+  import('./components/views/StudentProfileView').then((m) => ({ default: m.StudentProfileView }))
+);
+const SubjectExplorerView = lazy(() =>
+  import('./components/views/SubjectExplorerView').then((m) => ({ default: m.SubjectExplorerView }))
+);
+
+const DEPRECATED_HOSTS = new Set(['geografi-3d-shine.vercel.app', 'antro-geo-pkn10.vercel.app']);
+const OFFICIAL_URL = 'https://antrogeopkn10.vercel.app';
+
 const VIEW_META: Record<AppViewId, { title: string; subtitle: string }> = {
   beranda: { title: 'Beranda & Ringkasan', subtitle: 'Progres belajar & agenda Kelas X SMA Shine High School' },
   jadwal: { title: 'Jadwal & Agenda', subtitle: 'Daftar tenggat tugas, blok tes, dan ujian resmi' },
   kalender: { title: 'Kalender Akademik', subtitle: 'Agenda resmi guru & catatan pribadi siswa' },
-  profil: { title: 'Profil & Rekap Nilai', subtitle: 'Akun NISN, riwayat kuis, dan hasil Blok Tes' },
+  profil: { title: 'Profil & Rekap Nilai', subtitle: 'Username NISN terkunci, ubah PIN & riwayat nilai' },
+  pengaturan: { title: 'Pengaturan Portal', subtitle: 'Kelola progres, kalender, akun siswa, kuis, Blok Tes & keamanan' },
   overview: { title: 'Bumi Utuh 3D', subtitle: 'Geografi X · Atlas 3D sistem geosfer' },
   litosfer: { title: 'Bab 4 · Litosfer', subtitle: 'Geografi X · Struktur batuan, tektonik & vulkanisme' },
   atmosfer: { title: 'Bab 5 · Atmosfer', subtitle: 'Geografi X · Lapisan udara, cuaca, iklim & garis Kármán' },
@@ -97,7 +134,20 @@ const DEFAULT_VIDEO_ID: Record<SubjectId, VideoId> = {
   pkn: 'pkn-bab3',
 };
 
+const ViewLoadingFallback: React.FC = () => (
+  <div className="flex h-full min-h-[280px] items-center justify-center p-6">
+    <div className="flex items-center gap-2.5 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#5A5248]">
+      <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#1F1B16]/40" />
+      <span>Memuat tampilan...</span>
+    </div>
+  </div>
+);
+
 export default function App() {
+  const isDeprecatedHost =
+    typeof window !== 'undefined' && DEPRECATED_HOSTS.has(window.location.hostname);
+
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [activeView, setActiveView] = useState<AppViewId>('beranda');
   const [activeSubId, setActiveSubId] = useState<string>('nyata');
   const [activeSubject, setActiveSubject] = useState<SubjectId>('geografi');
@@ -113,7 +163,6 @@ export default function App() {
   });
 
   // Teacher / Admin state
-  const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [adminSession, setAdminSession] = useState<AdminSessionInfo>({
     isAdmin: false,
     userId: null,
@@ -139,6 +188,38 @@ export default function App() {
     hasAccessibleTask: false,
   });
 
+  const isTeacher = adminSession.isAdmin;
+
+  // Hydrate both teacher & student sessions before unlocking portal
+  useEffect(() => {
+    if (isDeprecatedHost) return;
+    let active = true;
+    const unsubscribe = watchAdminAuthState((next) => {
+      if (active) setAdminSession(next);
+    });
+    const hydrate = async () => {
+      const [adm, stu] = await Promise.all([
+        getCurrentAdminSession(),
+        getStudentToken() ? fetchStudentMe() : Promise.resolve(null),
+      ]);
+      if (!active) return;
+      setAdminSession(adm);
+      if (stu?.profile) {
+        setStudentProfile(stu.profile);
+      } else if (!getStudentToken()) {
+        setStudentProfile(null);
+      } else {
+        setStudentProfile(null);
+      }
+      setAuthChecked(true);
+    };
+    void hydrate();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [isDeprecatedHost]);
+
   const refreshPortalOverview = useCallback(async () => {
     const data = await fetchPortalOverview();
     setPortalProgress(data.progress);
@@ -147,24 +228,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void getCurrentAdminSession().then(setAdminSession);
-    return watchAdminAuthState(setAdminSession);
-  }, []);
-
-  useEffect(() => {
+    if (!authChecked || isDeprecatedHost) return;
+    if (!isTeacher && !studentProfile) return;
     void refreshPortalOverview();
-  }, [refreshPortalOverview, portalRefreshTrigger, studentProfile?.nisn]);
-
-  useEffect(() => {
-    if (!getCachedStudentProfile()) return;
-    void fetchStudentMe().then((res) => {
-      if (!res) {
-        setStudentProfile(null);
-      } else {
-        setStudentProfile(res.profile);
-      }
-    });
-  }, []);
+  }, [authChecked, isDeprecatedHost, isTeacher, studentProfile, refreshPortalOverview, portalRefreshTrigger]);
 
   const is3DView =
     activeView === 'overview' ||
@@ -200,6 +267,7 @@ export default function App() {
 
   const handleSelectRoute = useCallback(
     (view: AppViewId, subId?: string, subject?: SubjectId) => {
+      if (view === 'pengaturan' && !isTeacher) return;
       setActiveView(view);
 
       if (subject) {
@@ -246,7 +314,7 @@ export default function App() {
         setActiveSubId(DEFAULT_QUIZ_SPHERE[resolvedSubject]);
       }
     },
-    [activeSubject]
+    [activeSubject, isTeacher]
   );
 
   const handleOpenSubjectFromHome = useCallback((subjectId: SubjectId) => {
@@ -303,6 +371,71 @@ export default function App() {
     [refreshPortalOverview]
   );
 
+  const handleLogout = useCallback(async () => {
+    if (isTeacher) {
+      await signOutAdmin();
+      setAdminSession({ isAdmin: false, userId: null, email: null });
+    }
+    clearStudentSession();
+    setStudentProfile(null);
+    setActiveView('beranda');
+  }, [isTeacher]);
+
+  // ── 1. Block deprecated legacy hosts ────────────────────────────────────────
+  if (isDeprecatedHost) {
+    return (
+      <div className="min-h-screen w-full bg-[#F6F7F2] text-[#1F1B16] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-2xl border border-[#1F1B16]/12 bg-[#FFFFFF] p-7 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1F1B16] text-[#F6F7F2]">
+            <Globe2 className="h-6 w-6" strokeWidth={1.7} />
+          </div>
+          <h1 className="text-xl font-semibold">Alamat Lama Dinonaktifkan</h1>
+          <p className="text-sm text-[#5A5248] leading-relaxed">
+            Portal belajar <strong>AntroGeoPKN10</strong> kini hanya dapat diakses melalui satu alamat resmi baru.
+          </p>
+          <a
+            href={OFFICIAL_URL}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F1B16] px-4 text-sm font-semibold text-[#F6F7F2] hover:bg-[#332D26] transition-colors"
+          >
+            <span>Buka AntroGeoPKN10 Resmi</span>
+            <ArrowRight className="h-4 w-4" />
+          </a>
+          <p className="text-xs text-[#6E655A] break-all">{OFFICIAL_URL}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── 2. Auth hydration splash ────────────────────────────────────────────────
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen w-full bg-[#F6F7F2] text-[#1F1B16] flex items-center justify-center p-6">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-5 py-3.5 text-sm text-[#5A5248]">
+          <Globe2 className="h-4 w-4 animate-pulse text-[#1F1B16]" />
+          <span>Memeriksa sesi AntroGeoPKN10...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // ── 3. Mandatory Login Gate (neither Teacher nor Student signed in) ─────────
+  if (!isTeacher && !studentProfile) {
+    return (
+      <PortalLoginGate
+        onStudentLoggedIn={(profile) => {
+          setStudentProfile(profile);
+          setActiveView('beranda');
+          setPortalRefreshTrigger((p) => p + 1);
+        }}
+        onTeacherLoggedIn={(session) => {
+          setAdminSession(session);
+          setActiveView('beranda');
+          setPortalRefreshTrigger((p) => p + 1);
+        }}
+      />
+    );
+  }
+
   const headerMeta = VIEW_META[activeView];
   const dynamicSubtitle =
     activeView === 'video' || activeView === 'kuis' || activeView === 'tugas'
@@ -313,20 +446,6 @@ export default function App() {
     activeSubId === 'teori' || activeSubId === 'data' || activeSubId === 'topik'
       ? activeSubId
       : 'nyata';
-
-  if (isAdminModalOpen) {
-    return (
-      <TeacherDashboardView
-        adminSession={adminSession}
-        onSessionChanged={setAdminSession}
-        onBackToAtlas={() => {
-          setIsAdminModalOpen(false);
-          setPortalRefreshTrigger((prev) => prev + 1);
-        }}
-        onPortalUpdated={() => setPortalRefreshTrigger((prev) => prev + 1)}
-      />
-    );
-  }
 
   return (
     <div className="min-h-screen lg:h-screen w-full text-[#1F1B16] flex bg-[#F6F7F2]">
@@ -343,30 +462,13 @@ export default function App() {
         isTaskPortalOpen={portalLiveBadge.hasAccessibleTask}
         openTaskCount={portalLiveBadge.openAssignmentsCount}
         studentProfile={studentProfile}
-        onOpenAdminPanel={() => setIsAdminModalOpen(true)}
+        isTeacher={isTeacher}
+        teacherEmail={adminSession.email}
+        onLogout={() => void handleLogout()}
       />
 
       {/* Main Workspace */}
       <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
-        {/* Quiet Teacher Session Banner (only visible when teacher is signed in) */}
-        {adminSession.isAdmin && (
-          <div className="flex items-center justify-between gap-2 bg-[#1F1B16] px-4 py-1.5 text-[11.5px] text-[#F6F7F2]">
-            <span className="inline-flex items-center gap-1.5 truncate">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-              <span className="truncate">
-                Mode Guru aktif · {adminSession.email ?? 'Admin'}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsAdminModalOpen(true)}
-              className="shrink-0 rounded px-2 py-0.5 text-[11px] font-medium bg-[#FFFFFF]/15 hover:bg-[#FFFFFF]/25 transition-colors cursor-pointer"
-            >
-              Buka Panel Guru
-            </button>
-          </div>
-        )}
-
         {/* Compact Top Bar */}
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#F6F7F2]/95 px-4 sm:px-6 backdrop-blur-sm">
           <div className="flex min-w-0 items-center gap-3">
@@ -411,174 +513,207 @@ export default function App() {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectRoute('profil')}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
-            >
-              <User className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline max-w-[130px] truncate">
-                {studentProfile ? studentProfile.fullName : 'Akun Siswa'}
-              </span>
-            </button>
+            {isTeacher ? (
+              <button
+                type="button"
+                onClick={() => handleSelectRoute('pengaturan')}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  activeView === 'pengaturan'
+                    ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F6F7F2]'
+                    : 'border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8]'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Pengaturan</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleSelectRoute('profil')}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+              >
+                <User className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline max-w-[130px] truncate">
+                  {studentProfile?.fullName ?? 'Profil'}
+                </span>
+              </button>
+            )}
           </div>
         </header>
 
-        {/* Active View Area (with bottom padding on mobile for 5-tab bar) */}
+        {/* Active View Area with Lazy-Load Suspense */}
         <main className="flex-1 min-h-0 lg:overflow-hidden pb-20 md:pb-0">
-          {(activeView === 'beranda' ||
-            activeView === 'jadwal' ||
-            activeView === 'kalender') && (
-            <PortalHomeView
-              mode={activeView}
-              progress={portalProgress}
-              officialEvents={officialEvents}
-              personalEvents={personalEvents}
-              studentProfile={studentProfile}
-              onOpenSubject={handleOpenSubjectFromHome}
-              onOpenProfile={() => handleSelectRoute('profil')}
-              onAddPersonalEvent={handleAddPersonalEvent}
-              onDeletePersonalEvent={handleDeletePersonalEvent}
-            />
-          )}
+          <Suspense fallback={<ViewLoadingFallback />}>
+            {(activeView === 'beranda' ||
+              activeView === 'jadwal' ||
+              activeView === 'kalender') && (
+              <PortalHomeView
+                mode={activeView}
+                progress={portalProgress}
+                officialEvents={officialEvents}
+                personalEvents={personalEvents}
+                studentProfile={studentProfile}
+                onOpenSubject={handleOpenSubjectFromHome}
+                onOpenProfile={() => handleSelectRoute(isTeacher ? 'pengaturan' : 'profil')}
+                onAddPersonalEvent={handleAddPersonalEvent}
+                onDeletePersonalEvent={handleDeletePersonalEvent}
+              />
+            )}
 
-          {activeView === 'profil' && (
-            <StudentProfileView
-              studentProfile={studentProfile}
-              onAuthChange={(profile) => {
-                setStudentProfile(profile);
-                setPortalRefreshTrigger((prev) => prev + 1);
-              }}
-            />
-          )}
+            {activeView === 'profil' && !isTeacher && (
+              <StudentProfileView
+                studentProfile={studentProfile}
+                onAuthChange={(profile) => {
+                  setStudentProfile(profile);
+                  setPortalRefreshTrigger((prev) => prev + 1);
+                }}
+              />
+            )}
 
-          {is3DView && (activeSphere === 'overview' || inspectorTab === 'nyata') && (
-            <div className="flex h-full flex-col lg:grid lg:grid-cols-12 gap-4 p-3 sm:p-4 lg:p-5 lg:overflow-hidden">
-              <div
-                className={`min-h-[380px] sm:min-h-[450px] lg:min-h-0 lg:h-full ${
-                  activeSphere === 'overview'
-                    ? 'lg:col-span-8 xl:col-span-9'
-                    : 'lg:col-span-7 xl:col-span-8'
-                }`}
-              >
-                <GeosferCanvasStage
-                  activeSphere={activeSphere}
-                  layers={activeLayers}
-                  selectedLayerId={selectedLayer?.id ?? null}
-                  onSelectLayer={handleSelectLayer}
-                  onSelectSphereFromOverview={handleSelectSphere}
-                />
+            {activeView === 'pengaturan' && isTeacher && (
+              <TeacherDashboardView
+                embedded
+                adminSession={adminSession}
+                onSessionChanged={(next) => {
+                  setAdminSession(next);
+                  if (!next.isAdmin) setActiveView('beranda');
+                }}
+                onBackToAtlas={() => {
+                  setActiveView('beranda');
+                  setPortalRefreshTrigger((prev) => prev + 1);
+                }}
+                onPortalUpdated={() => setPortalRefreshTrigger((prev) => prev + 1)}
+              />
+            )}
+
+            {is3DView && (activeSphere === 'overview' || inspectorTab === 'nyata') && (
+              <div className="flex h-full flex-col lg:grid lg:grid-cols-12 gap-4 p-3 sm:p-4 lg:p-5 lg:overflow-hidden">
+                <div
+                  className={`min-h-[380px] sm:min-h-[450px] lg:min-h-0 lg:h-full ${
+                    activeSphere === 'overview'
+                      ? 'lg:col-span-8 xl:col-span-9'
+                      : 'lg:col-span-7 xl:col-span-8'
+                  }`}
+                >
+                  <GeosferCanvasStage
+                    activeSphere={activeSphere}
+                    layers={activeLayers}
+                    selectedLayerId={selectedLayer?.id ?? null}
+                    onSelectLayer={handleSelectLayer}
+                    onSelectSphereFromOverview={handleSelectSphere}
+                  />
+                </div>
+
+                <div
+                  className={`lg:min-h-0 lg:h-full ${
+                    activeSphere === 'overview'
+                      ? 'lg:col-span-4 xl:col-span-3'
+                      : 'lg:col-span-5 xl:col-span-4'
+                  }`}
+                >
+                  <LayerInspectorDrawer
+                    layers={activeLayers}
+                    selectedLayer={selectedLayer}
+                    onSelectLayer={handleSelectLayer}
+                    activeSphere={activeSphere}
+                    module={activeModule}
+                    externalTab={inspectorTab}
+                    onTabChange={(t) => setActiveSubId(t)}
+                    onSelectSphere={handleSelectSphere}
+                  />
+                </div>
               </div>
+            )}
 
-              <div
-                className={`lg:min-h-0 lg:h-full ${
-                  activeSphere === 'overview'
-                    ? 'lg:col-span-4 xl:col-span-3'
-                    : 'lg:col-span-5 xl:col-span-4'
-                }`}
-              >
-                <LayerInspectorDrawer
-                  layers={activeLayers}
-                  selectedLayer={selectedLayer}
-                  onSelectLayer={handleSelectLayer}
-                  activeSphere={activeSphere}
-                  module={activeModule}
-                  externalTab={inspectorTab}
-                  onTabChange={(t) => setActiveSubId(t)}
-                  onSelectSphere={handleSelectSphere}
-                />
+            {is3DView && activeModule && inspectorTab !== 'nyata' && (
+              <SphereStudyView module={activeModule} mode={inspectorTab} />
+            )}
+
+            {activeView === 'ant-eksplorasi' && (
+              <SubjectExplorerView subjectId="antropologi" section="eksplorasi" />
+            )}
+            {activeView === 'ant-sejarah' && (
+              <SubjectExplorerView subjectId="antropologi" section="sejarah" />
+            )}
+            {activeView === 'ant-regulasi' && (
+              <SubjectExplorerView subjectId="antropologi" section="regulasi" />
+            )}
+            {activeView === 'ant-referensi' && (
+              <SubjectExplorerView subjectId="antropologi" section="referensi" />
+            )}
+
+            {activeView === 'pkn-eksplorasi' && (
+              <SubjectExplorerView subjectId="pkn" section="eksplorasi" />
+            )}
+            {activeView === 'pkn-sejarah' && (
+              <SubjectExplorerView subjectId="pkn" section="sejarah" />
+            )}
+            {activeView === 'pkn-regulasi' && (
+              <SubjectExplorerView subjectId="pkn" section="regulasi" />
+            )}
+            {activeView === 'pkn-referensi' && (
+              <SubjectExplorerView subjectId="pkn" section="referensi" />
+            )}
+
+            {activeView === 'video' && (
+              <VideoLearningView
+                subjectId={activeSubject}
+                initialVideoId={activeSubId as VideoId}
+              />
+            )}
+
+            {activeView === 'sejarah' && (
+              <HistoryFactsView subMode={(activeSubId as HistorySubMode) || 'timeline'} />
+            )}
+
+            {activeView === 'regulasi' && (
+              <InstitutionsView initialTab={(activeSubId as InstitutionSubTab) || 'struktur'} />
+            )}
+
+            {activeView === 'referensi' && (
+              <ReferencesView initialCategory={(activeSubId as CategoryFilter) || 'semua'} />
+            )}
+
+            {activeView === 'kuis' && (
+              <InteractiveQuizView
+                subjectId={activeSubject}
+                initialSphere={
+                  activeSubId === 'litosfer' ||
+                  activeSubId === 'atmosfer' ||
+                  activeSubId === 'hidrosfer' ||
+                  activeSubId === 'ant-bab2' ||
+                  activeSubId === 'ant-bab3' ||
+                  activeSubId === 'pkn-bab3' ||
+                  activeSubId === 'pkn-bab4'
+                    ? (activeSubId as SphereQuizCategory)
+                    : DEFAULT_QUIZ_SPHERE[activeSubject]
+                }
+                onSphereChange={(sphere: SphereQuizCategory) => setActiveSubId(sphere)}
+              />
+            )}
+
+            {activeView === 'tugas' && (
+              <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+                <div className="mx-auto max-w-[1160px] rounded-2xl border border-[#1F1B16]/12 bg-[#161513] p-4 sm:p-6 text-[#EFE9DE]">
+                  <StudentTaskSection
+                    activeSphere={activeSphere}
+                    subjectId={activeSubject}
+                    studentProfile={studentProfile}
+                    refreshTrigger={portalRefreshTrigger}
+                    onJumpToSphere={handleSelectSphere}
+                    onPortalStatusChange={setPortalLiveBadge}
+                    onOpenAdminPanel={isTeacher ? () => handleSelectRoute('pengaturan') : undefined}
+                  />
+                </div>
               </div>
-            </div>
-          )}
-
-          {is3DView && activeModule && inspectorTab !== 'nyata' && (
-            <SphereStudyView module={activeModule} mode={inspectorTab} />
-          )}
-
-          {activeView === 'ant-eksplorasi' && (
-            <SubjectExplorerView subjectId="antropologi" section="eksplorasi" />
-          )}
-          {activeView === 'ant-sejarah' && (
-            <SubjectExplorerView subjectId="antropologi" section="sejarah" />
-          )}
-          {activeView === 'ant-regulasi' && (
-            <SubjectExplorerView subjectId="antropologi" section="regulasi" />
-          )}
-          {activeView === 'ant-referensi' && (
-            <SubjectExplorerView subjectId="antropologi" section="referensi" />
-          )}
-
-          {activeView === 'pkn-eksplorasi' && (
-            <SubjectExplorerView subjectId="pkn" section="eksplorasi" />
-          )}
-          {activeView === 'pkn-sejarah' && (
-            <SubjectExplorerView subjectId="pkn" section="sejarah" />
-          )}
-          {activeView === 'pkn-regulasi' && (
-            <SubjectExplorerView subjectId="pkn" section="regulasi" />
-          )}
-          {activeView === 'pkn-referensi' && (
-            <SubjectExplorerView subjectId="pkn" section="referensi" />
-          )}
-
-          {activeView === 'video' && (
-            <VideoLearningView
-              subjectId={activeSubject}
-              initialVideoId={activeSubId as VideoId}
-            />
-          )}
-
-          {activeView === 'sejarah' && (
-            <HistoryFactsView subMode={(activeSubId as HistorySubMode) || 'timeline'} />
-          )}
-
-          {activeView === 'regulasi' && (
-            <InstitutionsView initialTab={(activeSubId as InstitutionSubTab) || 'struktur'} />
-          )}
-
-          {activeView === 'referensi' && (
-            <ReferencesView initialCategory={(activeSubId as CategoryFilter) || 'semua'} />
-          )}
-
-          {activeView === 'kuis' && (
-            <InteractiveQuizView
-              subjectId={activeSubject}
-              initialSphere={
-                activeSubId === 'litosfer' ||
-                activeSubId === 'atmosfer' ||
-                activeSubId === 'hidrosfer' ||
-                activeSubId === 'ant-bab2' ||
-                activeSubId === 'ant-bab3' ||
-                activeSubId === 'pkn-bab3' ||
-                activeSubId === 'pkn-bab4'
-                  ? (activeSubId as SphereQuizCategory)
-                  : DEFAULT_QUIZ_SPHERE[activeSubject]
-              }
-              onSphereChange={(sphere: SphereQuizCategory) => setActiveSubId(sphere)}
-            />
-          )}
-
-          {activeView === 'tugas' && (
-            <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
-              <div className="mx-auto max-w-[1160px] rounded-2xl border border-[#1F1B16]/12 bg-[#161513] p-4 sm:p-6 text-[#EFE9DE]">
-                <StudentTaskSection
-                  activeSphere={activeSphere}
-                  subjectId={activeSubject}
-                  studentProfile={studentProfile}
-                  refreshTrigger={portalRefreshTrigger}
-                  onJumpToSphere={handleSelectSphere}
-                  onPortalStatusChange={setPortalLiveBadge}
-                  onOpenAdminPanel={() => setIsAdminModalOpen(true)}
-                />
-              </div>
-            </div>
-          )}
+            )}
+          </Suspense>
         </main>
       </div>
 
-      {/* Exact 5-Tab Mobile Bottom Navigation: Beranda · Mapel · Jadwal · Kalender · Profil */}
+      {/* Exact 5-Tab Mobile Bottom Navigation */}
       <nav
-        aria-label="Navigasi bawah siswa"
+        aria-label={isTeacher ? 'Navigasi bawah guru' : 'Navigasi bawah siswa'}
         className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#1F1B16]/12 bg-[#FFFFFF]/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {(
@@ -599,7 +734,8 @@ export default function App() {
                 (activeView !== 'beranda' &&
                   activeView !== 'jadwal' &&
                   activeView !== 'kalender' &&
-                  activeView !== 'profil'),
+                  activeView !== 'profil' &&
+                  activeView !== 'pengaturan'),
               onClick: () => setMobileMenuOpen(true),
             },
             {
@@ -616,13 +752,21 @@ export default function App() {
               active: activeView === 'kalender',
               onClick: () => handleSelectRoute('kalender'),
             },
-            {
-              key: 'profil',
-              label: 'Profil',
-              Icon: User,
-              active: activeView === 'profil',
-              onClick: () => handleSelectRoute('profil'),
-            },
+            isTeacher
+              ? {
+                  key: 'pengaturan',
+                  label: 'Pengaturan',
+                  Icon: SlidersHorizontal,
+                  active: activeView === 'pengaturan',
+                  onClick: () => handleSelectRoute('pengaturan'),
+                }
+              : {
+                  key: 'profil',
+                  label: 'Profil',
+                  Icon: User,
+                  active: activeView === 'profil',
+                  onClick: () => handleSelectRoute('profil'),
+                },
           ] as const
         ).map((tab) => {
           const TabIcon = tab.Icon;

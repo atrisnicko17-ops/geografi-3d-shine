@@ -13,11 +13,13 @@ import {
   Landmark,
   Layers,
   Lock,
+  LogOut,
   type LucideIcon,
   PanelLeftClose,
   PanelLeftOpen,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
   Unlock,
   User,
   Users,
@@ -32,6 +34,7 @@ export type AppViewId =
   | 'jadwal'
   | 'kalender'
   | 'profil'
+  | 'pengaturan'
   | 'overview'
   | 'litosfer'
   | 'atmosfer'
@@ -63,7 +66,9 @@ export interface ObservatorySidebarProps {
   isTaskPortalOpen: boolean;
   openTaskCount: number;
   studentProfile: StudentAccountProfile | null;
-  onOpenAdminPanel: () => void;
+  isTeacher: boolean;
+  teacherEmail?: string | null;
+  onLogout: () => void;
 }
 
 interface SubjectChildItem {
@@ -195,7 +200,9 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
   isTaskPortalOpen,
   openTaskCount,
   studentProfile,
-  onOpenAdminPanel,
+  isTeacher,
+  teacherEmail,
+  onLogout,
 }) => {
   const [expandedSubject, setExpandedSubject] = useState<SubjectId | null>(activeSubject);
 
@@ -204,7 +211,8 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
       activeView !== 'beranda' &&
       activeView !== 'jadwal' &&
       activeView !== 'kalender' &&
-      activeView !== 'profil';
+      activeView !== 'profil' &&
+      activeView !== 'pengaturan';
     if (isSubjectView) {
       setExpandedSubject(activeSubject);
     }
@@ -350,6 +358,29 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                   <span>Kalender</span>
                 </button>
               </div>
+            )}
+
+            {/* Single Unified Settings Menu for Teacher ONLY */}
+            {isTeacher && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectRoute('pengaturan');
+                  onCloseMobile();
+                }}
+                aria-current={activeView === 'pengaturan' ? 'page' : undefined}
+                title={isCompact ? 'Pengaturan Portal' : undefined}
+                className={`mt-1 flex w-full items-center rounded-xl border text-sm transition-colors cursor-pointer min-h-[42px] ${
+                  isCompact ? 'justify-center px-0' : 'gap-2.5 px-3'
+                } ${
+                  activeView === 'pengaturan'
+                    ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F6F7F2] font-semibold shadow-sm'
+                    : 'border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#1F1B16]/5'
+                }`}
+              >
+                <SlidersHorizontal className="h-[17px] w-[17px] shrink-0" strokeWidth={1.7} />
+                {!isCompact && <span className="truncate">Pengaturan Portal</span>}
+              </button>
             )}
           </div>
 
@@ -506,60 +537,78 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
           </div>
         </nav>
 
-        {/* Bottom Student Profile Card + Quiet Teacher Login Link */}
+        {/* Footer — Strict Role Separation (No Teacher link in Student UI) */}
         <div className="shrink-0 border-t border-[#1F1B16]/10 p-2.5 space-y-2">
-          <button
-            type="button"
-            onClick={() => {
-              onSelectRoute('profil');
-              onCloseMobile();
-            }}
-            aria-current={activeView === 'profil' ? 'page' : undefined}
-            title={
-              isCompact
-                ? studentProfile
-                  ? `${studentProfile.fullName} (${studentProfile.nisn})`
-                  : 'Masuk / Daftar Siswa'
-                : undefined
-            }
-            className={`flex w-full items-center rounded-xl border text-left transition-colors cursor-pointer min-h-[44px] ${
-              isCompact ? 'justify-center px-0' : 'gap-2.5 px-3 py-2'
-            } ${
-              activeView === 'profil'
-                ? 'border-[#1F1B16]/25 bg-[#FFFFFF] text-[#1F1B16] shadow-sm'
-                : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:border-[#1F1B16]/25'
-            }`}
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#ECEEE8] text-[#1F1B16]">
-              <User className="h-4 w-4" strokeWidth={1.7} />
-            </span>
-            {!isCompact && (
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold leading-tight">
-                  {studentProfile ? studentProfile.fullName : 'Masuk / Daftar Siswa'}
-                </span>
-                <span className="block truncate text-[11px] leading-tight text-[#6E655A] tabular-nums">
-                  {studentProfile
-                    ? `NISN ${studentProfile.nisn} · ${studentProfile.className}`
-                    : 'Simpan nilai & kalender pribadi'}
-                </span>
+          {isTeacher ? (
+            <div
+              className={`flex items-center rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF] ${
+                isCompact ? 'justify-center p-2' : 'gap-2.5 px-3 py-2'
+              }`}
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1F1B16] text-[#F6F7F2]">
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.7} />
               </span>
-            )}
-          </button>
+              {!isCompact && (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold leading-tight text-[#1F1B16]">
+                    Akun Guru
+                  </span>
+                  <span className="block truncate text-[10.5px] leading-tight text-[#6E655A]">
+                    {teacherEmail ?? 'Admin'}
+                  </span>
+                </span>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onSelectRoute('profil');
+                onCloseMobile();
+              }}
+              aria-current={activeView === 'profil' ? 'page' : undefined}
+              title={
+                isCompact && studentProfile
+                  ? `${studentProfile.fullName} (${studentProfile.nisn})`
+                  : undefined
+              }
+              className={`flex w-full items-center rounded-xl border text-left transition-colors cursor-pointer min-h-[44px] ${
+                isCompact ? 'justify-center px-0' : 'gap-2.5 px-3 py-2'
+              } ${
+                activeView === 'profil'
+                  ? 'border-[#1F1B16]/25 bg-[#FFFFFF] text-[#1F1B16] shadow-sm'
+                  : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:border-[#1F1B16]/25'
+              }`}
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#ECEEE8] text-[#1F1B16]">
+                <User className="h-4 w-4" strokeWidth={1.7} />
+              </span>
+              {!isCompact && studentProfile && (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold leading-tight">
+                    {studentProfile.fullName}
+                  </span>
+                  <span className="block truncate text-[11px] leading-tight text-[#6E655A] tabular-nums">
+                    NISN {studentProfile.nisn} · {studentProfile.className}
+                  </span>
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => {
               onCloseMobile();
-              onOpenAdminPanel();
+              onLogout();
             }}
-            title={isCompact ? 'Login Guru' : undefined}
-            className={`flex w-full items-center rounded-lg text-[11.5px] font-medium text-[#6E655A] hover:bg-[#FFFFFF]/70 hover:text-[#1F1B16] transition-colors cursor-pointer min-h-[34px] ${
+            title={isCompact ? 'Keluar' : undefined}
+            className={`flex w-full items-center rounded-lg text-[11.5px] font-medium text-[#6E655A] hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer min-h-[34px] ${
               isCompact ? 'justify-center px-0' : 'gap-2 px-3'
             }`}
           >
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
-            {!isCompact && <span className="truncate">Login Guru</span>}
+            <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
+            {!isCompact && <span className="truncate">Keluar</span>}
           </button>
         </div>
       </div>
