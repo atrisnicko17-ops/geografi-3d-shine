@@ -92,3 +92,46 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Admin / Panel Guru print-friendly PDF view */
+@media print {
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  main,
+  main > div,
+  .print-expand {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 10px !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #d1d5db !important;
+    padding: 4px 6px !important;
+    color: #111827 !important;
+  }
+
+  section,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

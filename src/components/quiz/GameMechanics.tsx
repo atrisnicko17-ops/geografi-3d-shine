@@ -108,7 +108,7 @@ const GameHud: React.FC<GameHudProps> = ({
   const progressPct = totalSteps > 0 ? Math.min(100, Math.round((currentStep / totalSteps) * 100)) : 0;
 
   return (
-    <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3 sm:p-4 shadow-sm">
+    <div className="rounded-2xl border border-[#111827]/12 bg-white p-3 sm:p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
@@ -122,16 +122,16 @@ const GameHud: React.FC<GameHudProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="truncate text-sm font-semibold text-[#1F1B16]">
+              <span className="truncate text-sm font-semibold text-[#111827]">
                 {studentName}
               </span>
               {studentClass ? (
-                <span className="rounded-md bg-[#ECEEE8] px-1.5 py-0.5 text-[11px] font-medium text-[#5A5248]">
+                <span className="rounded-md bg-[#F1F3F6] px-1.5 py-0.5 text-[11px] font-medium text-[#4B5563]">
                   {studentClass}
                 </span>
               ) : null}
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-[#6E655A]">
+            <div className="flex items-center gap-1.5 text-xs text-[#6B7280]">
               <span
                 className="font-semibold"
                 style={{ color: game.accentColor }}
@@ -162,8 +162,8 @@ const GameHud: React.FC<GameHudProps> = ({
             <span>{wrongCount}</span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F7F2] border border-[#1F1B16]/12 px-2.5 py-1 text-xs font-semibold text-[#1F1B16] font-mono-data">
-            <Clock className="h-3.5 w-3.5 text-[#5A5248]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F8FA] border border-[#111827]/12 px-2.5 py-1 text-xs font-semibold text-[#111827] font-mono-data">
+            <Clock className="h-3.5 w-3.5 text-[#4B5563]" />
             <span>{formatElapsedMs(elapsedMs)}</span>
           </div>
 
@@ -171,7 +171,7 @@ const GameHud: React.FC<GameHudProps> = ({
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex items-center gap-1 rounded-full border border-[#1F1B16]/14 bg-white px-2.5 py-1 text-xs font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-[#111827]/14 bg-white px-2.5 py-1 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] transition-colors cursor-pointer"
               title="Keluar dari game"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -182,13 +182,13 @@ const GameHud: React.FC<GameHudProps> = ({
       </div>
 
       <div className="mt-3 flex items-center gap-2.5">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEEE8]">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F1F3F6]">
           <div
             className="h-full rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progressPct}%`, backgroundColor: game.accentColor }}
           />
         </div>
-        <span className="text-xs font-semibold text-[#5A5248] font-mono-data shrink-0">
+        <span className="text-xs font-semibold text-[#4B5563] font-mono-data shrink-0">
           {Math.min(currentStep, totalSteps)}/{totalSteps}
         </span>
       </div>
@@ -466,7 +466,7 @@ const PinpointMechanic: React.FC<{
 
   if (!targetPin) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Data diagram pinpoint belum tersedia.
       </div>
     );
@@ -474,7 +474,7 @@ const PinpointMechanic: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 shadow-sm">
         <div className="flex items-start gap-3">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
@@ -483,14 +483,14 @@ const PinpointMechanic: React.FC<{
             <Target className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#6E655A]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
               Target #{idx + 1} dari {pins.length}
             </p>
-            <h3 className="mt-0.5 text-base sm:text-lg font-bold text-[#1F1B16] leading-snug">
+            <h3 className="mt-0.5 text-base sm:text-lg font-bold text-[#111827] leading-snug">
               {targetPin.prompt}
             </h3>
-            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-lg bg-[#F6F7F2] px-2.5 py-1.5 text-xs text-[#5A5248]">
-              <HelpCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#6E655A]" />
+            <p className="mt-1.5 inline-flex items-start gap-1.5 rounded-lg bg-[#F7F8FA] px-2.5 py-1.5 text-xs text-[#4B5563]">
+              <HelpCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#6B7280]" />
               <span>Petunjuk: {targetPin.clue}</span>
             </p>
           </div>
@@ -498,7 +498,7 @@ const PinpointMechanic: React.FC<{
       </div>
 
       {/* Interactive SVG Diagram with clickable pins */}
-      <div className="relative w-full aspect-[16/10] overflow-hidden rounded-2xl border border-[#1F1B16]/15 bg-[#DCEEF8] shadow-sm">
+      <div className="relative w-full aspect-[16/10] overflow-hidden rounded-2xl border border-[#111827]/15 bg-[#DCEEF8] shadow-sm">
         <DiagramArtwork kind={game.diagramKind ?? 'earth_cross_section'} />
 
         {pins.map((pin, pinIdx) => {
@@ -511,7 +511,7 @@ const PinpointMechanic: React.FC<{
 
           let pinBg = '#FFFFFF';
           let pinBorder = game.accentColor;
-          let pinText = '#1F1B16';
+          let pinText = '#111827';
 
           if (isTargetReveal) {
             pinBg = '#059669';
@@ -562,7 +562,7 @@ const PinpointMechanic: React.FC<{
               </span>
 
               {(isSolved || isTargetReveal) && (
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1F1B16]/85 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#111827]/85 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
                   {pin.shortLabel}
                 </span>
               )}
@@ -614,7 +614,7 @@ const PinpointMechanic: React.FC<{
           </div>
         </div>
       ) : (
-        <p className="text-center text-xs text-[#6E655A]">
+        <p className="text-center text-xs text-[#6B7280]">
           Ketuk salah satu pin bernomor pada diagram di atas untuk menjawab.
         </p>
       )}
@@ -715,10 +715,10 @@ const SequenceMechanic: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-[#1F1B16]">Susun Urutan yang Benar</h3>
-          <p className="text-xs sm:text-sm text-[#5A5248] mt-0.5">
+          <h3 className="text-base font-bold text-[#111827]">Susun Urutan yang Benar</h3>
+          <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
             Ketuk tombol naik/turun, atau ketuk 2 kartu untuk bertukar posisi (dari #1 hingga #{order.length}).
           </p>
         </div>
@@ -726,7 +726,7 @@ const SequenceMechanic: React.FC<{
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F1B16]/14 bg-[#F6F7F2] px-3 py-1.5 text-xs font-semibold text-[#5A5248] hover:bg-[#ECEEE8] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-[#F7F8FA] px-3 py-1.5 text-xs font-semibold text-[#4B5563] hover:bg-[#F1F3F6] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Acak Ulang
@@ -761,7 +761,7 @@ const SequenceMechanic: React.FC<{
                   ? 'border-rose-300 bg-rose-50/80'
                   : isSelected
                   ? 'shadow-md -translate-y-0.5 bg-white'
-                  : 'border-[#1F1B16]/12 bg-white hover:border-[#1F1B16]/25'
+                  : 'border-[#111827]/12 bg-white hover:border-[#111827]/25'
               }`}
               style={isSelected && !checked ? { borderColor: game.accentColor } : undefined}
             >
@@ -781,7 +781,7 @@ const SequenceMechanic: React.FC<{
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm sm:text-base text-[#1F1B16]">
+                    <span className="font-bold text-sm sm:text-base text-[#111827]">
                       {item.label}
                     </span>
                     {checked ? (
@@ -796,7 +796,7 @@ const SequenceMechanic: React.FC<{
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 text-xs sm:text-sm text-[#5A5248] leading-snug">
+                  <p className="mt-0.5 text-xs sm:text-sm text-[#4B5563] leading-snug">
                     {item.detail}
                   </p>
                   {checked ? (
@@ -816,7 +816,7 @@ const SequenceMechanic: React.FC<{
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, idx - 1)}
                       aria-label={`Naikkan ${item.label}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F1B16]/14 bg-[#F6F7F2] text-[#1F1B16] hover:bg-[#ECEEE8] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ChevronUp className="h-4 w-4" />
                     </button>
@@ -825,7 +825,7 @@ const SequenceMechanic: React.FC<{
                       disabled={idx === order.length - 1}
                       onClick={() => moveItem(idx, idx + 1)}
                       aria-label={`Turunkan ${item.label}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F1B16]/14 bg-[#F6F7F2] text-[#1F1B16] hover:bg-[#ECEEE8] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ChevronDown className="h-4 w-4" />
                     </button>
@@ -837,10 +837,10 @@ const SequenceMechanic: React.FC<{
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1F1B16]/12 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#111827]/12 bg-white p-4 shadow-sm">
         {!checked ? (
           <>
-            <p className="text-xs sm:text-sm text-[#5A5248]">
+            <p className="text-xs sm:text-sm text-[#4B5563]">
               Sudah yakin dengan urutan dari #1 sampai #{order.length}?
             </p>
             <button
@@ -855,7 +855,7 @@ const SequenceMechanic: React.FC<{
           </>
         ) : (
           <>
-            <div className="text-sm font-semibold text-[#1F1B16]">
+            <div className="text-sm font-semibold text-[#111827]">
               Skor Urutan:{' '}
               <span className="text-emerald-700 font-bold">{resultCounts.correct} benar</span>
               {' · '}
@@ -946,10 +946,10 @@ const GroupSortMechanic: React.FC<{
   return (
     <div className="space-y-4">
       {/* Item Tray */}
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 shadow-sm">
         {!allPlaced ? (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#6E655A]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
               Ketuk istilah lalu ketuk kategori tujuan ({remaining.length} tersisa)
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -963,7 +963,7 @@ const GroupSortMechanic: React.FC<{
                     className={`rounded-xl border-2 px-3.5 py-2 text-sm font-semibold transition-all duration-150 cursor-pointer ${
                       isSelected
                         ? 'text-white shadow-md scale-[1.03]'
-                        : 'border-[#1F1B16]/14 bg-[#F6F7F2] text-[#1F1B16] hover:border-[#1F1B16]/30'
+                        : 'border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:border-[#111827]/30'
                     }`}
                     style={
                       isSelected
@@ -980,10 +980,10 @@ const GroupSortMechanic: React.FC<{
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-[#1F1B16]">
+              <h3 className="text-base font-bold text-[#111827]">
                 Semua istilah telah dikelompokkan!
               </h3>
-              <p className="text-xs sm:text-sm text-[#5A5248]">
+              <p className="text-xs sm:text-sm text-[#4B5563]">
                 Benar {correctCount} dari {queue.length} kartu.
               </p>
             </div>
@@ -1012,7 +1012,7 @@ const GroupSortMechanic: React.FC<{
               onClick={() => handleBucketClick(bucket)}
               className={`group rounded-2xl border-2 p-3.5 text-left transition-all duration-150 min-h-[120px] flex flex-col justify-between ${
                 allPlaced
-                  ? 'border-[#1F1B16]/12 bg-white cursor-default'
+                  ? 'border-[#111827]/12 bg-white cursor-default'
                   : 'border-dashed bg-white hover:shadow-md active:scale-[0.99] cursor-pointer'
               }`}
               style={{ borderColor: allPlaced ? undefined : `${bucket.color}88` }}
@@ -1025,11 +1025,11 @@ const GroupSortMechanic: React.FC<{
                   >
                     {bucket.label}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#6E655A] font-mono-data">
+                  <span className="text-[11px] font-semibold text-[#6B7280] font-mono-data">
                     {placedItems.length} item
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs text-[#6E655A]">{bucket.hint}</p>
+                <p className="mt-1.5 text-xs text-[#6B7280]">{bucket.hint}</p>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -1231,8 +1231,8 @@ const MatchUpMechanic: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs sm:text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs sm:text-sm text-[#4B5563]">
           {allResolved
             ? 'Semua pasangan selesai! Lihat hasil dan pembahasan lengkap.'
             : '1. Ketuk konsep kiri → 2. Ketuk definisi kanan. Maksimal 2x salah per pasangan sebelum kunci dibuka otomatis.'}
@@ -1253,7 +1253,7 @@ const MatchUpMechanic: React.FC<{
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {/* Left column */}
         <div className="space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E655A] px-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] px-1">
             Istilah / Konsep
           </div>
           {pairs.map((pair, idx) => {
@@ -1276,7 +1276,7 @@ const MatchUpMechanic: React.FC<{
                     ? 'cursor-default'
                     : isSelected
                     ? 'shadow-md -translate-y-0.5 bg-white cursor-pointer'
-                    : 'border-[#1F1B16]/12 bg-white hover:border-[#1F1B16]/28 cursor-pointer'
+                    : 'border-[#111827]/12 bg-white hover:border-[#111827]/28 cursor-pointer'
                 } ${isFailed ? 'border-amber-400 bg-amber-50 text-amber-950' : ''}`}
                 style={
                   palette
@@ -1322,7 +1322,7 @@ const MatchUpMechanic: React.FC<{
 
         {/* Right column */}
         <div className="space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E655A] px-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] px-1">
             Penjelasan / Ciri
           </div>
           {rightList.map((pair) => {
@@ -1346,8 +1346,8 @@ const MatchUpMechanic: React.FC<{
                     : isMatched
                     ? 'cursor-default'
                     : selectedLeftId
-                    ? 'border-[#1F1B16]/20 bg-white hover:border-[#1F1B16]/45 cursor-pointer active:scale-[0.99]'
-                    : 'border-[#1F1B16]/10 bg-[#F9FAF7] text-[#5A5248] cursor-not-allowed'
+                    ? 'border-[#111827]/20 bg-white hover:border-[#111827]/45 cursor-pointer active:scale-[0.99]'
+                    : 'border-[#111827]/10 bg-[#F9FAF7] text-[#4B5563] cursor-not-allowed'
                 } ${isShaking ? 'gm-shake border-rose-400 bg-rose-50' : ''}`}
                 style={
                   palette
@@ -1513,7 +1513,7 @@ const ChoiceQuizMechanic: React.FC<{
 
   if (!current) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Soal belum tersedia.
       </div>
     );
@@ -1530,18 +1530,18 @@ const ChoiceQuizMechanic: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 sm:p-5 shadow-sm">
         {timed ? (
           <div className="mb-3.5">
             <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-              <span className="text-[#5A5248]">
+              <span className="text-[#4B5563]">
                 Soal {idx + 1} dari {questions.length}
               </span>
               <span className="font-mono-data" style={{ color: timerColor }}>
                 {(remainingMs / 1000).toFixed(1)} dtk
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEE8]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1F3F6]">
               <div
                 className="h-full rounded-full transition-[width] duration-100 linear"
                 style={{ width: `${timePct}%`, backgroundColor: timerColor }}
@@ -1549,12 +1549,12 @@ const ChoiceQuizMechanic: React.FC<{
             </div>
           </div>
         ) : (
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6E655A]">
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
             Kasus {idx + 1} dari {questions.length}
           </div>
         )}
 
-        <h3 className="text-base sm:text-xl font-bold text-[#1F1B16] leading-snug break-words">
+        <h3 className="text-base sm:text-xl font-bold text-[#111827] leading-snug break-words">
           {current.prompt}
         </h3>
 
@@ -1616,7 +1616,7 @@ const ChoiceQuizMechanic: React.FC<{
               >
                 {style.key}
               </span>
-              <span className="text-sm sm:text-[15px] font-semibold text-[#1F1B16] leading-snug break-words min-w-0">
+              <span className="text-sm sm:text-[15px] font-semibold text-[#111827] leading-snug break-words min-w-0">
                 {opt.text}
               </span>
             </button>
@@ -1755,7 +1755,7 @@ const SwipeVerifyMechanic: React.FC<{
 
   if (!current) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Kartu pernyataan belum tersedia.
       </div>
     );
@@ -1769,7 +1769,7 @@ const SwipeVerifyMechanic: React.FC<{
       <div className="relative pt-2">
         {/* Stacked card back shadow */}
         {idx + 1 < cards.length ? (
-          <div className="absolute inset-x-4 top-0 bottom-2 rounded-3xl border border-[#1F1B16]/10 bg-[#ECEEE8] -z-10" />
+          <div className="absolute inset-x-4 top-0 bottom-2 rounded-3xl border border-[#111827]/10 bg-[#F1F3F6] -z-10" />
         ) : null}
 
         <div
@@ -1788,7 +1788,7 @@ const SwipeVerifyMechanic: React.FC<{
               ? 'border-emerald-400'
               : swipeHint === 'hoax'
               ? 'border-amber-400'
-              : 'border-[#1F1B16]/12'
+              : 'border-[#111827]/12'
           }`}
           style={{
             transform:
@@ -1804,12 +1804,12 @@ const SwipeVerifyMechanic: React.FC<{
             >
               {current.sourceBadge}
             </span>
-            <span className="text-xs font-semibold text-[#6E655A] font-mono-data">
+            <span className="text-xs font-semibold text-[#6B7280] font-mono-data">
               Kartu {idx + 1}/{cards.length}
             </span>
           </div>
 
-          <p className="text-base sm:text-xl font-bold text-[#1F1B16] leading-relaxed min-h-[112px] flex items-center">
+          <p className="text-base sm:text-xl font-bold text-[#111827] leading-relaxed min-h-[112px] flex items-center">
             &ldquo;{current.statement}&rdquo;
           </p>
 
@@ -1824,7 +1824,7 @@ const SwipeVerifyMechanic: React.FC<{
               Geser kiri → HOAKS / MITOS
             </div>
           ) : choice === null ? (
-            <p className="mt-4 text-center text-xs text-[#6E655A]">
+            <p className="mt-4 text-center text-xs text-[#6B7280]">
               Geser kartu kiri/kanan atau ketuk tombol verifikasi di bawah.
             </p>
           ) : null}

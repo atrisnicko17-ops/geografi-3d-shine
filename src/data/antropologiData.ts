@@ -310,3 +310,75 @@ export const ANTROPOLOGI_REFERENCES: SocialReferenceItem[] = [
   { id: 'ar-l-8', category: 'lintas', title: 'Royal Anthropological Institute', publisher: 'RAI', description: 'Panduan pengenalan metode penelitian etnografi.', url: 'https://therai.org.uk/' },
   { id: 'ar-l-9', category: 'lintas', title: 'BPIP — Nilai Kebangsaan', publisher: 'BPIP', description: 'Rujukan penerapan nilai kemanusiaan dan keadilan sosial.', url: 'https://bpip.go.id/' },
 ];
+
+export interface AntropologiGlossaryItem {
+  term: string;
+  chapter: 'Bab 2' | 'Bab 3';
+  definition: string;
+  example: string;
+}
+
+export interface AntropologiEthicsStep {
+  step: number;
+  title: string;
+  principle: string;
+  doAction: string;
+  avoidAction: string;
+}
+
+export const ANTROPOLOGI_GLOSSARY: AntropologiGlossaryItem[] = [
+  { term: 'Diferensiasi Sosial', chapter: 'Bab 2', definition: 'Penggolongan masyarakat secara horizontal/setara berdasarkan ciri fisik, budaya, atau sosial tanpa jenjang tinggi–rendah.', example: 'Perbedaan suku Moi, Biak, Jawa, dan Batak di Kota Sorong.' },
+  { term: 'Ras (Fenotipe)', chapter: 'Bab 2', definition: 'Klasifikasi fisik bawaan manusia (warna kulit, rambut, bentuk mata). Secara genetika 99,9% DNA manusia identik.', example: 'Papua Melanesoid dan Malayan Mongoloid memiliki derajat setara.' },
+  { term: 'Etnis / Suku Bangsa', chapter: 'Bab 2', definition: 'Kelompok manusia dengan kesatuan asal-usul, adat, dan bahasa daerah yang sama.', example: 'BPS mencatat ±1.340 suku bangsa dan 718 bahasa daerah di Indonesia.' },
+  { term: 'Klan Patrilineal', chapter: 'Bab 2', definition: 'Sistem kekerabatan yang menarik garis keturunan dari pihak ayah.', example: 'Marga Batak, fam Maluku, gelet Suku Moi, dan keret Suku Biak.' },
+  { term: 'Klan Matrilineal', chapter: 'Bab 2', definition: 'Sistem kekerabatan yang menarik garis keturunan dari pihak ibu.', example: 'Suku Minangkabau dengan peran mamak dan Bundo Kanduang.' },
+  { term: 'Parental / Bilateral', chapter: 'Bab 2', definition: 'Sistem kekerabatan yang menarik garis keturunan seimbang dari ayah dan ibu.', example: 'Masyarakat Jawa dan Sunda.' },
+  { term: 'IKUB', chapter: 'Bab 2', definition: 'Indeks Kerukunan Umat Beragama yang mengukur dimensi toleransi, kesetaraan, dan kebersamaan.', example: 'Skor IKUB 2025: 77,89 (Toleransi tinggi, Kebersamaan masih perlu diperkuat).' },
+  { term: 'Stereotip', chapter: 'Bab 2', definition: 'Generalisasi atau label berlebihan terhadap suatu kelompok tanpa dasar bukti ilmiah.', example: 'Menganggap sifat seseorang pasti sama hanya karena asal sukunya.' },
+  { term: 'Stratifikasi Sosial', chapter: 'Bab 3', definition: 'Pelapisan masyarakat secara vertikal berdasarkan akses terhadap hal yang dihargai (kekayaan, kekuasaan, kehormatan, ilmu).', example: 'Perbedaan lapisan manajerial, staf teknis, dan buruh dalam organisasi.' },
+  { term: 'Stratifikasi Tertutup', chapter: 'Bab 3', definition: 'Sistem pelapisan di mana perpindahan posisi hampir tidak mungkin karena status ditentukan sejak lahir (ascribed status).', example: 'Sistem kasta tradisional atau feodalisme bangsawan.' },
+  { term: 'Stratifikasi Terbuka', chapter: 'Bab 3', definition: 'Sistem pelapisan yang memungkinkan mobilitas sosial lewat usaha, prestasi, dan pendidikan (achieved status).', example: 'Pelajar dari keluarga sederhana yang lulus beasiswa menjadi dokter.' },
+  { term: 'Stratifikasi Campuran', chapter: 'Bab 3', definition: 'Gabungan unsur tertutup di ranah tertentu dan terbuka di ranah lain.', example: 'Gelar adat tertentu diwariskan, tetapi jabatan profesi terbuka untuk semua.' },
+  { term: 'Mobilitas Sosial Vertikal', chapter: 'Bab 3', definition: 'Perpindahan status sosial ke lapisan lebih tinggi (social climbing) atau lebih rendah (social sinking).', example: 'Karyawan yang dipromosikan menjadi kepala divisi.' },
+  { term: 'Mobilitas Horizontal', chapter: 'Bab 3', definition: 'Perpindahan posisi atau pekerjaan pada lapisan sosial yang masih sederajat.', example: 'Guru SMA yang pindah mengajar dari satu kota ke kota lain.' },
+  { term: 'Ascribed Status', chapter: 'Bab 3', definition: 'Kedudukan sosial yang diperoleh otomatis sejak lahir tanpa usaha pribadi.', example: 'Anak bangsawan pada masyarakat feodal.' },
+  { term: 'Achieved Status', chapter: 'Bab 3', definition: 'Kedudukan sosial yang diraih melalui pendidikan, kerja keras, dan prestasi.', example: 'Sarjana, atlet nasional, atau insinyur.' },
+];
+
+export const ANTROPOLOGI_ETHICS_GUIDE: AntropologiEthicsStep[] = [
+  {
+    step: 1,
+    title: 'Persetujuan Sadar (Informed Consent)',
+    principle: 'Narasumber berhak tahu tujuan pengamatan/wawancara sebelum dimulai.',
+    doAction: 'Sampaikan identitas, tujuan tugas sekolah, durasi, dan izin merekam atau memotret secara lisan/tertulis.',
+    avoidAction: 'Merekam suara atau mengambil foto wajah warga secara diam-diam tanpa izin.',
+  },
+  {
+    step: 2,
+    title: 'Anonimitas & Privasi',
+    principle: 'Lindungi identitas dan data pribadi narasumber saat menulis laporan.',
+    doAction: 'Gunakan inisial atau nama samaran (contoh: "Narasumber A, pedagang pasar") bila menyangkut informasi sensitif.',
+    avoidAction: 'Mencantumkan NIK, alamat rumah lengkap, atau nomor telepon warga dalam laporan tugas.',
+  },
+  {
+    step: 3,
+    title: 'Catatan Lapangan Objektif',
+    principle: 'Pisahkan fakta yang diamati langsung dari opini atau tafsiran pribadi.',
+    doAction: 'Catat tanggal, lokasi, kutipan langsung, serta konteks kejadian secara akurat dan netral.',
+    avoidAction: 'Menyimpulkan sifat suatu suku atau komunitas hanya dari satu kali pengamatan singkat.',
+  },
+  {
+    step: 4,
+    title: 'Empati Kultural & Tanpa Prasangka',
+    principle: 'Pahami tradisi dari sudut pandang masyarakat pelaku (relativisme budaya yang kritis).',
+    doAction: 'Gunakan bahasa sopan, dengarkan tanpa menyela, dan hormati tata krama adat setempat.',
+    avoidAction: 'Membandingkan budaya lain sebagai "kuno" atau "kurang maju" dibanding budaya sendiri.',
+  },
+  {
+    step: 5,
+    title: 'Verifikasi & Umpan Balik',
+    principle: 'Pastikan data wawancara benar dan sampaikan terima kasih kepada narasumber.',
+    doAction: 'Cek ulang kutipan penting kepada narasumber atau bandingkan dengan minimal 2 sumber berbeda.',
+    avoidAction: 'Mengubah isi ucapan narasumber demi mendukung hipotesis tugas pribadi.',
+  },
+];

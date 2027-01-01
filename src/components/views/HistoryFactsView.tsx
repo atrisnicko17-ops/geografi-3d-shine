@@ -104,7 +104,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
     return (
       <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div key={subMode} className="animate-panel-in mx-auto max-w-[1000px] space-y-5 pb-8">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#1F1B16]/10 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#111827]/10 pb-4">
             <div>
               <span
                 style={{ color: style.color, backgroundColor: style.bg }}
@@ -113,28 +113,28 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                 <Sparkles className="h-3.5 w-3.5" />
                 Fakta {style.label}
               </span>
-              <h2 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
+              <h2 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
                 {facts.length} Fakta Ilmiah {style.label}
               </h2>
-              <p className="mt-1 text-sm text-[#5A5248]">
+              <p className="mt-1 text-sm text-[#4B5563]">
                 Klik salah satu judul fakta di bawah untuk membuka penjelasan lengkap, keterkaitannya di Indonesia, dan tautan sumber resmi.
               </p>
             </div>
             <div className="relative w-full sm:w-64 shrink-0">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E655A]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
               <input
                 type="search"
                 value={factSearch}
                 onChange={(e) => setFactSearch(e.target.value)}
                 placeholder="Cari fakta (mis. ozon, Arlindo)"
-                className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#1F1B16] focus:border-[#1F1B16] focus:outline-none"
+                className="w-full rounded-lg border border-[#111827]/15 bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="space-y-2.5">
             {facts.length === 0 && (
-              <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-6 text-center text-sm text-[#6E655A]">
+              <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-6 text-center text-sm text-[#6B7280]">
                 Tidak ada fakta yang cocok dengan kata kunci &ldquo;{factSearch}&rdquo;.
               </div>
             )}
@@ -144,13 +144,13 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                 <div
                   key={item.id}
                   style={isOpen ? { borderColor: `${style.color}55` } : undefined}
-                  className="rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] overflow-hidden transition-colors"
+                  className="rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] overflow-hidden transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => setExpandedFactId((prev) => (prev === item.id ? null : item.id))}
                     aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#F6F7F2]/80 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-[#F7F8FA]/80 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
@@ -162,7 +162,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                       >
                         {idx + 1}
                       </span>
-                      <span className="text-sm sm:text-[15px] font-semibold text-[#1F1B16] leading-snug">
+                      <span className="text-sm sm:text-[15px] font-semibold text-[#111827] leading-snug">
                         {item.title}
                       </span>
                     </div>
@@ -175,15 +175,15 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                         {item.metric}
                       </span>
                       <ChevronRight
-                        className={`h-4 w-4 text-[#6E655A] transition-transform duration-200 ${
-                          isOpen ? 'rotate-90 text-[#1F1B16]' : ''
+                        className={`h-4 w-4 text-[#6B7280] transition-transform duration-200 ${
+                          isOpen ? 'rotate-90 text-[#111827]' : ''
                         }`}
                       />
                     </div>
                   </button>
 
                   {isOpen && (
-                    <div className="animate-panel-in border-t border-[#1F1B16]/10 bg-[#F6F7F2]/60 px-4 sm:px-5 py-4 space-y-3">
+                    <div className="animate-panel-in border-t border-[#111827]/10 bg-[#F7F8FA]/60 px-4 sm:px-5 py-4 space-y-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           style={{ color: style.color, backgroundColor: style.bg }}
@@ -191,16 +191,16 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                         >
                           Angka kunci: {item.metric}
                         </span>
-                        <span className="text-xs text-[#6E655A]">
+                        <span className="text-xs text-[#6B7280]">
                           Kategori: {style.label} · Geografi Kelas 10 (Fase E)
                         </span>
                       </div>
 
-                      <p className="text-sm leading-relaxed text-[#1F1B16]">
+                      <p className="text-sm leading-relaxed text-[#111827]">
                         {item.fact}
                       </p>
 
-                      <p className="text-xs leading-relaxed text-[#5A5248] rounded-xl border border-[#1F1B16]/8 bg-[#FFFFFF] p-3">
+                      <p className="text-xs leading-relaxed text-[#4B5563] rounded-xl border border-[#111827]/8 bg-[#FFFFFF] p-3">
                         <strong>Mengapa penting dipelajari?</strong> Data ini membantu siswa memahami bagaimana skala fisis {style.label.toLowerCase()} memengaruhi cuaca harian, mitigasi bencana, dan kelestarian ruang hidup di Indonesia.
                       </p>
 
@@ -209,7 +209,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ color: style.color }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold hover:bg-[#ECEEE8] transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#111827]/12 bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold hover:bg-[#F1F3F6] transition-colors"
                       >
                         <span>Baca sumber lengkap: {item.source}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -232,10 +232,10 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
               Timeline Sejarah Perkembangan Bumi &amp; Pecahnya Benua
             </h2>
-            <p className="mt-1 text-sm text-[#5A5248] max-w-2xl">
+            <p className="mt-1 text-sm text-[#4B5563] max-w-2xl">
               Klik titik era pada linimasa di bawah tanpa perlu menggeser layar; perbesar gambar untuk mengamati posisi benua lebih dekat.
             </p>
           </div>
@@ -245,11 +245,11 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
               onClick={() => setSelectedEraIndex((prev) => Math.max(0, prev - 1))}
               disabled={selectedEraIndex === 0}
               aria-label="Era sebelumnya"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#FDF5E6] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] text-[#111827] hover:bg-[#FDF5E6] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer active:scale-95"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="font-mono-data text-xs font-medium text-[#5A5248] min-w-[44px] text-center">
+            <span className="font-mono-data text-xs font-medium text-[#4B5563] min-w-[44px] text-center">
               {selectedEraIndex + 1}/{EARTH_HISTORY_TIMELINE.length}
             </span>
             <button
@@ -261,7 +261,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
               }
               disabled={selectedEraIndex === EARTH_HISTORY_TIMELINE.length - 1}
               aria-label="Era berikutnya"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#FDF5E6] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] text-[#111827] hover:bg-[#FDF5E6] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer active:scale-95"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -269,11 +269,11 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
         </div>
 
         {/* Connected 7-Node Responsive Timeline Grid — ZERO horizontal scrolling on desktop! */}
-        <div className="relative rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3 py-4">
+        <div className="relative rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] px-3 py-4">
           {/* Desktop horizontal track line */}
           <div
             aria-hidden="true"
-            className="hidden lg:block absolute left-10 right-10 top-[30px] h-[2px] bg-[#1F1B16]/12"
+            className="hidden lg:block absolute left-10 right-10 top-[30px] h-[2px] bg-[#111827]/12"
           />
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
             {EARTH_HISTORY_TIMELINE.map((era, idx) => {
@@ -298,20 +298,20 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                     className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-mono-data font-semibold transition-all ${
                       isSelected
                         ? 'text-white scale-110'
-                        : 'bg-[#FFFFFF] text-[#5A5248] group-hover:scale-105 group-hover:text-[#1F1B16]'
+                        : 'bg-[#FFFFFF] text-[#4B5563] group-hover:scale-105 group-hover:text-[#111827]'
                     }`}
                   >
                     {idx + 1}
                   </span>
                   <span
                     style={isSelected ? { color: era.accentColor } : undefined}
-                    className="mt-2 font-mono-data text-[11px] font-semibold text-[#1F1B16]"
+                    className="mt-2 font-mono-data text-[11px] font-semibold text-[#111827]"
                   >
                     {era.shortAge}
                   </span>
                   <span
                     className={`mt-0.5 text-[11px] leading-tight ${
-                      isSelected ? 'font-semibold text-[#1F1B16]' : 'text-[#6E655A]'
+                      isSelected ? 'font-semibold text-[#111827]' : 'text-[#6B7280]'
                     }`}
                   >
                     {era.eonOrPeriod}
@@ -325,12 +325,12 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
         {/* Dense, Full, Interactive Active Era Card */}
         <div
           key={activeEra.id}
-          className="animate-panel-in grid grid-cols-1 lg:grid-cols-12 gap-5 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 sm:p-5 shadow-sm"
+          className="animate-panel-in grid grid-cols-1 lg:grid-cols-12 gap-5 rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-4 sm:p-5 shadow-sm"
         >
           {/* Left: Zoomable & Pannable Real Image */}
           <div className="lg:col-span-5 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#1F1B16]/10 bg-[#ECEEE8]/75 px-3 py-1.5">
-              <span className="text-[11px] font-medium text-[#5A5248]">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#111827]/10 bg-[#F1F3F6]/75 px-3 py-1.5">
+              <span className="text-[11px] font-medium text-[#4B5563]">
                 Citra ilmiah · <span className="font-mono-data">{zoom.toFixed(1)}×</span>
               </span>
               <div className="flex items-center gap-1">
@@ -339,7 +339,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                   onClick={() => handleZoom(-0.35)}
                   disabled={zoom <= 1}
                   aria-label="Perkecil gambar"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#111827]/12 bg-[#FFFFFF] text-[#111827] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
@@ -348,7 +348,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                   onClick={() => handleZoom(0.35)}
                   disabled={zoom >= 2.6}
                   aria-label="Perbesar gambar"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#111827]/12 bg-[#FFFFFF] text-[#111827] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
@@ -359,7 +359,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                     setPan({ x: 0, y: 0 });
                   }}
                   aria-label="Reset zoom"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[#111827]/12 bg-[#FFFFFF] text-[#111827] hover:bg-[#EAE6DC] cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -392,7 +392,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                 setIsDragging(false);
                 dragStartRef.current = null;
               }}
-              className={`relative overflow-hidden rounded-xl border border-[#1F1B16]/10 bg-[#CEE4F0] aspect-[16/10] w-full select-none ${
+              className={`relative overflow-hidden rounded-xl border border-[#111827]/10 bg-[#CEE4F0] aspect-[16/10] w-full select-none ${
                 zoom > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
               }`}
               onDoubleClick={() => handleZoom(zoom > 1 ? -2 : 0.7)}
@@ -415,7 +415,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
               />
             </div>
 
-            <div className="flex items-start justify-between gap-2 text-[11px] leading-relaxed text-[#6E655A]">
+            <div className="flex items-start justify-between gap-2 text-[11px] leading-relaxed text-[#6B7280]">
               <p>{activeEra.imageCaption}</p>
             </div>
             <a
@@ -423,7 +423,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: activeEra.accentColor }}
-              className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-[#1F1B16]/10 bg-[#F6F7F2] px-3 py-1.5 text-xs font-semibold hover:bg-[#ECEEE8] transition-colors"
+              className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-[#111827]/10 bg-[#F7F8FA] px-3 py-1.5 text-xs font-semibold hover:bg-[#F1F3F6] transition-colors"
             >
               <span>Buka sumber: {activeEra.imageCredit}</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -441,21 +441,21 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                   <Clock className="h-3.5 w-3.5" />
                   {activeEra.ageLabel} · {activeEra.eonOrPeriod}
                 </span>
-                <span className="rounded-md bg-[#ECEEE8] px-2.5 py-1 font-mono-data text-[11px] text-[#1F1B16]">
+                <span className="rounded-md bg-[#F1F3F6] px-2.5 py-1 font-mono-data text-[11px] text-[#111827]">
                   {activeEra.environmentMetric}
                 </span>
               </div>
 
-              <h3 className="text-xl font-semibold text-[#1F1B16]">{activeEra.title}</h3>
-              <p className="text-sm text-[#5A5248] leading-relaxed">{activeEra.summary}</p>
+              <h3 className="text-xl font-semibold text-[#111827]">{activeEra.title}</h3>
+              <p className="text-sm text-[#4B5563] leading-relaxed">{activeEra.summary}</p>
 
-              <div className="rounded-xl border border-[#1F1B16]/8 bg-[#F6F7F2] p-3.5 space-y-2">
-                <p className="text-xs font-semibold text-[#1F1B16]">
+              <div className="rounded-xl border border-[#111827]/8 bg-[#F7F8FA] p-3.5 space-y-2">
+                <p className="text-xs font-semibold text-[#111827]">
                   Peristiwa utama &amp; bukti geologi:
                 </p>
                 <ul className="space-y-1.5">
                   {activeEra.keyEvents.map((ev, i) => (
-                    <li key={i} className="flex items-start gap-2 text-xs text-[#5A5248] leading-relaxed">
+                    <li key={i} className="flex items-start gap-2 text-xs text-[#4B5563] leading-relaxed">
                       <span
                         style={{ backgroundColor: activeEra.accentColor }}
                         className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
@@ -466,18 +466,18 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                 </ul>
               </div>
 
-              <p className="text-xs text-[#1F1B16] rounded-lg border border-[#1F1B16]/8 bg-[#FFFFFF] px-3 py-2">
+              <p className="text-xs text-[#111827] rounded-lg border border-[#111827]/8 bg-[#FFFFFF] px-3 py-2">
                 <strong>Posisi benua:</strong> {activeEra.continentState}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#1F1B16]/10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#111827]/10">
               <div className="rounded-xl bg-[#FDF1EE] p-3 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C84B31]">
                   <Layers className="h-3.5 w-3.5" />
                   <span>Litosfer</span>
                 </div>
-                <p className="text-[11px] text-[#5A5248] leading-relaxed">
+                <p className="text-[11px] text-[#4B5563] leading-relaxed">
                   {activeEra.sphereHighlights.litosfer}
                 </p>
               </div>
@@ -486,7 +486,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                   <Wind className="h-3.5 w-3.5" />
                   <span>Atmosfer</span>
                 </div>
-                <p className="text-[11px] text-[#5A5248] leading-relaxed">
+                <p className="text-[11px] text-[#4B5563] leading-relaxed">
                   {activeEra.sphereHighlights.atmosfer}
                 </p>
               </div>
@@ -495,7 +495,7 @@ export const HistoryFactsView: React.FC<HistoryFactsViewProps> = ({
                   <Waves className="h-3.5 w-3.5" />
                   <span>Hidrosfer</span>
                 </div>
-                <p className="text-[11px] text-[#5A5248] leading-relaxed">
+                <p className="text-[11px] text-[#4B5563] leading-relaxed">
                   {activeEra.sphereHighlights.hidrosfer}
                 </p>
               </div>

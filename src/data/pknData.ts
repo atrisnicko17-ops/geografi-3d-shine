@@ -212,3 +212,97 @@ export const PKN_REFERENCES: SocialReferenceItem[] = [
   { id: 'pr-l-8', category: 'lintas', title: 'BPS Indonesia', publisher: 'BPS', description: 'Statistik demografi dan pembangunan nasional.', url: 'https://www.bps.go.id/' },
   { id: 'pr-l-9', category: 'lintas', title: 'Portal Pendidikan Kemendikdasmen', publisher: 'Kemendikdasmen', description: 'Sumber belajar Kurikulum Merdeka lintas mata pelajaran.', url: 'https://www.kemdikbud.go.id/' },
 ];
+
+export interface PknConstitutionCase {
+  id: string;
+  level: 'Level 1 · Dasar' | 'Level 2 · Penerapan' | 'Level 3 · Analisis';
+  pasalRef: string;
+  title: string;
+  scenario: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export const PKN_CONSTITUTION_CASES: PknConstitutionCase[] = [
+  {
+    id: 'cc-1',
+    level: 'Level 1 · Dasar',
+    pasalRef: 'Pasal 27 Ayat (1) UUD NRI 1945',
+    title: 'Persamaan di Hadapan Hukum',
+    scenario:
+      'Saat berkendara menuju sekolah, seorang anak pejabat menerobos lampu merah di depan pos lalu lintas bersama pengendara lain. Bagaimana sikap penegak hukum yang sesuai konstitusi?',
+    options: [
+      'Menilang semua pelanggar secara sama tanpa memandang status jabatan orang tua.',
+      'Memberi teguran ringan khusus anak pejabat dan menilang pengendara lain.',
+      'Membiarkan keduanya demi menghindari perdebatan di jalan raya.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Pasal 27 Ayat (1) menegaskan segala warga negara bersamaan kedudukannya di dalam hukum dan pemerintahan, serta wajib menjunjung hukum itu dengan tidak ada kecualinya.',
+  },
+  {
+    id: 'cc-2',
+    level: 'Level 1 · Dasar',
+    pasalRef: 'Pasal 27 Ayat (2) UUD NRI 1945',
+    title: 'Hak Pekerjaan & Penghidupan Layak',
+    scenario:
+      'Sebuah perusahaan lokal menolak pelamar kerja yang kompeten semata-mata karena asal daerahnya, bukan karena kemampuan teknis atau wawancara. Apa evaluasi konstitusionalnya?',
+    options: [
+      'Hal itu sah karena perusahaan swasta bebas menolak berdasarkan suku.',
+      'Bertentangan dengan hak tiap warga atas pekerjaan dan penghidupan yang layak serta prinsip non-diskriminasi.',
+      'Tidak berkaitan dengan UUD 1945 karena hanya mengatur pegawai negeri.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Pasal 27 Ayat (2) menjamin tiap-tiap warga negara berhak atas pekerjaan dan penghidupan yang layak bagi kemanusiaan, yang wajib bebas dari diskriminasi asal daerah.',
+  },
+  {
+    id: 'cc-3',
+    level: 'Level 2 · Penerapan',
+    pasalRef: 'Pasal 27 Ayat (3) UUD NRI 1945',
+    title: 'Wujud Bela Negara Pelajar',
+    scenario:
+      'Sebagai pelajar kelas X, temanmu berpendapat bahwa bela negara hanya dilakukan oleh TNI yang mengangkat senjata di perbatasan. Jawaban paling tepat berdasarkan UUD 1945 adalah?',
+    options: [
+      'Setuju, karena pelajar belum cukup umur untuk ikut pembelaan negara.',
+      'Menyarankan pelajar fokus bermain media sosial selama situasi negara aman.',
+      'Meluruskan bahwa bela negara adalah hak dan kewajiban tiap warga, termasuk lewat belajar tekun, anti-hoaks, dan Pramuka.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Pasal 27 Ayat (3) menyatakan setiap warga negara berhak dan wajib ikut serta dalam upaya pembelaan negara — bagi pelajar diwujudkan lewat pendidikan kewarganegaraan, pengabdian, dan disiplin belajar.',
+  },
+  {
+    id: 'cc-4',
+    level: 'Level 2 · Penerapan',
+    pasalRef: 'Pasal 28 & 28E Ayat (3) UUD NRI 1945',
+    title: 'Kemerdekaan Menyampaikan Pendapat',
+    scenario:
+      'Pengurus OSIS ingin mengusulkan penambahan ruang baca sekolah yang lebih nyaman. Langkah mana yang mencerminkan hak berserikat dan berpendapat secara bertanggung jawab?',
+    options: [
+      'Menyebarkan sindiran anonim di media sosial agar sekolah malu.',
+      'Menyusun surat usulan tertulis berbasis data kunjungan perpustakaan lalu berdialog santun dengan kepala sekolah.',
+      'Melakukan aksi mogok belajar agar tuntutan segera disetujui tanpa diskusi.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Pasal 28 dan 28E Ayat (3) menjamin kemerdekaan berserikat, berkumpul, dan mengeluarkan pendapat secara damai, konstitusional, serta menghormati hak orang lain.',
+  },
+  {
+    id: 'cc-5',
+    level: 'Level 3 · Analisis',
+    pasalRef: 'Pasal 30 Ayat (1) & (2) UUD NRI 1945',
+    title: 'Pertahanan & Keamanan Rakyat Semesta',
+    scenario:
+      'Sebuah wilayah pesisir mengalami banjir bandang dan akses jalan terputus. Bagaimana kolaborasi sesuai sistem pertahanan dan keamanan rakyat semesta (Sishankamrata) bekerja?',
+    options: [
+      'Seluruh warga hanya menunggu bantuan dari luar kota tanpa koordinasi lokal.',
+      'Hanya TNI yang bertugas di lokasi karena warga dilarang membantu evakuasi.',
+      'TNI dan Polri berperan sebagai kekuatan utama didukung pemerintah daerah, relawan, dan masyarakat sebagai kekuatan pendukung.',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Pasal 30 Ayat (1)–(2) menegaskan usaha pertahanan dan keamanan negara dilaksanakan melalui Sishankamrata: TNI/Polri sebagai kekuatan utama, dan rakyat sebagai kekuatan pendukung.',
+  },
+];

@@ -18,7 +18,13 @@ import {
   Wind,
 } from 'lucide-react';
 import type { SphereId, TaskAssignmentMeta, TaskQuestionItem } from '../../types/geosfer';
-import type { StudentAccountProfile, SubjectId } from '../../types/portal';
+import type {
+  StudentAccountProfile,
+  StudentActivityRow,
+  StudentQuizHistoryItem,
+  SubjectId,
+} from '../../types/portal';
+import { fetchStudentMe } from '../../services/portalService';
 import {
   ackExamNotification,
   fetchPortalStatus,
@@ -292,7 +298,7 @@ const LOCKED_PREVIEW_FALLBACKS: TaskAssignmentMeta[] = [
   },
 ];
 
-const SUGGESTED_CLASSES = ['X-1', 'X-2', 'X-3', 'X-4', 'X-5', 'X Fase E'];
+const SUGGESTED_CLASSES = ['X-X'];
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 function renderSphereIcon(sphere: TaskAssignmentMeta['sphere']): React.ReactNode {
@@ -337,15 +343,34 @@ export function StudentTaskSection({
 
   // Student identity & answers
   const [studentName, setStudentName] = useState<string>(studentProfile?.fullName ?? '');
-  const [studentClass, setStudentClass] = useState<string>(studentProfile?.className ?? 'X-1');
+  const [studentClass, setStudentClass] = useState<string>(studentProfile?.className ?? 'X-X');
   const [studentNisn, setStudentNisn] = useState<string>(studentProfile?.nisn ?? '');
+  const [activityHistory, setActivityHistory] = useState<StudentActivityRow[]>([]);
+  const [quizHistory, setQuizHistory] = useState<StudentQuizHistoryItem[]>([]);
 
   useEffect(() => {
     if (!studentProfile) return;
     setStudentName((prev) => prev || studentProfile.fullName);
-    setStudentClass((prev) => (prev === 'X-1' && studentProfile.className ? studentProfile.className : prev));
+    setStudentClass((prev) => (prev === 'X-X' && studentProfile.className ? studentProfile.className : prev));
     setStudentNisn((prev) => prev || studentProfile.nisn);
   }, [studentProfile]);
+
+  useEffect(() => {
+    if (!studentProfile) {
+      setActivityHistory([]);
+      setQuizHistory([]);
+      return;
+    }
+    let active = true;
+    void fetchStudentMe().then((res) => {
+      if (!active || !res) return;
+      setActivityHistory(res.activityHistory);
+      setQuizHistory(res.quizHistory);
+    });
+    return () => {
+      active = false;
+    };
+  }, [studentProfile?.nisn, refreshTrigger]);
   const [examDate, setExamDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [answersByAssignment, setAnswersByAssignment] = useState<
     Record<string, StudentAnswerMap>
@@ -499,6 +524,104 @@ export function StudentTaskSection({
     }
     return answersByAssignment[selectedAssignment.id] ?? {};
   }, [selectedAssignment, answersByAssignment]);
+
+  const readinessChecks = useMemo(() => {
+    if (!selectedAssignment || !studentProfile) return null;
+    const sphereKey = selectedAssignment.sphere;
+    const subjKey: SubjectId =
+      selectedAssignment.subjectId ??
+      (sphereKey.startsWith('ant-')
+        ? 'antropologi'
+        : sphereKey.startsWith('pkn-')
+          ? 'pkn'
+          : 'geografi');
+
+    const videoRows = activityHistory.filter(
+      (a) =>
+        a.activity_type === 'video' &&
+        (a.item_id === sphereKey || (sphereKey === 'evaluasi' && a.subject_id === 'geografi'))
+    );
+    const maxVideoPct = videoRows.reduce((m, r) => Math.max(m, r.progress_pct || 0), 0);
+
+    const expectedMatItemId =
+      sphereKey === 'litosfer' || sphereKey === 'atmosfer' || sphereKey === 'hidrosfer'
+        ? sphereKey
+        : sphereKey.startsWith('ant-')
+          ? 'ant-eksplorasi'
+          : sphereKey.startsWith('pkn-')
+            ? 'pkn-eksplorasi'
+            : null;
+    const matRows = activityHistory.filter(
+      (a) =>
+        a.activity_type === 'material' &&
+        (expectedMatItemId ? a.item_id === expectedMatItemId : a.subject_id === subjKey)
+    );
+    const maxMatPct = matRows.reduce((m, r) => Math.max(m, r.progress_pct || 0), 0);
+
+    const quizCount = quizHistory.filter(
+      (q) =>
+        q.sphere === sphereKey || (sphereKey === 'evaluasi' && q.subject_id === 'geografi')
+    ).length;
+
+    return [
+      {
+        label: 'Video bab ditonton ≥ 80%',
+        current: `${maxVideoPct}%`,
+        done: maxVideoPct >= 80,
+      },
+      {
+        label: 'Materi bab dibaca ≥ 70%',
+        current: `${maxMatPct}%`,
+        done: maxMatPct >= 70,
+      },
+      {
+        label: 'Kuis bab diselesaikan ≥ 2×',
+        current: `${quizCount}×`,
+        done: quizCount >= 2,
+      },
+    ];
+  }, [selectedAssignment, studentProfile, activityHistory, quizHistory]);
+
+  const renderReadinessCard = (compact = false) => {
+    if (!readinessChecks) return null;
+    const doneCount = readinessChecks.filter((c) => c.done).length;
+    return (
+      <div
+        className={`rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] ${
+          compact ? 'p-3.5' : 'p-4'
+        } space-y-2.5`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-[#111827]">Checklist Persiapan Blok Tes</p>
+          <span className="rounded-md bg-white border border-[#E4E7EC] px-2 py-0.5 text-[11px] font-medium text-[#4B5563] tabular-nums">
+            {doneCount}/3 siap
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {readinessChecks.map((item) => (
+            <div
+              key={item.label}
+              className={`rounded-lg border px-2.5 py-2 text-xs flex items-center justify-between gap-2 ${
+                item.done
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-[#E4E7EC] bg-white text-[#4B5563]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <CheckCircle2
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    item.done ? 'text-emerald-600' : 'text-[#9CA3AF]'
+                  }`}
+                />
+                <span className="truncate">{item.label}</span>
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">{item.current}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   // Try seamless session resume from localStorage when an unlocked assignment is selected
   useEffect(() => {
@@ -1134,6 +1257,8 @@ export function StudentTaskSection({
                       </div>
                     </div>
 
+                    {renderReadinessCard(false)}
+
                     <div className="space-y-3">
                       <h4 className="text-xs sm:text-sm font-semibold text-[#111827]">
                         {selectedTheme.prepHeading}
@@ -1334,6 +1459,8 @@ export function StudentTaskSection({
                     <div className="rounded-xl border border-[#1F537D] bg-[#0B2236] p-3.5 text-xs text-[#BAE6FD] leading-relaxed">
                       <strong>SOP Ujian:</strong> Aktifkan mode <strong>Jangan Ganggu (Do Not Disturb)</strong> di HP sebelum mulai. Jawaban tersimpan otomatis, urutan soal &amp; opsi A–E diacak unik per siswa, dan 3× pelanggaran akan mengunci sesi hingga dibuka oleh Guru.
                     </div>
+
+                    {renderReadinessCard(true)}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="sm:col-span-2">

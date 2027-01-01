@@ -125,7 +125,7 @@ const WordwallHud: React.FC<CommonHudProps> = ({
       className={`rounded-2xl border p-3 sm:p-4 shadow-sm ${
         dark
           ? 'border-white/15 bg-[#0F2442] text-white'
-          : 'border-[#1F1B16]/12 bg-white text-[#1F1B16]'
+          : 'border-[#111827]/12 bg-white text-[#111827]'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -151,7 +151,7 @@ const WordwallHud: React.FC<CommonHudProps> = ({
                 {studentClass ? ` · ${studentClass}` : ''}
               </span>
             </div>
-            <p className={`truncate text-[11px] sm:text-xs ${dark ? 'text-slate-300' : 'text-[#6E655A]'}`}>
+            <p className={`truncate text-[11px] sm:text-xs ${dark ? 'text-slate-300' : 'text-[#6B7280]'}`}>
               {game.title}
             </p>
           </div>
@@ -167,7 +167,7 @@ const WordwallHud: React.FC<CommonHudProps> = ({
               className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 dark
                   ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                  : 'border-[#1F1B16]/14 bg-white text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16]'
+                  : 'border-[#111827]/14 bg-white text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827]'
               }`}
               title="Keluar dari kuis"
             >
@@ -181,14 +181,14 @@ const WordwallHud: React.FC<CommonHudProps> = ({
       <div className="mt-3 flex items-center gap-2.5">
         <span
           className={`shrink-0 text-[11px] font-semibold tabular-nums ${
-            dark ? 'text-slate-200' : 'text-[#5A5248]'
+            dark ? 'text-slate-200' : 'text-[#4B5563]'
           }`}
         >
           {statusLabel}
         </span>
         <div
           className={`h-2 flex-1 overflow-hidden rounded-full ${
-            dark ? 'bg-white/15' : 'bg-[#ECEEE8]'
+            dark ? 'bg-white/15' : 'bg-[#F1F3F6]'
           }`}
         >
           <div
@@ -473,7 +473,7 @@ export const VisualQuizArtwork: React.FC<{ question: VisualQuizQuestion }> = ({ 
   }, [question.id, question.imageUrl]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#1F1B16]/12 bg-[#EAF2F6] shadow-inner">
+    <div className="overflow-hidden rounded-2xl border border-[#111827]/12 bg-[#EAF2F6] shadow-inner">
       <div className="relative aspect-[16/9] w-full overflow-hidden">
         {question.imageUrl && !imgFailed ? (
           <img
@@ -491,7 +491,7 @@ export const VisualQuizArtwork: React.FC<{ question: VisualQuizQuestion }> = ({ 
         )}
       </div>
       {question.imageCaption ? (
-        <div className="border-t border-[#1F1B16]/10 bg-white/90 px-3 py-1.5 text-[11px] font-medium text-[#5A5248]">
+        <div className="border-t border-[#111827]/10 bg-white/90 px-3 py-1.5 text-[11px] font-medium text-[#4B5563]">
           {question.imageCaption}
         </div>
       ) : null}
@@ -602,8 +602,8 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
         statusLabel={`Terpasang ${filledCount}/${pairs.length} · Hal. ${page + 1}/${totalPages}`}
         progressPct={pairs.length ? (filledCount / pairs.length) * 100 : 0}
         timerNode={
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F1B16]/12 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-semibold font-mono-data">
-            <Clock className="h-3.5 w-3.5 text-[#5A5248]" />
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#111827]/12 bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-semibold font-mono-data">
+            <Clock className="h-3.5 w-3.5 text-[#4B5563]" />
             {formatElapsedMs(elapsedMs)}
           </span>
         }
@@ -611,8 +611,8 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
       />
 
       {/* Instruction + Page Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1F1B16]/12 bg-white px-4 py-3">
-        <p className="text-xs sm:text-sm text-[#4F473E]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#111827]/12 bg-white px-4 py-3">
+        <p className="text-xs sm:text-sm text-[#374151]">
           <strong>Cara main:</strong> Seret kartu kata kunci ke kotak di samping definisinya, atau ketuk kartu lalu ketuk slot kosong.
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -620,19 +620,19 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
             type="button"
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1F1B16]/14 bg-white text-[#1F1B16] disabled:opacity-40 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#111827]/14 bg-white text-[#111827] disabled:opacity-40 cursor-pointer"
             aria-label="Halaman sebelumnya"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-2 text-xs font-bold text-[#1F1B16] tabular-nums">
+          <span className="px-2 text-xs font-bold text-[#111827] tabular-nums">
             Halaman {page + 1} dari {totalPages}
           </span>
           <button
             type="button"
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#1F1B16]/14 bg-white text-[#1F1B16] disabled:opacity-40 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#111827]/14 bg-white text-[#111827] disabled:opacity-40 cursor-pointer"
             aria-label="Halaman berikutnya"
           >
             <ChevronRight className="h-4 w-4" />
@@ -642,9 +642,9 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
 
       {/* Top Keyword Bank Tray */}
       {!checked ? (
-        <div className="rounded-2xl border border-[#1F1B16]/12 bg-[#EFECE3] p-3 sm:p-4">
+        <div className="rounded-2xl border border-[#111827]/12 bg-[#EFECE3] p-3 sm:p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#5A5248]">
+            <span className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">
               Baki Kata Kunci ({unplacedKeywords.length} tersisa)
             </span>
             {selectedKeywordId ? (
@@ -680,8 +680,8 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
                     }
                     className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs sm:text-sm font-bold shadow-sm transition cursor-grab active:cursor-grabbing ${
                       isSelected
-                        ? 'scale-[1.03] bg-[#FFFBEB] text-[#1F1B16] shadow-md'
-                        : 'border-[#1F1B16]/16 bg-white text-[#1F1B16] hover:border-[#1F1B16]/40'
+                        ? 'scale-[1.03] bg-[#FFFBEB] text-[#111827] shadow-md'
+                        : 'border-[#111827]/16 bg-white text-[#111827] hover:border-[#111827]/40'
                     }`}
                     style={isSelected ? { borderColor: game.accentColor } : undefined}
                   >
@@ -713,7 +713,7 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
                   ? 'border-emerald-400 bg-emerald-50/70'
                   : isWrong
                   ? 'border-rose-300 bg-rose-50/70'
-                  : 'border-[#1F1B16]/12 bg-white'
+                  : 'border-[#111827]/12 bg-white'
               }`}
             >
               {/* Drop Zone Slot */}
@@ -761,10 +761,10 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
                       ? 'border-solid border-emerald-500 bg-emerald-100 text-emerald-950'
                       : isWrong
                       ? 'border-solid border-rose-400 bg-rose-100 text-rose-950'
-                      : 'border-solid border-[#1F1B16]/25 bg-[#F6F7F2] text-[#1F1B16]'
+                      : 'border-solid border-[#111827]/25 bg-[#F7F8FA] text-[#111827]'
                     : selectedKeywordId
                     ? 'border-[#C84B31] bg-[#FDF1EE]/70 text-[#8D3B2C]'
-                    : 'border-[#1F1B16]/25 bg-[#F9F9F6] text-[#8A8175]'
+                    : 'border-[#111827]/25 bg-[#F9F9F6] text-[#6B7280]'
                 }`}
               >
                 {placedPair ? (
@@ -780,7 +780,7 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
                       {placedPair.keyword}
                     </span>
                     {!checked ? (
-                      <span className="mt-0.5 text-[10px] font-medium text-[#6E655A]">
+                      <span className="mt-0.5 text-[10px] font-medium text-[#6B7280]">
                         Ketuk untuk lepas
                       </span>
                     ) : isWrong ? (
@@ -798,14 +798,14 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
 
               {/* Definition Text */}
               <div className="min-w-0 flex-1 flex flex-col justify-center">
-                <p className="text-xs sm:text-sm text-[#1F1B16] leading-snug">
-                  <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#ECEEE8] text-[10px] font-bold text-[#5A5248] tabular-nums">
+                <p className="text-xs sm:text-sm text-[#111827] leading-snug">
+                  <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#F1F3F6] text-[10px] font-bold text-[#4B5563] tabular-nums">
                     {displayNum}
                   </span>
                   {pair.definition}
                 </p>
                 {checked ? (
-                  <p className="mt-1 text-[11px] text-[#4F473E]">{pair.explanation}</p>
+                  <p className="mt-1 text-[11px] text-[#374151]">{pair.explanation}</p>
                 ) : null}
               </div>
             </div>
@@ -814,14 +814,14 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
       </div>
 
       {/* Bottom Submit / Complete */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1F1B16]/12 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#111827]/12 bg-white px-4 py-3">
         {!checked ? (
           <>
             <button
               type="button"
               onClick={() => setPlacements({})}
               disabled={filledCount === 0}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1F1B16]/14 bg-[#F6F7F2] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#5A5248] disabled:opacity-45 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-[#F7F8FA] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#4B5563] disabled:opacity-45 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               Reset
@@ -843,7 +843,7 @@ const DragMatchGame: React.FC<WordwallGameProps> = ({
           </>
         ) : (
           <>
-            <div className="text-sm font-bold text-[#1F1B16]">
+            <div className="text-sm font-bold text-[#111827]">
               Skor Drag &amp; Drop:{' '}
               <span className="text-emerald-700">{summary.correct} benar</span> ·{' '}
               <span className="text-rose-700">{summary.wrong} salah</span>
@@ -1137,7 +1137,7 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
 
   if (!config || entries.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Data teka-teki silang belum tersedia.
       </div>
     );
@@ -1157,7 +1157,7 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold font-mono-data ${
               remainingSec <= 60
                 ? 'border-rose-300 bg-rose-50 text-rose-700'
-                : 'border-[#1F1B16]/12 bg-[#F6F7F2] text-[#1F1B16]'
+                : 'border-[#111827]/12 bg-[#F7F8FA] text-[#111827]'
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
@@ -1178,21 +1178,21 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
               >
                 #{selectedEntry.number} · {selectedEntry.direction === 'across' ? 'Mendatar' : 'Menurun'}
               </span>
-              <span className="text-xs font-semibold text-[#6E655A]">
+              <span className="text-xs font-semibold text-[#6B7280]">
                 ({selectedEntry.answer.length} huruf)
               </span>
             </div>
             <button
               type="button"
               onClick={() => setShowKeyboard((k) => !k)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/14 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-semibold text-[#4F473E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#111827]/14 bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-semibold text-[#374151] cursor-pointer"
             >
               <Keyboard className="h-3.5 w-3.5" />
               {showKeyboard ? 'Sembunyikan Keyboard' : 'Tampilkan Keyboard'}
             </button>
           </div>
 
-          <p className="text-sm sm:text-base font-bold text-[#1F1B16] leading-snug">
+          <p className="text-sm sm:text-base font-bold text-[#111827] leading-snug">
             {selectedEntry.clue}
           </p>
 
@@ -1212,8 +1212,8 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
                     isActive
                       ? 'border-[#0B6FA4] bg-[#EDF6FC] text-[#0B4364] ring-2 ring-[#0B6FA4]/25'
                       : ch
-                      ? 'border-[#1F1B16]/25 bg-white text-[#1F1B16]'
-                      : 'border-[#1F1B16]/15 bg-[#F6F7F2] text-[#9A9185]'
+                      ? 'border-[#111827]/25 bg-white text-[#111827]'
+                      : 'border-[#111827]/15 bg-[#F7F8FA] text-[#9A9185]'
                   }`}
                 >
                   {ch}
@@ -1232,7 +1232,7 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
                       key={k}
                       type="button"
                       onClick={() => inputLetter(k)}
-                      className="flex h-9 min-w-[26px] flex-1 max-w-[40px] items-center justify-center rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] text-xs font-bold text-[#1F1B16] active:scale-95 hover:bg-[#E7EAE2] cursor-pointer"
+                      className="flex h-9 min-w-[26px] flex-1 max-w-[40px] items-center justify-center rounded-lg border border-[#111827]/15 bg-[#F7F8FA] text-xs font-bold text-[#111827] active:scale-95 hover:bg-[#E7EAE2] cursor-pointer"
                     >
                       {k}
                     </button>
@@ -1257,7 +1257,7 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
       {/* Main Split: Crossword Grid + Clue List */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start">
         {/* Scrollable Proportional Grid */}
-        <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3 sm:p-4 overflow-x-auto">
+        <div className="rounded-2xl border border-[#111827]/12 bg-white p-3 sm:p-4 overflow-x-auto">
           <div
             className="mx-auto grid gap-[2px]"
             style={{
@@ -1286,13 +1286,13 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
                       ? 'border-[#0B6FA4] bg-[#0B6FA4] text-white z-10'
                       : isSelectedWord
                       ? 'border-[#0B6FA4]/60 bg-[#EDF6FC] text-[#0B4364]'
-                      : 'border-[#1F1B16]/30 bg-white text-[#1F1B16] hover:bg-[#F6F7F2]'
+                      : 'border-[#111827]/30 bg-white text-[#111827] hover:bg-[#F7F8FA]'
                   }`}
                 >
                   {meta.numbers.length > 0 ? (
                     <span
                       className={`absolute left-[2px] top-[1px] text-[7px] sm:text-[8px] font-bold leading-none ${
-                        isActiveCell ? 'text-white/90' : 'text-[#6E655A]'
+                        isActiveCell ? 'text-white/90' : 'text-[#6B7280]'
                       }`}
                     >
                       {meta.numbers[0]}
@@ -1306,13 +1306,13 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
         </div>
 
         {/* Clickable Clues List */}
-        <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 space-y-4">
+        <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 space-y-4">
           {[
             { title: 'Mendatar', items: acrossEntries },
             { title: 'Menurun', items: downEntries },
           ].map((group) => (
             <div key={group.title} className="space-y-1.5">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-[#6E655A]">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-[#6B7280]">
                 {group.title}
               </h4>
               <div className="space-y-1">
@@ -1328,8 +1328,8 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
                         isSel
                           ? 'bg-[#EDF6FC] font-semibold text-[#0B4364]'
                           : filled
-                          ? 'border-emerald-200 bg-emerald-50/60 text-[#1F1B16]'
-                          : 'border-[#1F1B16]/10 bg-[#F9F9F6] text-[#4F473E] hover:bg-[#F0EFE9]'
+                          ? 'border-emerald-200 bg-emerald-50/60 text-[#111827]'
+                          : 'border-[#111827]/10 bg-[#F9F9F6] text-[#374151] hover:bg-[#F0EFE9]'
                       }`}
                       style={isSel ? { borderColor: '#0B6FA4' } : undefined}
                     >
@@ -1345,8 +1345,8 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
       </div>
 
       {/* Submit Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1F1B16]/12 bg-white px-4 py-3">
-        <span className="text-xs text-[#5A5248]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#111827]/12 bg-white px-4 py-3">
+        <span className="text-xs text-[#4B5563]">
           {filledWordsCount} dari {entries.length} kata lengkap terisi.
         </span>
         <button
@@ -1500,7 +1500,7 @@ const GameshowVisualGame: React.FC<WordwallGameProps> = ({
 
   if (!q) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Soal gameshow visual belum tersedia.
       </div>
     );
@@ -1848,7 +1848,7 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
 
   if (!round) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Data diagram berlabel belum tersedia.
       </div>
     );
@@ -1868,23 +1868,23 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
         statusLabel={`Ronde ${roundIdx + 1}/${rounds.length} · Pin ${placedCount}/${round.items.length}`}
         progressPct={((roundIdx * 5 + placedCount) / Math.max(1, rounds.length * 5)) * 100}
         timerNode={
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F1B16]/12 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-semibold font-mono-data">
-            <Clock className="h-3.5 w-3.5 text-[#5A5248]" />
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#111827]/12 bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-semibold font-mono-data">
+            <Clock className="h-3.5 w-3.5 text-[#4B5563]" />
             {formatElapsedMs(elapsedMs)}
           </span>
         }
         onExit={onExit}
       />
 
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white px-4 py-3">
-        <h3 className="text-base font-bold text-[#1F1B16]">{round.title}</h3>
-        <p className="text-xs sm:text-sm text-[#5A5248] mt-0.5">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white px-4 py-3">
+        <h3 className="text-base font-bold text-[#111827]">{round.title}</h3>
+        <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
           Seret pin bundar berwarna pada kartu (atau ketuk kartu lalu ketuk soket bundar di diagram).
         </p>
       </div>
 
       {/* Central Diagram with Draggable Target Sockets */}
-      <div className="relative mx-auto w-full max-w-[820px] aspect-[16/10] overflow-hidden rounded-2xl border-2 border-[#1F1B16]/15 bg-[#E0F2FE] shadow-sm">
+      <div className="relative mx-auto w-full max-w-[820px] aspect-[16/10] overflow-hidden rounded-2xl border-2 border-[#111827]/15 bg-[#E0F2FE] shadow-sm">
         <HydroRoundSvg kind={round.diagramKind} />
 
         {round.items.map((socketItem, sIdx) => {
@@ -1929,7 +1929,7 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
                     ? '#16A34A'
                     : '#DC2626'
                   : selectedCardId && !placedCard
-                  ? '#1F1B16'
+                  ? '#111827'
                   : '#0F172A',
                 color: placedCard ? '#FFFFFF' : '#0F172A',
               }}
@@ -1998,7 +1998,7 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
                 {cIdx + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-[#1F1B16] leading-snug">{card.clue}</p>
+                <p className="text-xs font-medium text-[#111827] leading-snug">{card.clue}</p>
                 <span className="mt-1 inline-block text-[10px] font-bold" style={{ color: card.color }}>
                   {isPlaced ? 'Pin terpasang (ketuk soket untuk lepas)' : isSelected ? 'Pilih soket di diagram →' : 'Seret pin / ketuk kartu'}
                 </span>
@@ -2009,14 +2009,14 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
       </div>
 
       {/* Round Submit / Next */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1F1B16]/12 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#111827]/12 bg-white px-4 py-3">
         {!roundChecked ? (
           <>
             <button
               type="button"
               onClick={() => setPlacements({})}
               disabled={placedCount === 0}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1F1B16]/14 bg-[#F6F7F2] px-3.5 py-2 text-xs font-semibold text-[#5A5248] disabled:opacity-45 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-[#F7F8FA] px-3.5 py-2 text-xs font-semibold text-[#4B5563] disabled:opacity-45 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               Reset Pin
@@ -2038,7 +2038,7 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
           </>
         ) : (
           <>
-            <span className="text-sm font-bold text-[#1F1B16]">
+            <span className="text-sm font-bold text-[#111827]">
               Skor sementara: <span className="text-emerald-700">{totalCorrect} benar</span> ·{' '}
               <span className="text-rose-700">{totalWrong} salah</span>
             </span>
@@ -2166,7 +2166,7 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
 
   if (!q) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Soal kuis visual belum tersedia.
       </div>
     );
@@ -2202,7 +2202,7 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold font-mono-data ${
               remainingSec <= 45
                 ? 'border-rose-300 bg-rose-50 text-rose-700'
-                : 'border-[#1F1B16]/12 bg-[#F6F7F2] text-[#1F1B16]'
+                : 'border-[#111827]/12 bg-[#F7F8FA] text-[#111827]'
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
@@ -2221,7 +2221,7 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
             <span className="inline-flex items-center rounded-lg bg-[#FEF3C7] px-2.5 py-1 text-xs font-bold text-[#92400E]">
               Soal #{idx + 1} dari {questions.length}
             </span>
-            <h3 className="text-base sm:text-lg font-bold text-[#1F1B16] leading-snug">
+            <h3 className="text-base sm:text-lg font-bold text-[#111827] leading-snug">
               {q.prompt}
             </h3>
 
@@ -2280,7 +2280,7 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
         </div>
 
         {/* Bottom Pager < 1 dari 10 > + Dot Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1F1B16]/10 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#111827]/10 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {questions.map((item, qIdx) => {
               const rec = answers[item.id];
@@ -2297,7 +2297,7 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
                       ? 'border-emerald-300 bg-emerald-100 text-emerald-800'
                       : rec && !rec.isCorrect
                       ? 'border-rose-300 bg-rose-100 text-rose-800'
-                      : 'border-[#1F1B16]/14 bg-white text-[#5A5248]'
+                      : 'border-[#111827]/14 bg-white text-[#4B5563]'
                   }`}
                 >
                   {qIdx + 1}
@@ -2311,19 +2311,19 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
               type="button"
               onClick={() => setIdx((i) => Math.max(0, i - 1))}
               disabled={idx === 0}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#1F1B16]/14 bg-white text-[#1F1B16] disabled:opacity-40 cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#111827]/14 bg-white text-[#111827] disabled:opacity-40 cursor-pointer"
               aria-label="Soal sebelumnya"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="text-xs font-bold text-[#1F1B16] tabular-nums">
+            <span className="text-xs font-bold text-[#111827] tabular-nums">
               {idx + 1} dari {questions.length}
             </span>
             <button
               type="button"
               onClick={() => setIdx((i) => Math.min(questions.length - 1, i + 1))}
               disabled={idx >= questions.length - 1}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#1F1B16]/14 bg-white text-[#1F1B16] disabled:opacity-40 cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#111827]/14 bg-white text-[#111827] disabled:opacity-40 cursor-pointer"
               aria-label="Soal berikutnya"
             >
               <ChevronRight className="h-4 w-4" />
@@ -2421,7 +2421,7 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
 
   if (!q) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Skenario kasus belum tersedia.
       </div>
     );
@@ -2441,7 +2441,7 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold font-mono-data ${
               remainingSec <= 10
                 ? 'border-rose-300 bg-rose-50 text-rose-700'
-                : 'border-[#1F1B16]/12 bg-[#F6F7F2] text-[#1F1B16]'
+                : 'border-[#111827]/12 bg-[#F7F8FA] text-[#111827]'
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
@@ -2451,7 +2451,7 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
         onExit={onExit}
       />
 
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-6 space-y-4 shadow-sm">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 sm:p-6 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
             className="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold text-white"
@@ -2459,12 +2459,12 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
           >
             Analisis Kasus #{idx + 1}
           </span>
-          <span className="text-xs font-medium text-[#6E655A] tabular-nums">
+          <span className="text-xs font-medium text-[#6B7280] tabular-nums">
             Benar: {correctCount} · Salah: {wrongCount}
           </span>
         </div>
 
-        <h3 className="text-base sm:text-lg font-semibold text-[#1F1B16] leading-snug">
+        <h3 className="text-base sm:text-lg font-semibold text-[#111827] leading-snug">
           {q.prompt}
         </h3>
 
@@ -2475,7 +2475,7 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
             const isCorrect = opt.originalIndex === q.correctIndex;
             let bg = '#FFFFFF';
             let border = 'rgba(31,27,22,0.14)';
-            let txt = '#1F1B16';
+            let txt = '#111827';
             if (pickedOrig !== null) {
               if (isCorrect) {
                 bg = '#ECFDF5';
@@ -2487,7 +2487,7 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
                 txt = '#7F1D1D';
               } else {
                 bg = '#F9F9F6';
-                txt = '#6E655A';
+                txt = '#6B7280';
               }
             }
 
@@ -2497,7 +2497,7 @@ const ScenarioDecisionGame: React.FC<WordwallGameProps> = ({
                 type="button"
                 disabled={pickedOrig !== null}
                 onClick={() => handleChoose(opt.originalIndex)}
-                className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition hover:bg-[#F6F7F2] cursor-pointer disabled:cursor-default"
+                className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition hover:bg-[#F7F8FA] cursor-pointer disabled:cursor-default"
                 style={{ backgroundColor: bg, borderColor: border, color: txt }}
               >
                 <span
@@ -2572,7 +2572,7 @@ export const WordwallGameRouter: React.FC<WordwallGameProps> = (props) => {
       return <ScenarioDecisionGame {...props} />;
     default:
       return (
-        <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+        <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
           Tipe game belum didukung oleh router Wordwall.
         </div>
       );

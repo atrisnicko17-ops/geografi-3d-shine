@@ -429,9 +429,14 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
 
         {/* Block Test History */}
         <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <ClipboardCheck className="h-4 w-4 text-[#6B7280]" strokeWidth={1.6} />
-            <h3 className="text-sm font-semibold text-[#111827]">Riwayat Blok Tes</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ClipboardCheck className="h-4 w-4 text-[#6B7280]" strokeWidth={1.6} />
+              <h3 className="text-sm font-semibold text-[#111827]">Riwayat Blok Tes</h3>
+            </div>
+            <span className="rounded-md bg-[#F1F3F6] px-2.5 py-1 text-xs font-medium text-[#4B5563] tabular-nums">
+              Target nilai (KKM): 75
+            </span>
           </div>
           {loadingHistory ? (
             <p className="text-xs text-[#6B7280]">Memuat...</p>

@@ -141,7 +141,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       if (parts.length < 2) continue;
       const nisn = parts[0].replace(/\D/g, '');
       const fullName = parts[1];
-      const className = parts[2] || 'X-A';
+      const className = parts[2] || 'X-X';
       if (nisn.length < 4 || fullName.length < 2) continue;
       students.push({ nisn, fullName, className });
     }
@@ -221,7 +221,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-lg font-semibold text-[#1F1B16]">
+          <h3 className="text-lg font-semibold text-[#111827]">
             Kalender Resmi, Progres Bab &amp; Akun Siswa
           </h3>
           <p className="text-xs text-[#6B7280]">
@@ -231,7 +231,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
         <button
           type="button"
           onClick={() => void loadAll()}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/14 bg-white px-3 text-xs font-semibold text-[#1F1B16] hover:bg-[#F6F7F2] cursor-pointer"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#111827]/14 bg-white px-3 text-xs font-semibold text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Muat Ulang
@@ -239,8 +239,8 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       </div>
 
       {/* 1. Learning Progress Control */}
-      <section className="rounded-2xl border border-[#1F1B16]/10 bg-white p-5 space-y-4">
-        <h4 className="text-sm font-semibold text-[#1F1B16]">
+      <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-4">
+        <h4 className="text-sm font-semibold text-[#111827]">
           1. Kendali Progres Pembelajaran (7 Bab Kelas X)
         </h4>
         <div className="space-y-3">
@@ -249,7 +249,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             return (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#1F1B16]/10 bg-[#FAF9F5] p-3.5 space-y-2.5"
+                className="rounded-xl border border-[#111827]/10 bg-[#F7F8FA] p-3.5 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -257,15 +257,15 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                       className="h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: subj.accent }}
                     />
-                    <span className="text-xs font-semibold text-[#6E655A]">{subj.shortName}</span>
-                    <span className="text-sm font-semibold text-[#1F1B16]">
+                    <span className="text-xs font-semibold text-[#6B7280]">{subj.shortName}</span>
+                    <span className="text-sm font-semibold text-[#111827]">
                       {item.chapter_code}: {item.chapter_title}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => void handleSaveProgress(item)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#1F1B16] px-3 text-xs font-semibold text-white hover:bg-[#36312A] cursor-pointer"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#111827] px-3 text-xs font-semibold text-white hover:bg-[#36312A] cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
                     Simpan
@@ -286,14 +286,14 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                             : item.progress_pct || 50,
                       })
                     }
-                    className="min-h-[38px] rounded-lg border border-[#1F1B16]/14 bg-white px-2.5 text-xs"
+                    className="min-h-[38px] rounded-lg border border-[#111827]/14 bg-white px-2.5 text-xs"
                   >
                     <option value="NOT_STARTED">Terjadwal</option>
                     <option value="IN_PROGRESS">Berjalan</option>
                     <option value="COMPLETED">Selesai</option>
                   </select>
 
-                  <label className="flex items-center gap-2 text-xs text-[#5A5248] tabular-nums">
+                  <label className="flex items-center gap-2 text-xs text-[#4B5563] tabular-nums">
                     <input
                       type="range"
                       min={0}
@@ -305,7 +305,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                       }
                       className="w-full"
                     />
-                    <span className="w-9 text-right font-semibold text-[#1F1B16]">
+                    <span className="w-9 text-right font-semibold text-[#111827]">
                       {item.progress_pct}%
                     </span>
                   </label>
@@ -317,7 +317,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                       handleProgressField(item.id, { current_note: e.target.value })
                     }
                     placeholder="Catatan fokus pekan ini..."
-                    className="min-h-[38px] rounded-lg border border-[#1F1B16]/14 bg-white px-3 text-xs text-[#1F1B16]"
+                    className="min-h-[38px] rounded-lg border border-[#111827]/14 bg-white px-3 text-xs text-[#111827]"
                   />
                 </div>
               </div>
@@ -327,17 +327,17 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       </section>
 
       {/* 2. Official Calendar Manager */}
-      <section className="rounded-2xl border border-[#1F1B16]/10 bg-white p-5 space-y-4">
+      <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-[#5A5248]" />
-          <h4 className="text-sm font-semibold text-[#1F1B16]">
+          <Calendar className="h-4 w-4 text-[#4B5563]" />
+          <h4 className="text-sm font-semibold text-[#111827]">
             2. Kalender Resmi (Tampil ke Semua Siswa)
           </h4>
         </div>
 
         <form
           onSubmit={(e) => void handleAddEvent(e)}
-          className="rounded-xl border border-[#1F1B16]/10 bg-[#FAF9F5] p-4 grid grid-cols-1 md:grid-cols-6 gap-2.5"
+          className="rounded-xl border border-[#111827]/10 bg-[#F7F8FA] p-4 grid grid-cols-1 md:grid-cols-6 gap-2.5"
         >
           <input
             type="text"
@@ -345,12 +345,12 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             placeholder="Judul agenda (contoh: Blok Tes Bab 2)"
             value={evTitle}
             onChange={(e) => setEvTitle(e.target.value)}
-            className="md:col-span-2 min-h-[40px] rounded-lg border border-[#1F1B16]/14 bg-white px-3 text-xs"
+            className="md:col-span-2 min-h-[40px] rounded-lg border border-[#111827]/14 bg-white px-3 text-xs"
           />
           <select
             value={evSubject}
             onChange={(e) => setEvSubject(e.target.value as 'all' | SubjectId)}
-            className="min-h-[40px] rounded-lg border border-[#1F1B16]/14 bg-white px-2.5 text-xs"
+            className="min-h-[40px] rounded-lg border border-[#111827]/14 bg-white px-2.5 text-xs"
           >
             <option value="all">Lintas Mapel</option>
             <option value="geografi">Geografi</option>
@@ -360,7 +360,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
           <select
             value={evCat}
             onChange={(e) => setEvCat(e.target.value as CalendarCategory)}
-            className="min-h-[40px] rounded-lg border border-[#1F1B16]/14 bg-white px-2.5 text-xs"
+            className="min-h-[40px] rounded-lg border border-[#111827]/14 bg-white px-2.5 text-xs"
           >
             <option value="blok_tes">Blok Tes</option>
             <option value="tugas">Tugas</option>
@@ -372,39 +372,39 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             required
             value={evDate}
             onChange={(e) => setEvDate(e.target.value)}
-            className="min-h-[40px] rounded-lg border border-[#1F1B16]/14 bg-white px-2.5 text-xs"
+            className="min-h-[40px] rounded-lg border border-[#111827]/14 bg-white px-2.5 text-xs"
           />
           <input
             type="time"
             value={evTime}
             onChange={(e) => setEvTime(e.target.value)}
-            className="min-h-[40px] rounded-lg border border-[#1F1B16]/14 bg-white px-2.5 text-xs"
+            className="min-h-[40px] rounded-lg border border-[#111827]/14 bg-white px-2.5 text-xs"
           />
           <input
             type="text"
             placeholder="Catatan/instruksi tambahan (opsional)"
             value={evDesc}
             onChange={(e) => setEvDesc(e.target.value)}
-            className="md:col-span-5 min-h-[40px] rounded-lg border border-[#1F1B16]/14 bg-white px-3 text-xs"
+            className="md:col-span-5 min-h-[40px] rounded-lg border border-[#111827]/14 bg-white px-3 text-xs"
           />
           <button
             type="submit"
-            className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-[#1F1B16] px-3 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-[#111827] px-3 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Publikasikan
           </button>
         </form>
 
-        <div className="divide-y divide-[#1F1B16]/8">
+        <div className="divide-y divide-[#111827]/8">
           {events.map((ev) => (
             <div
               key={ev.id}
               className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
             >
               <div>
-                <span className="font-semibold text-[#1F1B16]">{ev.title}</span>
-                <span className="ml-2 text-[#6E655A] tabular-nums">
+                <span className="font-semibold text-[#111827]">{ev.title}</span>
+                <span className="ml-2 text-[#6B7280] tabular-nums">
                   {ev.event_date} {ev.event_time} · {ev.category} · {ev.subject_id}
                 </span>
               </div>
@@ -422,11 +422,11 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       </section>
 
       {/* 3. Registered Student Accounts, Bulk Import & Random PIN */}
-      <section className="rounded-2xl border border-[#1F1B16]/10 bg-white p-5 space-y-5">
+      <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-5">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-[#5A5248]" />
+          <Users className="h-4 w-4 text-[#4B5563]" />
           <div>
-            <h4 className="text-sm font-semibold text-[#1F1B16]">
+            <h4 className="text-sm font-semibold text-[#111827]">
               3. Kelola Akun Siswa ({students.length})
             </h4>
             <p className="text-[11px] text-[#6B7280]">
@@ -438,9 +438,9 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
         {/* Bulk Import Form */}
         <form
           onSubmit={(e) => void handleBulkImport(e)}
-          className="rounded-xl border border-[#1F1B16]/10 bg-[#FAF9F5] p-4 space-y-3"
+          className="rounded-xl border border-[#111827]/10 bg-[#F7F8FA] p-4 space-y-3"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#1F1B16]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#111827]">
             <Upload className="h-3.5 w-3.5" />
             <span>Impor Massal Siswa (format: NISN, Nama Lengkap, Kelas)</span>
           </div>
@@ -448,11 +448,11 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             rows={4}
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
-            placeholder={'0081112233, Andi Saputra, X-A\n0081112244, Maria Korwa, X-A\n0081112255\tBudi Santoso\tX-B'}
-            className="w-full rounded-lg border border-[#1F1B16]/14 bg-white p-3 font-mono text-xs focus:border-[#1F1B16] focus:outline-none"
+            placeholder={'0111166794, Nama Siswa 1, X-X\n0127877068, Nama Siswa 2, X-X\n3114167399\tNama Siswa 3\tX-X'}
+            className="w-full rounded-lg border border-[#111827]/14 bg-white p-3 font-mono text-xs focus:border-[#111827] focus:outline-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs text-[#4F473E] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-[#374151] cursor-pointer">
               <input
                 type="checkbox"
                 checked={bulkResetExisting}
@@ -463,7 +463,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             <button
               type="submit"
               disabled={bulkBusy}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#1F1B16] px-4 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#111827] px-4 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
             >
               <Shuffle className="h-3.5 w-3.5" />
               <span>{bulkBusy ? 'Memproses...' : 'Buat Akun & Acak PIN'}</span>
@@ -522,26 +522,26 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
         ) : null}
 
         {students.length === 0 ? (
-          <p className="text-xs text-[#6E655A]">
+          <p className="text-xs text-[#6B7280]">
             Belum ada akun siswa terdaftar. Gunakan formulir impor di atas untuk membuat akun NISN + PIN acak.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#1F1B16]/10 text-[#6E655A]">
+                <tr className="border-b border-[#111827]/10 text-[#6B7280]">
                   <th className="py-2 pr-3 font-medium">NISN (Username)</th>
                   <th className="py-2 pr-3 font-medium">Nama</th>
                   <th className="py-2 pr-3 font-medium">Kelas</th>
                   <th className="py-2 font-medium text-right">Aksi PIN &amp; Akun</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1F1B16]/8">
+              <tbody className="divide-y divide-[#111827]/8">
                 {students.map((st) => (
                   <tr key={st.nisn}>
                     <td className="py-2 pr-3 font-mono-data">{st.nisn}</td>
-                    <td className="py-2 pr-3 font-medium text-[#1F1B16]">{st.full_name}</td>
-                    <td className="py-2 pr-3 text-[#5A5248]">{st.class_name}</td>
+                    <td className="py-2 pr-3 font-medium text-[#111827]">{st.full_name}</td>
+                    <td className="py-2 pr-3 text-[#4B5563]">{st.class_name}</td>
                     <td className="py-2 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <input
@@ -555,12 +555,12 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                               [st.nisn]: e.target.value.replace(/\D/g, '').slice(0, 10),
                             }))
                           }
-                          className="w-20 rounded-md border border-[#1F1B16]/14 px-2 py-1 text-xs font-mono-data"
+                          className="w-20 rounded-md border border-[#111827]/14 px-2 py-1 text-xs font-mono-data"
                         />
                         <button
                           type="button"
                           onClick={() => void handleResetPin(st.nisn, st.full_name, false)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#1F1B16]/14 bg-[#F6F7F2] px-2 py-1 text-[11px] font-semibold text-[#1F1B16] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#111827]/14 bg-[#F7F8FA] px-2 py-1 text-[11px] font-semibold text-[#111827] cursor-pointer"
                         >
                           <KeyRound className="h-3 w-3" />
                           Set
@@ -568,7 +568,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                         <button
                           type="button"
                           onClick={() => void handleResetPin(st.nisn, st.full_name, true)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#1F1B16] px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#111827] px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
                         >
                           <Shuffle className="h-3 w-3" />
                           Acak

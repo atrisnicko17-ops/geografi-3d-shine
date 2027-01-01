@@ -522,7 +522,7 @@ export default function App() {
         {/* Clean Header with subtle 3px subject identity accent bar */}
         <header
           style={isSubjectView ? { borderBottomColor: activeSubjectMeta.accent, borderBottomWidth: 2 } : undefined}
-          className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E4E7EC] bg-white px-4 sm:px-6"
+          className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E4E7EC] bg-white px-4 sm:px-6"
         >
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -787,7 +787,7 @@ export default function App() {
       {/* Exact 5-Tab Mobile Bottom Navigation */}
       <nav
         aria-label={isTeacher ? 'Navigasi bawah guru' : 'Navigasi bawah siswa'}
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4E7EC] bg-white md:hidden pb-[env(safe-area-inset-bottom)]"
+        className="no-print fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4E7EC] bg-white md:hidden pb-[env(safe-area-inset-bottom)]"
       >
         {(
           [

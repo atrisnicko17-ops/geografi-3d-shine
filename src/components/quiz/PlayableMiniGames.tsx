@@ -188,7 +188,7 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
   const avatar = getAvatarById(avatarId);
 
   return (
-    <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3 sm:p-4 shadow-sm">
+    <div className="rounded-2xl border border-[#111827]/12 bg-white p-3 sm:p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="shrink-0">
@@ -207,26 +207,26 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
               >
                 {MECHANIC_LABELS[game.mechanic]}
               </span>
-              <span className="truncate text-xs sm:text-sm font-bold text-[#1F1B16]">
+              <span className="truncate text-xs sm:text-sm font-bold text-[#111827]">
                 {studentName || 'Penjelajah'}
                 {studentClass ? ` · ${studentClass}` : ''}
               </span>
             </div>
-            <p className="truncate text-[11px] sm:text-xs text-[#1F1B16]/65">{game.title}</p>
+            <p className="truncate text-[11px] sm:text-xs text-[#111827]/65">{game.title}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           {rightBadge}
-          <span className="inline-flex items-center gap-1 rounded-xl border border-[#1F1B16]/10 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-semibold text-[#1F1B16] tabular-nums">
-            <Clock className="h-3.5 w-3.5 text-[#1F1B16]/60" />
+          <span className="inline-flex items-center gap-1 rounded-xl border border-[#111827]/10 bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-semibold text-[#111827] tabular-nums">
+            <Clock className="h-3.5 w-3.5 text-[#111827]/60" />
             {formatElapsedMs(elapsedMs)}
           </span>
           {onExit && (
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#1F1B16]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#1F1B16]/75 transition hover:bg-[#F6F7F2] hover:text-[#1F1B16]"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#111827]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827]/75 transition hover:bg-[#F7F8FA] hover:text-[#111827]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Keluar</span>
@@ -236,10 +236,10 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
       </div>
 
       <div className="mt-3 flex items-center gap-3">
-        <span className="shrink-0 text-[11px] font-bold text-[#1F1B16]/70 tabular-nums">
+        <span className="shrink-0 text-[11px] font-bold text-[#111827]/70 tabular-nums">
           {statusLabel}
         </span>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F6F7F2] border border-[#1F1B16]/10">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F7F8FA] border border-[#111827]/10">
           <div
             className="h-full rounded-full transition-all duration-500 ease-out"
             style={{
@@ -271,13 +271,13 @@ const VillageDefenseScene: React.FC<{
           ? '#7DD3FC'
           : '#93C5FD';
   const skyGradBottom =
-    feedbackState === 'damaged' ? '#FEE2E2' : '#F6F7F2';
+    feedbackState === 'damaged' ? '#FEE2E2' : '#F7F8FA';
 
   const healthColor = health > 60 ? '#16A34A' : health > 30 ? '#D97706' : '#DC2626';
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-[#1F1B16]/12 bg-[#EDF6FC] shadow-inner ${
+      className={`relative overflow-hidden rounded-2xl border border-[#111827]/12 bg-[#EDF6FC] shadow-inner ${
         feedbackState === 'damaged' || (feedbackState === 'idle' && threatType === 'gempa')
           ? 'pm-shake'
           : ''
@@ -413,7 +413,7 @@ const VillageDefenseScene: React.FC<{
 
         {/* Evacuation shelter on left high ground */}
         <g transform="translate(48, 128)">
-          <rect x="0" y="10" width="44" height="24" rx="3" fill="#FFFFFF" stroke="#1F1B16" strokeWidth="1.5" />
+          <rect x="0" y="10" width="44" height="24" rx="3" fill="#FFFFFF" stroke="#111827" strokeWidth="1.5" />
           <path d="M-4 12 L22 -4 L48 12 Z" fill="#16A34A" />
           <rect x="16" y="20" width="12" height="14" fill="#15803D" />
           <rect x="-5" y="-21" width="54" height="14" rx="4" fill="#FFFFFF" fillOpacity="0.94" stroke="#15803D" strokeWidth="1" />
@@ -424,18 +424,18 @@ const VillageDefenseScene: React.FC<{
 
         {/* Coastal village houses */}
         <g transform="translate(260, 134)">
-          <rect x="0" y="12" width="32" height="22" rx="2" fill="#FFF7ED" stroke="#1F1B16" strokeWidth="1.2" />
+          <rect x="0" y="12" width="32" height="22" rx="2" fill="#FFF7ED" stroke="#111827" strokeWidth="1.2" />
           <path d="M-4 13 L16 -1 L36 13 Z" fill="#C84B31" />
           <rect x="12" y="22" width="8" height="12" fill="#7C2D12" />
         </g>
         <g transform="translate(308, 130)">
-          <rect x="0" y="12" width="36" height="26" rx="2" fill="#FFFFFF" stroke="#1F1B16" strokeWidth="1.2" />
+          <rect x="0" y="12" width="36" height="26" rx="2" fill="#FFFFFF" stroke="#111827" strokeWidth="1.2" />
           <path d="M-4 13 L18 -3 L40 13 Z" fill="#B45309" />
           <rect x="14" y="24" width="9" height="14" fill="#78350F" />
           <rect x="5" y="19" width="6" height="6" fill="#BAE6FD" />
         </g>
         <g transform="translate(360, 138)">
-          <rect x="0" y="10" width="28" height="19" rx="2" fill="#FFF7ED" stroke="#1F1B16" strokeWidth="1.2" />
+          <rect x="0" y="10" width="28" height="19" rx="2" fill="#FFF7ED" stroke="#111827" strokeWidth="1.2" />
           <path d="M-3 11 L14 -1 L31 11 Z" fill="#C84B31" />
           <rect x="10" y="18" width="7" height="11" fill="#7C2D12" />
         </g>
@@ -457,11 +457,11 @@ const VillageDefenseScene: React.FC<{
       </svg>
 
       {/* Bottom floating integrity meter strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1F1B16]/10 bg-white/95 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/10 bg-white/95 px-3 py-2 text-xs">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Heart className="h-4 w-4 shrink-0" style={{ color: healthColor }} fill={healthColor} />
-          <span className="font-bold text-[#1F1B16] shrink-0">Ketahanan Desa</span>
-          <div className="h-2.5 flex-1 max-w-[180px] overflow-hidden rounded-full bg-[#F6F7F2] border border-[#1F1B16]/10">
+          <span className="font-bold text-[#111827] shrink-0">Ketahanan Desa</span>
+          <div className="h-2.5 flex-1 max-w-[180px] overflow-hidden rounded-full bg-[#F7F8FA] border border-[#111827]/10">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{ width: `${health}%`, backgroundColor: healthColor }}
@@ -587,7 +587,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
 
   if (!current) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#1F1B16]/70">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#111827]/70">
         Data skenario Rescue Mission belum tersedia.
       </div>
     );
@@ -618,7 +618,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
             className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums ${
               timeLeft <= 6
                 ? 'border-[#DC2626]/30 bg-[#FEE2E2] text-[#B91C1C]'
-                : 'border-[#1F1B16]/10 bg-[#F6F7F2] text-[#1F1B16]'
+                : 'border-[#111827]/10 bg-[#F7F8FA] text-[#111827]'
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
@@ -634,13 +634,13 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
         feedbackState={feedbackState}
       />
 
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF1EE] border border-[#F3CFC6] px-3 py-1 text-xs font-bold text-[#C84B31]">
             <AlertTriangle className="h-3.5 w-3.5" />
             Gelombang {current.waveNumber}: {current.threatLabel}
           </span>
-          <div className="w-28 sm:w-36 h-2 overflow-hidden rounded-full bg-[#F6F7F2] border border-[#1F1B16]/10">
+          <div className="w-28 sm:w-36 h-2 overflow-hidden rounded-full bg-[#F7F8FA] border border-[#111827]/10">
             <div
               className="h-full rounded-full transition-all duration-1000 linear"
               style={{
@@ -651,11 +651,11 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
           </div>
         </div>
 
-        <p className="rounded-xl border border-[#1F1B16]/10 bg-[#F6F7F2] px-3.5 py-2.5 text-xs sm:text-sm text-[#1F1B16]/80">
+        <p className="rounded-xl border border-[#111827]/10 bg-[#F7F8FA] px-3.5 py-2.5 text-xs sm:text-sm text-[#111827]/80">
           {current.villageStatus}
         </p>
 
-        <h3 className="text-base sm:text-lg font-extrabold leading-snug text-[#1F1B16]">
+        <h3 className="text-base sm:text-lg font-extrabold leading-snug text-[#111827]">
           {current.prompt}
         </h3>
 
@@ -667,7 +667,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
 
             let borderColor = style.border;
             let bgColor = style.bg;
-            let textColor = '#1F1B16';
+            let textColor = '#111827';
 
             if (isAnswered) {
               if (isCorrectOpt) {
@@ -679,7 +679,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
                 bgColor = '#FEE2E2';
                 textColor = '#7F1D1D';
               } else {
-                bgColor = '#F6F7F2';
+                bgColor = '#F7F8FA';
                 borderColor = 'rgba(31,27,22,0.1)';
                 textColor = 'rgba(31,27,22,0.55)';
               }
@@ -728,14 +728,14 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
                 <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
               )}
               <div className="space-y-1">
-                <p className="text-sm font-extrabold text-[#1F1B16]">
+                <p className="text-sm font-extrabold text-[#111827]">
                   {isCorrectCurrent
                     ? 'Evakuasi berhasil! Perisai desa aktif.'
                     : timedOut
                       ? `Waktu habis! Ketahanan desa berkurang −${current.damageOnWrong}%.`
                       : `Tindakan kurang tepat! Ketahanan desa berkurang −${current.damageOnWrong}%.`}
                 </p>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#1F1B16]/85">
+                <p className="text-xs sm:text-sm leading-relaxed text-[#111827]/85">
                   {current.explanation}
                 </p>
               </div>
@@ -744,7 +744,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1F1B16] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1F1B16]/90"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#111827]/90"
               >
                 {index + 1 >= scenarios.length ? 'Lihat Hasil Misi' : 'Gelombang Berikutnya'}
                 <ArrowRight className="h-4 w-4" />
@@ -787,7 +787,7 @@ const AtmosphereAscentScene: React.FC<{
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-[#1F1B16]/12 shadow-inner"
+      className="relative overflow-hidden rounded-2xl border border-[#111827]/12 shadow-inner"
       style={{
         background: `linear-gradient(180deg, ${skyPalette.top} 0%, ${skyPalette.mid} 55%, ${skyPalette.bot} 100%)`,
       }}
@@ -922,7 +922,7 @@ const AtmosphereAscentScene: React.FC<{
             )}
 
             {/* Capsule / gondola */}
-            <rect x="-15" y="34" width="30" height="22" rx="6" fill="#FFFFFF" stroke="#1F1B16" strokeWidth="1.5" />
+            <rect x="-15" y="34" width="30" height="22" rx="6" fill="#FFFFFF" stroke="#111827" strokeWidth="1.5" />
             <text x="0" y="50" textAnchor="middle" fontSize="14">
               {avatar.emoji}
             </text>
@@ -943,7 +943,7 @@ const AtmosphereAscentScene: React.FC<{
       </div>
 
       {/* Bottom strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1F1B16]/10 bg-white px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/10 bg-white px-3 py-2 text-xs">
         <span className="inline-flex items-center gap-1.5 font-bold text-[#0B6FA4] min-w-0 break-words">
           <Wind className="h-3.5 w-3.5 shrink-0" />
           <span className="break-words">{stage.layerLabel}</span>
@@ -1049,7 +1049,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
 
   if (!current) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#1F1B16]/70">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#111827]/70">
         Data tahapan Balon Udara belum tersedia.
       </div>
     );
@@ -1080,7 +1080,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums ${
                 timeLeft <= 8
                   ? 'border-[#DC2626]/30 bg-[#FEE2E2] text-[#B91C1C]'
-                  : 'border-[#1F1B16]/10 bg-[#F6F7F2] text-[#1F1B16]'
+                  : 'border-[#111827]/10 bg-[#F7F8FA] text-[#111827]'
               }`}
             >
               <Clock className="h-3.5 w-3.5" />
@@ -1103,12 +1103,12 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
         feedbackState={feedbackState}
       />
 
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4 overflow-hidden">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF6FC] border border-[#C3DFEF] px-3 py-1 text-xs font-bold text-[#0B6FA4] max-w-full break-words">
             {current.layerLabel}
           </span>
-          <div className="w-28 sm:w-36 h-2 overflow-hidden rounded-full bg-[#F6F7F2] border border-[#1F1B16]/10 shrink-0">
+          <div className="w-28 sm:w-36 h-2 overflow-hidden rounded-full bg-[#F7F8FA] border border-[#111827]/10 shrink-0">
             <div
               className="h-full rounded-full transition-all duration-1000 linear"
               style={{
@@ -1119,7 +1119,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
           </div>
         </div>
 
-        <h3 className="text-base sm:text-lg font-extrabold leading-snug text-[#1F1B16] break-words">
+        <h3 className="text-base sm:text-lg font-extrabold leading-snug text-[#111827] break-words">
           {current.prompt}
         </h3>
 
@@ -1131,7 +1131,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
 
             let borderColor = style.border;
             let bgColor = style.bg;
-            let textColor = '#1F1B16';
+            let textColor = '#111827';
 
             if (isAnswered) {
               if (isCorrectOpt) {
@@ -1143,7 +1143,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
                 bgColor = '#FEE2E2';
                 textColor = '#7F1D1D';
               } else {
-                bgColor = '#F6F7F2';
+                bgColor = '#F7F8FA';
                 borderColor = 'rgba(31,27,22,0.1)';
                 textColor = 'rgba(31,27,22,0.55)';
               }
@@ -1194,14 +1194,14 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
                 <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309]" />
               )}
               <div className="space-y-1 min-w-0">
-                <p className="text-sm font-extrabold text-[#1F1B16] break-words">
+                <p className="text-sm font-extrabold text-[#111827] break-words">
                   {isCorrectCurrent
                     ? 'Burner menyala! Balon naik ke lapisan berikutnya.'
                     : timedOut
                       ? 'Waktu habis! Simak pembahasannya sebelum melanjutkan pendakian.'
                       : 'Balon sedikit oleng! Pelajari pembahasannya sebelum melanjutkan.'}
                 </p>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#1F1B16]/85 break-words">
+                <p className="text-xs sm:text-sm leading-relaxed text-[#111827]/85 break-words">
                   {current.explanation}
                 </p>
               </div>
@@ -1440,7 +1440,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
 
   if (!puzzle) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#1F1B16]/70">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#111827]/70">
         Konfigurasi puzzle pipa belum tersedia.
       </div>
     );
@@ -1562,7 +1562,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
       />
 
       {phase === 'puzzle' ? (
-        <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3.5 sm:p-5 shadow-sm space-y-4">
+        <div className="rounded-2xl border border-[#111827]/12 bg-white p-3.5 sm:p-5 shadow-sm space-y-4">
           {/* Legend strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
@@ -1648,7 +1648,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
                       <>
                         <PipeTileSvg kind={tile.kind} rotation={rot} flooded={flooded} />
                         {tile.label && (
-                          <span className="pointer-events-none absolute bottom-0.5 inset-x-0.5 truncate rounded bg-white/85 px-1 py-0.5 text-center text-[9px] sm:text-[10px] font-bold leading-none text-[#1F1B16]">
+                          <span className="pointer-events-none absolute bottom-0.5 inset-x-0.5 truncate rounded bg-white/85 px-1 py-0.5 text-center text-[9px] sm:text-[10px] font-bold leading-none text-[#111827]">
                             {tile.label}
                           </span>
                         )}
@@ -1684,7 +1684,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
             <button
               type="button"
               onClick={handleResetPuzzle}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1F1B16]/15 bg-[#F6F7F2] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#1F1B16]/80 transition hover:bg-[#EAECE4]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/15 bg-[#F7F8FA] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#111827]/80 transition hover:bg-[#EAECE4]"
             >
               <RotateCcw className="h-4 w-4" />
               Reset Pipa
@@ -1716,7 +1716,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
               <button
                 type="button"
                 onClick={handleStartQuestions}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#1F1B16] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1F1B16]/90"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#111827] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#111827]/90"
               >
                 Lanjut ke {questions.length} Soal Verifikasi
                 <ArrowRight className="h-4 w-4" />
@@ -1726,13 +1726,13 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
         </div>
       ) : (
         currentQuestion && (
-          <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-[#111827]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECF8F6] border border-[#BBE2DD] px-3 py-1 text-xs font-bold text-[#0D7A6F]">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Pipa Tersambung · Soal Verifikasi {qIndex + 1} dari {questions.length}
             </span>
 
-            <h3 className="text-base sm:text-lg font-extrabold leading-snug text-[#1F1B16]">
+            <h3 className="text-base sm:text-lg font-extrabold leading-snug text-[#111827]">
               {currentQuestion.prompt}
             </h3>
 
@@ -1745,7 +1745,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
 
                 let borderColor = style.border;
                 let bgColor = style.bg;
-                let textColor = '#1F1B16';
+                let textColor = '#111827';
 
                 if (isAnswered) {
                   if (isCorrectOpt) {
@@ -1757,7 +1757,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
                     bgColor = '#FEE2E2';
                     textColor = '#7F1D1D';
                   } else {
-                    bgColor = '#F6F7F2';
+                    bgColor = '#F7F8FA';
                     borderColor = 'rgba(31,27,22,0.1)';
                     textColor = 'rgba(31,27,22,0.55)';
                   }
@@ -1806,12 +1806,12 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
                     <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
                   )}
                   <div className="space-y-1">
-                    <p className="text-sm font-extrabold text-[#1F1B16]">
+                    <p className="text-sm font-extrabold text-[#111827]">
                       {selectedOrigIdx === currentQuestion.correctIndex
                         ? 'Tepat sekali!'
                         : 'Kurang tepat — simak pembahasannya:'}
                     </p>
-                    <p className="text-xs sm:text-sm leading-relaxed text-[#1F1B16]/85">
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#111827]/85">
                       {currentQuestion.explanation}
                     </p>
                   </div>

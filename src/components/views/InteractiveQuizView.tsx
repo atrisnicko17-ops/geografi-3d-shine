@@ -71,7 +71,7 @@ function getRankBadgeClass(rank: number): string {
   if (rank === 1) return 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40';
   if (rank === 2) return 'bg-[#F1F5F9] text-[#334155] border-[#94A3B8]/40';
   if (rank === 3) return 'bg-[#FFEDD5] text-[#9A3412] border-[#FB923C]/40';
-  return 'bg-[#F6F7F2] text-[#5A5248] border-[#1F1B16]/12';
+  return 'bg-[#F7F8FA] text-[#4B5563] border-[#111827]/12';
 }
 
 export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
@@ -244,11 +244,11 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
     return (
       <div
         ref={scrollRef}
-        className="h-full overflow-y-auto bg-[#F6F7F2] px-3 sm:px-6 py-4 sm:py-6"
+        className="h-full overflow-y-auto bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6"
       >
         <div className="mx-auto max-w-[1160px] space-y-3">
           {isSavingAttempt && (
-            <div className="rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#1F1B16]">
+            <div className="rounded-xl border border-[#111827]/12 bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#111827]">
               Menyimpan skor &amp; memperbarui papan peringkat lokal...
             </div>
           )}
@@ -307,7 +307,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
     return (
       <div
         ref={scrollRef}
-        className="h-full overflow-y-auto bg-[#F6F7F2] px-3 sm:px-6 py-4 sm:py-6"
+        className="h-full overflow-y-auto bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6"
       >
         <div className="mx-auto max-w-[1120px]">
           <QuizResultReview
@@ -325,7 +325,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
   // MODE 3: LOBI KUIS INTERAKTIF (Daylight Atlas)
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto bg-[#F6F7F2] text-[#1F1B16]">
+    <div ref={scrollRef} className="h-full overflow-y-auto bg-[#F7F8FA] text-[#111827]">
       <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Header Hero Ringkas & Tab Sub-Menu Bab */}
         <section
@@ -345,19 +345,19 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                   <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Kuis Interaktif</span>
                 </span>
-                <span className="rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#5A5248]">
+                <span className="rounded-lg border border-[#111827]/12 bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#4B5563]">
                   {showAllSpheres
                     ? `Menampilkan ${subjectGames.length} Game (Semua Bab)`
                     : `${activeMeta.babLabel} · ${activeMeta.label} (${sphereGames.length} game)`}
                 </span>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1F1B16]">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111827]">
                 {showAllSpheres
                   ? 'Semua Game Mapel Ini'
                   : `Arena Kuis ${activeMeta.label}`}
               </h2>
-              <p className="text-sm text-[#4F473E] max-w-2xl leading-relaxed">
+              <p className="text-sm text-[#374151] max-w-2xl leading-relaxed">
                 {showAllSpheres
                   ? `Pilih salah satu dari ${subjectGames.length} game interaktif pada mata pelajaran ini.`
                   : activeMeta.tagline}
@@ -365,8 +365,8 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
-                <span className="block text-[11px] font-medium text-[#6E655A]">
+              <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
+                <span className="block text-[11px] font-medium text-[#6B7280]">
                   Game Bab Ini
                 </span>
                 <span
@@ -376,11 +376,11 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                   {showAllSpheres ? subjectGames.length : sphereGames.length}
                 </span>
               </div>
-              <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
-                <span className="block text-[11px] font-medium text-[#6E655A]">
+              <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-center min-w-[92px]">
+                <span className="block text-[11px] font-medium text-[#6B7280]">
                   Rekor Lokal
                 </span>
-                <span className="text-lg font-bold text-[#1F1B16] tabular-nums">
+                <span className="text-lg font-bold text-[#111827] tabular-nums">
                   {getAttemptsBySphere(activeSphere).length}
                 </span>
               </div>
@@ -388,7 +388,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
           </div>
 
           {/* Sub-Menu Switcher: Pisah Tegas Litosfer / Atmosfer / Hidrosfer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#1F1B16]/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#111827]/10">
             <div
               role="tablist"
               aria-label="Pilih Bab Kuis Geosfer"
@@ -416,7 +416,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                     className={`inline-flex items-center gap-2 min-h-[40px] rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                       isSelected
                         ? 'shadow-sm'
-                        : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#4F473E] hover:text-[#1F1B16]'
+                        : 'border-[#111827]/12 bg-[#FFFFFF] text-[#374151] hover:text-[#111827]'
                     }`}
                   >
                     <span
@@ -439,8 +439,8 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
               onClick={() => setShowAllSpheres((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 min-h-[38px] rounded-xl border px-3 text-xs font-medium transition-colors cursor-pointer ${
                 showAllSpheres
-                  ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F6F7F2]'
-                  : 'border-[#1F1B16]/15 bg-[#FFFFFF]/80 text-[#5A5248] hover:text-[#1F1B16]'
+                  ? 'border-[#111827] bg-[#111827] text-[#F7F8FA]'
+                  : 'border-[#111827]/15 bg-[#FFFFFF]/80 text-[#4B5563] hover:text-[#111827]'
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -467,8 +467,8 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                   key={game.id}
                   className={`group flex flex-col justify-between rounded-2xl border p-5 transition-all ${
                     locked
-                      ? 'border-[#1F1B16]/12 bg-[#F2F3EE] opacity-85'
-                      : 'border-[#1F1B16]/12 bg-[#FFFFFF] shadow-[0_1px_3px_rgba(31,27,22,0.04)] hover:border-[#1F1B16]/25 hover:shadow-[0_6px_18px_rgba(31,27,22,0.07)]'
+                      ? 'border-[#111827]/12 bg-[#F2F3EE] opacity-85'
+                      : 'border-[#111827]/12 bg-[#FFFFFF] shadow-[0_1px_3px_rgba(31,27,22,0.04)] hover:border-[#111827]/25 hover:shadow-[0_6px_18px_rgba(31,27,22,0.07)]'
                   }`}
                 >
                   <div className="space-y-3">
@@ -494,7 +494,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                           </span>
                         )}
                         {showAllSpheres && (
-                          <span className="rounded-lg border border-[#1F1B16]/10 bg-[#F6F7F2] px-2 py-0.5 text-[11px] font-medium text-[#5A5248]">
+                          <span className="rounded-lg border border-[#111827]/10 bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
                             {sphereMeta.label}
                           </span>
                         )}
@@ -513,26 +513,26 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
                     {/* Judul & Deskripsi */}
                     <div className="space-y-1">
-                      <h3 className="text-base font-bold leading-snug text-[#1F1B16]">
+                      <h3 className="text-base font-bold leading-snug text-[#111827]">
                         {game.title}
                       </h3>
-                      <p className="text-xs font-medium text-[#6E655A]">
+                      <p className="text-xs font-medium text-[#6B7280]">
                         {game.subtitle}
                       </p>
-                      <p className="text-xs text-[#4F473E] leading-relaxed pt-1 line-clamp-3">
+                      <p className="text-xs text-[#374151] leading-relaxed pt-1 line-clamp-3">
                         {game.description}
                       </p>
                     </div>
 
                     {/* Meta: Estimasi Waktu & Jumlah Soal */}
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#5A5248] pt-1">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#4B5563] pt-1">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-[#6E655A]" aria-hidden="true" />
+                        <Clock className="h-3.5 w-3.5 text-[#6B7280]" aria-hidden="true" />
                         <span>~{game.estimatedMinutes} menit</span>
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <HelpCircle
-                          className="h-3.5 w-3.5 text-[#6E655A]"
+                          className="h-3.5 w-3.5 text-[#6B7280]"
                           aria-hidden="true"
                         />
                         <span>{game.questionCount} soal</span>
@@ -541,21 +541,21 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
                     {/* Rekor Terbaik Lokal (jika sudah pernah dimainkan) */}
                     {best ? (
-                      <div className="rounded-xl border border-[#1F1B16]/10 bg-[#F6F7F2] px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[#4F473E] min-w-0">
+                      <div className="rounded-xl border border-[#111827]/10 bg-[#F7F8FA] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#374151] min-w-0">
                           <Trophy
                             className="h-3.5 w-3.5 shrink-0 text-[#B06B00]"
                             aria-hidden="true"
                           />
                           <span className="truncate">Terbaik: {best.studentName}</span>
                         </span>
-                        <span className="font-semibold text-[#1F1B16] tabular-nums shrink-0">
+                        <span className="font-semibold text-[#111827] tabular-nums shrink-0">
                           {best.correctCount}/{best.totalQuestions} ·{' '}
                           {formatElapsedMs(best.elapsedMs)}
                         </span>
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-dashed border-[#1F1B16]/15 bg-[#F6F7F2]/60 px-3 py-2 text-xs text-[#6E655A]">
+                      <div className="rounded-xl border border-dashed border-[#111827]/15 bg-[#F7F8FA]/60 px-3 py-2 text-xs text-[#6B7280]">
                         Belum ada rekor lokal — jadilah peringkat #1!
                       </div>
                     )}
@@ -566,7 +566,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                     <button
                       type="button"
                       disabled
-                      className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#1F1B16]/15 bg-[#E6E8E1] px-4 py-2.5 text-sm font-semibold text-[#5A5248] cursor-not-allowed"
+                      className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#111827]/15 bg-[#E6E8E1] px-4 py-2.5 text-sm font-semibold text-[#4B5563] cursor-not-allowed"
                     >
                       <Lock className="h-4 w-4" aria-hidden="true" />
                       <span>Terkunci · Menunggu Guru</span>
@@ -591,7 +591,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
         {/* Papan Peringkat Lokal Bab Aktif (Benar Terbanyak + Tercepat) */}
         <section
           aria-label={`Papan Peringkat Lokal ${activeMeta.label}`}
-          className="rounded-2xl border border-[#1F1B16]/12 bg-[#FFFFFF] p-5 sm:p-6 space-y-4"
+          className="rounded-2xl border border-[#111827]/12 bg-[#FFFFFF] p-5 sm:p-6 space-y-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -606,10 +606,10 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                 <Trophy className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h3 className="text-base font-bold text-[#1F1B16]">
+                <h3 className="text-base font-bold text-[#111827]">
                   Papan Peringkat Lokal · {activeMeta.label}
                 </h3>
-                <p className="text-xs text-[#6E655A]">
+                <p className="text-xs text-[#6B7280]">
                   Urutan otomatis: jawaban benar terbanyak, lalu waktu penyelesaian tercepat.
                 </p>
               </div>
@@ -623,7 +623,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                 id="quiz-leaderboard-filter"
                 value={leaderboardGameFilter}
                 onChange={(e) => setLeaderboardGameFilter(e.target.value)}
-                className="w-full min-h-[38px] rounded-xl border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 text-xs font-medium text-[#1F1B16] focus:outline-none focus:ring-2 focus:ring-[#1F1B16]/20"
+                className="w-full min-h-[38px] rounded-xl border border-[#111827]/15 bg-[#F7F8FA] px-3 text-xs font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#111827]/20"
               >
                 <option value="ALL">Semua Game {activeMeta.label}</option>
                 {sphereGames.map((g) => (
@@ -636,12 +636,12 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
           </div>
 
           {sphereLeaderboard.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#1F1B16]/15 bg-[#F6F7F2]/60 px-4 py-8 text-center space-y-1">
-              <Users className="h-6 w-6 mx-auto text-[#6E655A]/70" aria-hidden="true" />
-              <p className="text-sm font-medium text-[#4F473E]">
+            <div className="rounded-xl border border-dashed border-[#111827]/15 bg-[#F7F8FA]/60 px-4 py-8 text-center space-y-1">
+              <Users className="h-6 w-6 mx-auto text-[#6B7280]/70" aria-hidden="true" />
+              <p className="text-sm font-medium text-[#374151]">
                 Belum ada skor tercatat untuk {activeMeta.label}.
               </p>
-              <p className="text-xs text-[#6E655A]">
+              <p className="text-xs text-[#6B7280]">
                 Pilih salah satu game di atas dan masukkan nama lengkapmu untuk masuk peringkat!
               </p>
             </div>
@@ -649,7 +649,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-[#1F1B16]/10 text-[11px] font-semibold uppercase tracking-wide text-[#6E655A]">
+                  <tr className="border-b border-[#111827]/10 text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
                     <th className="py-2.5 pr-3">Peringkat</th>
                     <th className="py-2.5 px-3">Siswa</th>
                     <th className="py-2.5 px-3">Game</th>
@@ -657,12 +657,12 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                     <th className="py-2.5 pl-3 text-right">Waktu</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1F1B16]/8">
+                <tbody className="divide-y divide-[#111827]/8">
                   {sphereLeaderboard.slice(0, 10).map((entry, idx) => {
                     const rank = idx + 1;
                     const avatar = getAvatarById(entry.avatarId);
                     return (
-                      <tr key={entry.id} className="hover:bg-[#F6F7F2]/70 transition-colors">
+                      <tr key={entry.id} className="hover:bg-[#F7F8FA]/70 transition-colors">
                         <td className="py-2.5 pr-3 whitespace-nowrap">
                           <span
                             className={`inline-flex h-7 min-w-[32px] items-center justify-center rounded-lg border px-2 text-xs font-bold tabular-nums ${getRankBadgeClass(
@@ -682,29 +682,29 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
                               className="shrink-0"
                             />
                             <div className="min-w-0">
-                              <span className="block truncate font-semibold text-[#1F1B16]">
+                              <span className="block truncate font-semibold text-[#111827]">
                                 {entry.studentName}
                               </span>
                               {entry.studentClass && (
-                                <span className="block text-[11px] text-[#6E655A]">
+                                <span className="block text-[11px] text-[#6B7280]">
                                   {entry.studentClass}
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-xs text-[#4F473E] max-w-[220px] truncate">
+                        <td className="py-2.5 px-3 text-xs text-[#374151] max-w-[220px] truncate">
                           {entry.gameTitle}
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
-                          <span className="font-bold text-[#1F1B16]">
+                          <span className="font-bold text-[#111827]">
                             {entry.correctCount}/{entry.totalQuestions}
                           </span>
-                          <span className="ml-1.5 text-[11px] text-[#6E655A]">
+                          <span className="ml-1.5 text-[11px] text-[#6B7280]">
                             ({entry.scorePercent}%)
                           </span>
                         </td>
-                        <td className="py-2.5 pl-3 text-right whitespace-nowrap text-xs font-semibold text-[#4F473E] tabular-nums">
+                        <td className="py-2.5 pl-3 text-right whitespace-nowrap text-xs font-semibold text-[#374151] tabular-nums">
                           {formatElapsedMs(entry.elapsedMs)}
                         </td>
                       </tr>

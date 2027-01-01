@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Film, RefreshCw, Search, User, X } from 'lucide-react';
+import { BookOpen, Film, Printer, RefreshCw, Search, User, X } from 'lucide-react';
 import {
   adminGetStudentActivity,
   type AdminActivitySnapshot,
@@ -105,18 +105,28 @@ export const AdminStudentActivityTab: React.FC = () => {
             Durasi tonton video, progres baca materi, kuis, dan Blok Tes per siswa.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadData()}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Muat ulang</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 no-print">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Cetak / PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Muat ulang</span>
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5 no-print">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
           <Search className="h-3.5 w-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
           <input

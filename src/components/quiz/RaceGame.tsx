@@ -290,7 +290,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
 
   if (!current) {
     return (
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-6 text-center text-sm text-[#5A5248]">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-6 text-center text-sm text-[#4B5563]">
         Soal Balap Geosfer belum tersedia.
       </div>
     );
@@ -325,7 +325,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
       `}</style>
 
       {/* Top HUD */}
-      <div className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3 sm:p-4 shadow-sm">
+      <div className="rounded-2xl border border-[#111827]/12 bg-white p-3 sm:p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="shrink-0">
@@ -345,16 +345,16 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                   <Zap className="h-3 w-3" />
                   {MECHANIC_LABELS[game.mechanic]}
                 </span>
-                <span className="truncate text-sm font-bold text-[#1F1B16]">
+                <span className="truncate text-sm font-bold text-[#111827]">
                   {studentName || 'Penjelajah'}
                 </span>
                 {studentClass ? (
-                  <span className="rounded-md bg-[#ECEEE8] px-1.5 py-0.5 text-[11px] font-medium text-[#5A5248]">
+                  <span className="rounded-md bg-[#F1F3F6] px-1.5 py-0.5 text-[11px] font-medium text-[#4B5563]">
                     {studentClass}
                   </span>
                 ) : null}
               </div>
-              <p className="truncate text-xs text-[#6E655A]">{game.title}</p>
+              <p className="truncate text-xs text-[#6B7280]">{game.title}</p>
             </div>
           </div>
 
@@ -362,9 +362,9 @@ export const RaceGame: React.FC<RaceGameProps> = ({
             <span
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold border"
               style={{
-                backgroundColor: playerRank === 1 ? '#FEF3C7' : '#F6F7F2',
+                backgroundColor: playerRank === 1 ? '#FEF3C7' : '#F7F8FA',
                 borderColor: playerRank === 1 ? '#F59E0B' : 'rgba(31,27,22,0.14)',
-                color: playerRank === 1 ? '#92400E' : '#1F1B16',
+                color: playerRank === 1 ? '#92400E' : '#111827',
               }}
             >
               <Trophy className="h-3.5 w-3.5" />
@@ -388,8 +388,8 @@ export const RaceGame: React.FC<RaceGameProps> = ({
               {wrongCount}
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F7F2] border border-[#1F1B16]/12 px-2.5 py-1 text-xs font-semibold text-[#1F1B16] font-mono-data">
-              <Clock className="h-3.5 w-3.5 text-[#5A5248]" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8FA] border border-[#111827]/12 px-2.5 py-1 text-xs font-semibold text-[#111827] font-mono-data">
+              <Clock className="h-3.5 w-3.5 text-[#4B5563]" />
               {formatElapsedMs(elapsedMs)}
             </span>
 
@@ -397,7 +397,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="inline-flex items-center gap-1 rounded-full border border-[#1F1B16]/14 bg-white px-2.5 py-1 text-xs font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-[#111827]/14 bg-white px-2.5 py-1 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Keluar</span>
@@ -408,10 +408,10 @@ export const RaceGame: React.FC<RaceGameProps> = ({
       </div>
 
       {/* Horizontal Race Track (START -> FINISH) */}
-      <section className="rounded-2xl border border-[#1F1B16]/12 bg-white p-3.5 sm:p-4 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#6E655A] mb-2.5">
+      <section className="rounded-2xl border border-[#111827]/12 bg-white p-3.5 sm:p-4 shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#6B7280] mb-2.5">
           <span>START</span>
-          <span className="inline-flex items-center gap-1 text-[#1F1B16]">
+          <span className="inline-flex items-center gap-1 text-[#111827]">
             <Flag className="h-3.5 w-3.5" />
             FINISH ({idx + (isAnswered ? 1 : 0)}/{questions.length} Soal)
           </span>
@@ -424,7 +424,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
             className="pointer-events-none absolute top-0 bottom-0 right-2 w-2 rounded-sm opacity-80"
             style={{
               backgroundImage:
-                'repeating-linear-gradient(0deg, #1F1B16 0px, #1F1B16 6px, #FFFFFF 6px, #FFFFFF 12px)',
+                'repeating-linear-gradient(0deg, #111827 0px, #111827 6px, #FFFFFF 6px, #FFFFFF 12px)',
             }}
           />
 
@@ -444,7 +444,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                 className={`relative rounded-xl border px-2.5 py-2 pr-6 transition-colors ${
                   racer.isPlayer
                     ? 'border-2 bg-[#FDFCFA]'
-                    : 'border-[#1F1B16]/10 bg-[#F6F7F2]'
+                    : 'border-[#111827]/10 bg-[#F7F8FA]'
                 }`}
                 style={
                   racer.isPlayer ? { borderColor: game.accentColor } : undefined
@@ -452,7 +452,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
               >
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="truncate text-xs font-bold text-[#1F1B16]">
+                    <span className="truncate text-xs font-bold text-[#111827]">
                       {racer.name}
                     </span>
                     {racer.isPlayer ? (
@@ -463,7 +463,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                         Kamu
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold text-[#6E655A] shrink-0">
+                      <span className="text-[10px] font-semibold text-[#6B7280] shrink-0">
                         AI
                       </span>
                     )}
@@ -474,13 +474,13 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <span className="text-[11px] font-bold font-mono-data text-[#5A5248] shrink-0">
+                  <span className="text-[11px] font-bold font-mono-data text-[#4B5563] shrink-0">
                     {pct}%
                   </span>
                 </div>
 
                 {/* Track Rail + Moving Avatar */}
-                <div className="relative h-9 rounded-full bg-[#ECEEE8] border border-[#1F1B16]/10">
+                <div className="relative h-9 rounded-full bg-[#F1F3F6] border border-[#111827]/10">
                   {/* Filled track progress */}
                   <div
                     className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out"
@@ -492,7 +492,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                     }}
                   />
                   {/* Lane center dashed line */}
-                  <div className="pointer-events-none absolute inset-x-3 top-1/2 border-t border-dashed border-[#1F1B16]/20" />
+                  <div className="pointer-events-none absolute inset-x-3 top-1/2 border-t border-dashed border-[#111827]/20" />
 
                   {/* Racer SVG avatar token */}
                   <div
@@ -517,17 +517,17 @@ export const RaceGame: React.FC<RaceGameProps> = ({
       </section>
 
       {/* Active Question Card */}
-      <section className="rounded-2xl border border-[#1F1B16]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+      <section className="rounded-2xl border border-[#111827]/12 bg-white p-4 sm:p-5 shadow-sm space-y-4">
         <div>
           <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-            <span className="text-[#5A5248]">
+            <span className="text-[#4B5563]">
               Tantangan {idx + 1} dari {questions.length}
             </span>
             <span className="font-mono-data" style={{ color: timerColor }}>
               {(remainingMs / 1000).toFixed(1)} dtk
             </span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ECEEE8]">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1F3F6]">
             <div
               className="h-full rounded-full transition-[width] duration-100 linear"
               style={{ width: `${timePct}%`, backgroundColor: timerColor }}
@@ -535,7 +535,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
           </div>
         </div>
 
-        <h3 className="text-base sm:text-xl font-bold text-[#1F1B16] leading-snug break-words">
+        <h3 className="text-base sm:text-xl font-bold text-[#111827] leading-snug break-words">
           {current.prompt}
         </h3>
 
@@ -562,7 +562,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                     ? '#F9FAF7'
                     : style.bg,
                   borderColor: isPicked
-                    ? '#1F1B16'
+                    ? '#111827'
                     : isAnswered
                     ? 'rgba(31,27,22,0.1)'
                     : style.border,
@@ -572,12 +572,12 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
                   style={{
-                    backgroundColor: isPicked ? '#1F1B16' : style.labelBg,
+                    backgroundColor: isPicked ? '#111827' : style.labelBg,
                   }}
                 >
                   {style.key}
                 </span>
-                <span className="text-xs sm:text-sm font-semibold text-[#1F1B16] leading-snug break-words min-w-0">
+                <span className="text-xs sm:text-sm font-semibold text-[#111827] leading-snug break-words min-w-0">
                   {opt.text}
                 </span>
               </button>
@@ -586,23 +586,23 @@ export const RaceGame: React.FC<RaceGameProps> = ({
         </div>
 
         {isAnswered ? (
-          <div className="rounded-2xl border border-[#1F1B16]/12 bg-[#F6F7F2] p-4 animate-panel-in text-[#1F1B16]">
+          <div className="rounded-2xl border border-[#111827]/12 bg-[#F7F8FA] p-4 animate-panel-in text-[#111827]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm flex items-center gap-1.5">
                   {timedOut ? (
                     <>
-                      <Clock className="h-4 w-4 text-[#6E655A]" />
+                      <Clock className="h-4 w-4 text-[#6B7280]" />
                       <span>Waktu habis — jawaban dilewati.</span>
                     </>
                   ) : (
                     <>
-                      <Zap className="h-4 w-4 text-[#1F1B16]" />
+                      <Zap className="h-4 w-4 text-[#111827]" />
                       <span>Jawaban tersimpan · Posisi sementara #{playerRank}/4</span>
                     </>
                   )}
                 </p>
-                <p className="mt-1 text-xs text-[#6E655A]">
+                <p className="mt-1 text-xs text-[#6B7280]">
                   Kunci jawaban dan pembahasan lengkap dibuka setelah seluruh soal selesai.
                 </p>
               </div>

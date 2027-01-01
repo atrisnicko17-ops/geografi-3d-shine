@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Clock, ExternalLink, Film, Play } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, ExternalLink, FileText, Film, Play } from 'lucide-react';
 import { LEARNING_VIDEOS, type VideoId } from '../../data/videosData';
 import { reportStudentActivity } from '../../services/portalService';
 import { SUBJECT_META, type SubjectId } from '../../types/portal';
@@ -22,10 +22,12 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
       : subjectVideos[0]?.id ?? 'litosfer';
 
   const [selectedId, setSelectedId] = useState<VideoId>(fallbackId);
+  const [showTextSummary, setShowTextSummary] = useState<boolean>(false);
   const lastReportedAtRef = useRef<number>(0);
 
   useEffect(() => {
     setSelectedId(fallbackId);
+    setShowTextSummary(false);
   }, [fallbackId]);
 
   const activeVideo =
@@ -101,13 +103,61 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
               </video>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[#6B7280] tabular-nums">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5" />
-                {activeVideo.duration}
-              </span>
-              <span>{activeVideo.sizeLabel}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280] tabular-nums">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5" />
+                  {activeVideo.duration}
+                </span>
+                <span>{activeVideo.sizeLabel}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTextSummary((v) => !v)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+              >
+                <FileText className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+                <span>Rangkuman Teks Hemat Kuota (1 Halaman)</span>
+                {showTextSummary ? (
+                  <ChevronUp className="h-3.5 w-3.5 text-[#6B7280]" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 text-[#6B7280]" />
+                )}
+              </button>
             </div>
+
+            {showTextSummary ? (
+              <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
+                <div className="border-b border-[#F1F3F6] pb-3">
+                  <p className="text-[11px] font-semibold" style={{ color: meta.ink }}>
+                    Mode Hemat Kuota · {activeVideo.babLabel} {activeVideo.title}
+                  </p>
+                  <p className="mt-1 text-xs text-[#4B5563] leading-relaxed">
+                    Baca rangkuman inti seluruh naskah video tanpa memutar file MP4 ({activeVideo.sizeLabel}).
+                  </p>
+                </div>
+                <div className="space-y-4">
+                  {activeVideo.textSummarySections.map((sec) => (
+                    <div key={sec.heading} className="space-y-1.5">
+                      <h4 className="text-xs sm:text-sm font-semibold text-[#111827]">
+                        {sec.heading}
+                      </h4>
+                      <ul className="space-y-1.5 text-xs sm:text-sm text-[#374151] leading-relaxed">
+                        {sec.points.map((pt, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <span
+                              className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: meta.accent }}
+                            />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
           </div>
 
           <aside className="lg:col-span-4 rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">

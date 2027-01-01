@@ -635,7 +635,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
   return (
     <>
       <aside
-        className={`hidden lg:block shrink-0 h-screen sticky top-0 transition-[width] duration-150 ease-out ${
+        className={`no-print hidden lg:block shrink-0 h-screen sticky top-0 transition-[width] duration-150 ease-out ${
           collapsed ? 'w-[68px]' : 'w-[252px]'
         }`}
       >
@@ -643,7 +643,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="no-print fixed inset-0 z-50 lg:hidden flex">
           <div
             onClick={onCloseMobile}
             className="fixed inset-0 bg-[#111827]/40 touch-none"

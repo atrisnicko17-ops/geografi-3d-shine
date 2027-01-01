@@ -43,7 +43,7 @@ const FILTER_OPTIONS: ReadonlyArray<{
   label: string;
   color: string;
 }> = [
-  { id: 'semua', label: 'Semua', color: '#1F1B16' },
+  { id: 'semua', label: 'Semua', color: '#111827' },
   { id: 'litosfer', label: 'Litosfer', color: '#C84B31' },
   { id: 'atmosfer', label: 'Atmosfer', color: '#0B6FA4' },
   { id: 'hidrosfer', label: 'Hidrosfer', color: '#0D7A6F' },
@@ -147,7 +147,7 @@ const SvgOrgBox: React.FC<SvgOrgBoxProps> = ({
           width={width}
           height={height}
           rx={10}
-          fill="#1F1B16"
+          fill="#111827"
           fillOpacity={0.04}
         />
         {/* Card body */}
@@ -179,7 +179,7 @@ const SvgOrgBox: React.FC<SvgOrgBoxProps> = ({
           width={badgeWidth}
           height={16}
           rx={4}
-          fill={dashed ? '#E4EFF1' : '#ECEEE8'}
+          fill={dashed ? '#E4EFF1' : '#F1F3F6'}
         />
         <text
           x={x + 19}
@@ -217,7 +217,7 @@ const SvgOrgBox: React.FC<SvgOrgBoxProps> = ({
         <text
           x={x + 14}
           y={titleY}
-          fill="#1F1B16"
+          fill="#111827"
           fontSize={12.5}
           fontWeight={700}
           fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -233,7 +233,7 @@ const SvgOrgBox: React.FC<SvgOrgBoxProps> = ({
         <text
           x={x + 14}
           y={leaderY}
-          fill={node.leaderName ? '#3D3730' : '#6E655A'}
+          fill={node.leaderName ? '#3D3730' : '#6B7280'}
           fontSize={9.6}
           fontWeight={node.leaderName ? 600 : 500}
           fontStyle={node.leaderName ? 'normal' : 'italic'}
@@ -266,7 +266,7 @@ const SvgOrgBox: React.FC<SvgOrgBoxProps> = ({
           y1={y + height - 20}
           x2={x + width - 14}
           y2={y + height - 20}
-          stroke="#1F1B16"
+          stroke="#111827"
           strokeOpacity={0.07}
           strokeWidth={1}
         />
@@ -307,7 +307,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
   return (
     <article
       className={`interactive-card flex flex-col justify-between gap-3 rounded-2xl border bg-[#FFFFFF] p-4 sm:p-5 ${
-        isKotama ? 'border-dashed border-[#0D7A6F]/45' : 'border-[#1F1B16]/12'
+        isKotama ? 'border-dashed border-[#0D7A6F]/45' : 'border-[#111827]/12'
       }`}
     >
       <div className="space-y-2.5">
@@ -315,7 +315,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             className={`font-mono-data rounded px-2 py-0.5 text-[10px] font-semibold ${
-              isKotama ? 'bg-[#E4EFF1] text-[#0D5E63]' : 'bg-[#ECEEE8] text-[#524B42]'
+              isKotama ? 'bg-[#E4EFF1] text-[#0D5E63]' : 'bg-[#F1F3F6] text-[#524B42]'
             }`}
           >
             {node.roleTitle}
@@ -330,24 +330,24 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
 
         {/* Full agency name */}
         <div>
-          <h4 className="text-sm sm:text-[15px] font-semibold text-[#1F1B16] leading-snug">
+          <h4 className="text-sm sm:text-[15px] font-semibold text-[#111827] leading-snug">
             {node.agencyName}
           </h4>
-          <p className="mt-0.5 text-[11px] text-[#6E655A]">{node.parentBody}</p>
+          <p className="mt-0.5 text-[11px] text-[#6B7280]">{node.parentBody}</p>
         </div>
 
         {/* Leader name & title — NEVER truncated */}
-        <div className="flex items-start gap-2 text-xs text-[#1F1B16] border-t border-[#1F1B16]/8 pt-2.5">
+        <div className="flex items-start gap-2 text-xs text-[#111827] border-t border-[#111827]/8 pt-2.5">
           <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#166534] mt-0.5" />
           <div className="leading-snug">
             {node.leaderName ? (
               <>
-                <span className="font-semibold text-[#1F1B16]">{node.leaderName}</span>
-                <span className="block text-[11px] text-[#6E655A]">{node.leaderTitle}</span>
+                <span className="font-semibold text-[#111827]">{node.leaderName}</span>
+                <span className="block text-[11px] text-[#6B7280]">{node.leaderTitle}</span>
               </>
             ) : (
               <>
-                <span className="font-medium text-[#5A5248]">{node.leaderTitle}</span>
+                <span className="font-medium text-[#4B5563]">{node.leaderTitle}</span>
                 <span className="block text-[11px] text-[#7D7469] italic">
                   Unit struktural di bawah kementerian
                 </span>
@@ -357,12 +357,12 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
         </div>
 
         {/* Unit description */}
-        <p className="text-xs leading-relaxed text-[#5A5248]">{node.unitDescription}</p>
+        <p className="text-xs leading-relaxed text-[#4B5563]">{node.unitDescription}</p>
       </div>
 
       {/* Footer official link */}
-      <div className="flex items-center justify-between gap-2 border-t border-[#1F1B16]/8 pt-2.5 text-xs">
-        <span className="font-mono-data text-[11px] text-[#6E655A] break-all">
+      <div className="flex items-center justify-between gap-2 border-t border-[#111827]/8 pt-2.5 text-xs">
+        <span className="font-mono-data text-[11px] text-[#6B7280] break-all">
           {node.portalLabel}
         </span>
         <a
@@ -504,12 +504,12 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
     <div className="h-full overflow-y-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 py-6">
       <div key={subTab} className="animate-panel-in mx-auto max-w-[1260px] space-y-6 pb-10">
         {/* Header & Sub-tab Switcher */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[#1F1B16]/10 pb-4">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[#111827]/10 pb-4">
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1B16]">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
               Regulasi &amp; Struktur Lembaga Geosfer RI
             </h2>
-            <p className="mt-1 text-sm text-[#5A5248] max-w-2xl">
+            <p className="mt-1 text-sm text-[#4B5563] max-w-2xl">
               {subTab === 'struktur' &&
                 'Bagan struktur organisasi interaktif (Hibrida) dari Presiden RI, Kementerian Teknis (5), LPNK Geosfer (4), hingga Kotama TNI AL (PUSHIDROSAL) — lengkap dengan kartu ringkas di bawah.'}
               {subTab === 'regulasi' &&
@@ -519,7 +519,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
             </p>
           </div>
 
-          <div className="inline-flex w-fit max-w-full flex-wrap rounded-xl border border-[#1F1B16]/10 bg-[#ECEEE8] p-1 shrink-0">
+          <div className="inline-flex w-fit max-w-full flex-wrap rounded-xl border border-[#111827]/10 bg-[#F1F3F6] p-1 shrink-0">
             {(
               [
                 { id: 'struktur', label: 'Struktur', Icon: ShieldCheck },
@@ -536,7 +536,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all cursor-pointer active:scale-95 ${
                     active
                       ? 'bg-[#FFFFFF] text-[#166534] shadow-sm'
-                      : 'text-[#5A5248] hover:text-[#1F1B16]'
+                      : 'text-[#4B5563] hover:text-[#111827]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -564,7 +564,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                 className={`min-h-[36px] rounded-lg border px-3 text-xs font-medium transition-all cursor-pointer active:scale-95 ${
                   active
                     ? 'shadow-sm'
-                    : 'border-[#1F1B16]/12 bg-[#FFFFFF] text-[#5A5248] hover:-translate-y-0.5 hover:border-[#1F1B16]/30 hover:text-[#1F1B16]'
+                    : 'border-[#111827]/12 bg-[#FFFFFF] text-[#4B5563] hover:-translate-y-0.5 hover:border-[#111827]/30 hover:text-[#111827]'
                 }`}
               >
                 {f.label}
@@ -581,10 +581,10 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               {/* Toolbar: Zoom Controls + Download PNG */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm sm:text-base font-semibold text-[#1F1B16]">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
                     Bagan Struktur Organisasi Interaktif
                   </h3>
-                  <p className="text-xs text-[#6E655A]">
+                  <p className="text-xs text-[#6B7280]">
                     Klik kotak lembaga langsung di bagan untuk membuka situs resminya.
                   </p>
                 </div>
@@ -594,18 +594,18 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                   <div
                     role="group"
                     aria-label="Kontrol perbesaran bagan"
-                    className="inline-flex items-center rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] p-0.5"
+                    className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] p-0.5"
                   >
                     <button
                       type="button"
                       onClick={handleZoomOut}
                       disabled={zoom <= ZOOM_MIN}
                       aria-label="Perkecil bagan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#1F1B16] hover:bg-[#ECEEE8] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="font-mono-data min-w-[48px] text-center text-[11px] font-semibold text-[#1F1B16]">
+                    <span className="font-mono-data min-w-[48px] text-center text-[11px] font-semibold text-[#111827]">
                       {Math.round(zoom * 100)}%
                     </span>
                     <button
@@ -613,7 +613,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       onClick={handleZoomIn}
                       disabled={zoom >= ZOOM_MAX}
                       aria-label="Perbesar bagan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#1F1B16] hover:bg-[#ECEEE8] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -621,7 +621,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       type="button"
                       onClick={handleZoomReset}
                       title="Reset ukuran ke 100%"
-                      className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-md border-l border-[#1F1B16]/10 px-2 text-[11px] font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] cursor-pointer"
+                      className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-md border-l border-[#111827]/10 px-2 text-[11px] font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
                     >
                       <RotateCcw className="h-3 w-3" />
                       <span>Reset</span>
@@ -653,12 +653,12 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               </div>
 
               {/* Mobile-only swipe/zoom hint */}
-              <p className="sm:hidden text-[11px] text-[#6E655A] leading-snug">
+              <p className="sm:hidden text-[11px] text-[#6B7280] leading-snug">
                 Geser bagan ke kanan/kiri atau gunakan tombol + / − untuk memperbesar.
               </p>
 
               {/* Scrollable Bordered Viewer (prevents page-level horizontal overflow on mobile/tablet) */}
-              <div className="w-full overflow-x-auto rounded-2xl border border-[#1F1B16]/12 bg-[#FBFCF8] p-2 sm:p-4 shadow-sm">
+              <div className="w-full overflow-x-auto rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-2 sm:p-4 shadow-sm">
                 <div
                   style={{
                     width: zoom === 1 ? '100%' : `${Math.round(zoom * 100)}%`,
@@ -689,7 +689,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                         height="28"
                         patternUnits="userSpaceOnUse"
                       >
-                        <circle cx="1.5" cy="1.5" r="1" fill="#1F1B16" fillOpacity="0.06" />
+                        <circle cx="1.5" cy="1.5" r="1" fill="#111827" fillOpacity="0.06" />
                       </pattern>
                     </defs>
                     <rect x={0} y={0} width={SVG_WIDTH} height={SVG_HEIGHT} fill="url(#org-atlas-grid)" />
@@ -698,7 +698,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     <text
                       x={50}
                       y={34}
-                      fill="#1F1B16"
+                      fill="#111827"
                       fontSize={18}
                       fontWeight={700}
                       fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -708,7 +708,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     <text
                       x={50}
                       y={52}
-                      fill="#5A5248"
+                      fill="#4B5563"
                       fontSize={11}
                       fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
                     >
@@ -748,14 +748,14 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     </g>
 
                     {/* ================= CONNECTORS (STANDAR TATA NASKAH DINAS RI) ================= */}
-                    {/* 1. GARIS LURUS TEBAL (#1F1B16, 3px): Garis Komando / Hierarki Langsung */}
+                    {/* 1. GARIS LURUS TEBAL (#111827, 3px): Garis Komando / Hierarki Langsung */}
                     {/* Root -> Primary horizontal bus */}
                     <line
                       x1={660}
                       y1={142}
                       x2={660}
                       y2={170}
-                      stroke="#1F1B16"
+                      stroke="#111827"
                       strokeWidth={3}
                     />
                     {/* Bus connecting all 5 ministries */}
@@ -764,20 +764,20 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       y1={170}
                       x2={minCenters[minCenters.length - 1]}
                       y2={170}
-                      stroke={anyMinistryActive ? '#1F1B16' : '#B9B5AC'}
+                      stroke={anyMinistryActive ? '#111827' : '#B9B5AC'}
                       strokeWidth={3}
                     />
                     {/* Left outer spine bypassing straight down to LPNK bus (zero line crossing!) */}
                     <path
                       d={`M ${minCenters[0]} 170 L 22 170 L 22 568 L ${lpnkCenters[lpnkCenters.length - 1]} 568`}
                       fill="none"
-                      stroke={anyLpnkActive ? '#1F1B16' : '#B9B5AC'}
+                      stroke={anyLpnkActive ? '#111827' : '#B9B5AC'}
                       strokeWidth={3}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    <circle cx={22} cy={170} r={4} fill="#1F1B16" />
-                    <circle cx={22} cy={568} r={4} fill="#1F1B16" />
+                    <circle cx={22} cy={170} r={4} fill="#111827" />
+                    <circle cx={22} cy={568} r={4} fill="#111827" />
 
                     {/* Ministry drops (TEBAL 3px: komando langsung Presiden -> Menteri)
                         & internal drops (TIPIS 1.5px: subordinasi struktural Menteri -> Eselon I -> Unit Teknis) */}
@@ -798,7 +798,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                             y1={170}
                             x2={cx}
                             y2={200}
-                            stroke={minActive ? '#1F1B16' : '#CCC8BE'}
+                            stroke={minActive ? '#111827' : '#CCC8BE'}
                             strokeWidth={3}
                           />
                           {min.children && min.children.length > 0 && (
@@ -807,7 +807,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                               y1={300}
                               x2={cx}
                               y2={324}
-                              stroke={eselonActive ? '#6E655A' : '#CCC8BE'}
+                              stroke={eselonActive ? '#6B7280' : '#CCC8BE'}
                               strokeWidth={1.5}
                             />
                           )}
@@ -819,7 +819,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                               y2={446}
                               stroke={
                                 nodeMatchesFilter(min.children[0].children[0], sphereFilter)
-                                  ? '#6E655A'
+                                  ? '#6B7280'
                                   : '#CCC8BE'
                               }
                               strokeWidth={1.5}
@@ -840,7 +840,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                           y1={568}
                           x2={cx}
                           y2={602}
-                          stroke={active ? '#1F1B16' : '#CCC8BE'}
+                          stroke={active ? '#111827' : '#CCC8BE'}
                           strokeWidth={3}
                         />
                       );
@@ -936,7 +936,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                         width={410}
                         height={70}
                         rx={14}
-                        fill="#1F1B16"
+                        fill="#111827"
                         fillOpacity={0.05}
                       />
                       <rect
@@ -964,7 +964,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                         x={660}
                         y={114}
                         textAnchor="middle"
-                        fill="#1F1B16"
+                        fill="#111827"
                         fontSize={16.5}
                         fontWeight={700}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -975,7 +975,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                         x={660}
                         y={131}
                         textAnchor="middle"
-                        fill="#5A5248"
+                        fill="#4B5563"
                         fontSize={10}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
                       >
@@ -1072,14 +1072,14 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                         height={58}
                         rx={10}
                         fill="#FFFFFF"
-                        stroke="#1F1B16"
+                        stroke="#111827"
                         strokeOpacity={0.14}
                         strokeWidth={1}
                       />
                       <text
                         x={16}
                         y={18}
-                        fill="#1F1B16"
+                        fill="#111827"
                         fontSize={9}
                         fontWeight={700}
                         fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
@@ -1088,11 +1088,11 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       </text>
 
                       {/* Column 1: Thick solid */}
-                      <line x1={16} y1={36} x2={60} y2={36} stroke="#1F1B16" strokeWidth={3} strokeLinecap="round" />
+                      <line x1={16} y1={36} x2={60} y2={36} stroke="#111827" strokeWidth={3} strokeLinecap="round" />
                       <text
                         x={70}
                         y={34}
-                        fill="#1F1B16"
+                        fill="#111827"
                         fontSize={9.6}
                         fontWeight={700}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -1102,7 +1102,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       <text
                         x={70}
                         y={47}
-                        fill="#6E655A"
+                        fill="#6B7280"
                         fontSize={8.8}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
                       >
@@ -1110,11 +1110,11 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       </text>
 
                       {/* Column 2: Thin solid */}
-                      <line x1={424} y1={36} x2={468} y2={36} stroke="#6E655A" strokeWidth={1.5} strokeLinecap="round" />
+                      <line x1={424} y1={36} x2={468} y2={36} stroke="#6B7280" strokeWidth={1.5} strokeLinecap="round" />
                       <text
                         x={478}
                         y={34}
-                        fill="#1F1B16"
+                        fill="#111827"
                         fontSize={9.6}
                         fontWeight={700}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -1124,7 +1124,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       <text
                         x={478}
                         y={47}
-                        fill="#6E655A"
+                        fill="#6B7280"
                         fontSize={8.8}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
                       >
@@ -1146,7 +1146,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       <text
                         x={886}
                         y={47}
-                        fill="#6E655A"
+                        fill="#6B7280"
                         fontSize={8.8}
                         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
                       >
@@ -1158,7 +1158,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     <text
                       x={50}
                       y={829}
-                      fill="#6E655A"
+                      fill="#6B7280"
                       fontSize={9.5}
                       fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
                     >
@@ -1171,25 +1171,25 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               {/* Compact readable HTML legend below SVG (especially helpful on mobile screens) */}
               <div
                 aria-label="Legenda jenis garis bagan struktur organisasi"
-                className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-5 sm:gap-y-2 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-[11px] text-[#5A5248]"
+                className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-5 sm:gap-y-2 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-[11px] text-[#4B5563]"
               >
-                <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wide text-[#1F1B16]">
+                <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wide text-[#111827]">
                   Jenis garis:
                 </span>
                 <div className="flex items-center gap-2">
                   <svg width="28" height="8" aria-hidden="true" className="shrink-0">
-                    <line x1="0" y1="4" x2="28" y2="4" stroke="#1F1B16" strokeWidth="3" strokeLinecap="round" />
+                    <line x1="0" y1="4" x2="28" y2="4" stroke="#111827" strokeWidth="3" strokeLinecap="round" />
                   </svg>
                   <span>
-                    <strong className="text-[#1F1B16]">Tebal solid</strong> — Komando langsung (Presiden → Menteri / LPNK)
+                    <strong className="text-[#111827]">Tebal solid</strong> — Komando langsung (Presiden → Menteri / LPNK)
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <svg width="28" height="8" aria-hidden="true" className="shrink-0">
-                    <line x1="0" y1="4" x2="28" y2="4" stroke="#6E655A" strokeWidth="1.5" strokeLinecap="round" />
+                    <line x1="0" y1="4" x2="28" y2="4" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
                   <span>
-                    <strong className="text-[#1F1B16]">Tipis solid</strong> — Subordinasi internal (Menteri → Eselon I → Unit Teknis)
+                    <strong className="text-[#111827]">Tipis solid</strong> — Subordinasi internal (Menteri → Eselon I → Unit Teknis)
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1207,11 +1207,11 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
             <section className="space-y-6">
               {visibleLpnkNodes.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-2 border-b border-[#1F1B16]/10 pb-2">
-                    <h3 className="text-sm font-semibold text-[#1F1B16]">
+                  <div className="flex items-baseline justify-between gap-2 border-b border-[#111827]/10 pb-2">
+                    <h3 className="text-sm font-semibold text-[#111827]">
                       LPNK Geosfer (Langsung di bawah Presiden RI)
                     </h3>
-                    <span className="font-mono-data text-[11px] text-[#6E655A]">
+                    <span className="font-mono-data text-[11px] text-[#6B7280]">
                       {visibleLpnkNodes.length} lembaga
                     </span>
                   </div>
@@ -1225,11 +1225,11 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
 
               {visibleMinistryNodes.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-2 border-b border-[#1F1B16]/10 pb-2">
-                    <h3 className="text-sm font-semibold text-[#1F1B16]">
+                  <div className="flex items-baseline justify-between gap-2 border-b border-[#111827]/10 pb-2">
+                    <h3 className="text-sm font-semibold text-[#111827]">
                       Kementerian Teknis, Eselon I &amp; Unit Teknis
                     </h3>
-                    <span className="font-mono-data text-[11px] text-[#6E655A]">
+                    <span className="font-mono-data text-[11px] text-[#6B7280]">
                       {visibleMinistryNodes.length} instansi
                     </span>
                   </div>
@@ -1243,11 +1243,11 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
 
               {visibleKotamaNodes.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-2 border-b border-[#1F1B16]/10 pb-2">
-                    <h3 className="text-sm font-semibold text-[#1F1B16]">
+                  <div className="flex items-baseline justify-between gap-2 border-b border-[#111827]/10 pb-2">
+                    <h3 className="text-sm font-semibold text-[#111827]">
                       Kotama TNI AL (Jalur Kementerian Pertahanan)
                     </h3>
-                    <span className="font-mono-data text-[11px] text-[#6E655A]">
+                    <span className="font-mono-data text-[11px] text-[#6B7280]">
                       {visibleKotamaNodes.length} satuan
                     </span>
                   </div>
@@ -1260,7 +1260,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               )}
             </section>
 
-            <p className="text-[11px] text-[#6E655A] border-t border-[#1F1B16]/10 pt-3">
+            <p className="text-[11px] text-[#6B7280] border-t border-[#111827]/10 pt-3">
               Catatan: Nama pejabat mencerminkan susunan Kabinet Merah Putih hasil pembaruan resmi hingga tahun 2026. Untuk unit Eselon I yang tidak menampilkan nama individu, jabatan struktural ditampilkan terpisah dari uraian tugas.
             </p>
           </div>
@@ -1275,7 +1275,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
             {filteredRegulations.map((reg) => (
               <article
                 key={reg.id}
-                className="interactive-card flex flex-col justify-between gap-3 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5"
+                className="interactive-card flex flex-col justify-between gap-3 rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-5"
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1297,17 +1297,17 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       ))}
                     </div>
                   </div>
-                  <h3 className="text-base font-semibold text-[#1F1B16] leading-snug">
+                  <h3 className="text-base font-semibold text-[#111827] leading-snug">
                     {reg.title}
                   </h3>
-                  <p className="text-xs leading-relaxed text-[#5A5248]">{reg.summary}</p>
-                  <p className="rounded-lg bg-[#F6F7F2] px-3 py-2 text-xs text-[#1F1B16] border border-[#1F1B16]/8">
+                  <p className="text-xs leading-relaxed text-[#4B5563]">{reg.summary}</p>
+                  <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-xs text-[#111827] border border-[#111827]/8">
                     <strong>Relevansi Kelas 10:</strong> {reg.studentRelevance}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1F1B16]/8 pt-3 text-xs">
-                  <span className="text-[#6E655A]">Lembaga utama: {reg.leadAgency}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/8 pt-3 text-xs">
+                  <span className="text-[#6B7280]">Lembaga utama: {reg.leadAgency}</span>
                   <a
                     href={reg.url}
                     target="_blank"
@@ -1335,49 +1335,49 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                 href={ag.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="interactive-card group flex flex-col justify-between gap-3 rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5"
+                className="interactive-card group flex flex-col justify-between gap-3 rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-5"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono-data text-xs font-semibold text-[#1F1B16] bg-[#ECEEE8] rounded-md px-2 py-0.5">
+                      <span className="font-mono-data text-xs font-semibold text-[#111827] bg-[#F1F3F6] rounded-md px-2 py-0.5">
                         {ag.acronym}
                       </span>
-                      <span className="text-[11px] text-[#6E655A]">{ag.parentBody}</span>
+                      <span className="text-[11px] text-[#6B7280]">{ag.parentBody}</span>
                     </div>
-                    <ExternalLink className="h-4 w-4 shrink-0 text-[#6E655A] group-hover:text-[#1F1B16]" />
+                    <ExternalLink className="h-4 w-4 shrink-0 text-[#6B7280] group-hover:text-[#111827]" />
                   </div>
-                  <h3 className="text-sm sm:text-base font-semibold text-[#1F1B16] group-hover:underline leading-snug">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827] group-hover:underline leading-snug">
                     {ag.name}
                   </h3>
-                  <div className="flex items-start gap-1.5 text-xs text-[#1F1B16]">
+                  <div className="flex items-start gap-1.5 text-xs text-[#111827]">
                     <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#166534] mt-0.5" />
                     <div className="leading-snug">
                       {ag.leaderName ? (
                         <>
                           <strong className="font-semibold">{ag.leaderName}</strong>
-                          <span className="block text-[11px] text-[#6E655A]">
+                          <span className="block text-[11px] text-[#6B7280]">
                             {ag.leaderTitle}
                           </span>
                         </>
                       ) : (
-                        <span className="text-[#5A5248]">{ag.leaderTitle}</span>
+                        <span className="text-[#4B5563]">{ag.leaderTitle}</span>
                       )}
                     </div>
                   </div>
-                  <p className="text-xs leading-relaxed text-[#5A5248]">{ag.role}</p>
+                  <p className="text-xs leading-relaxed text-[#4B5563]">{ag.role}</p>
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {ag.keyOutputs.map((out) => (
                       <span
                         key={out}
-                        className="rounded-md bg-[#F6F7F2] px-2 py-0.5 text-[11px] text-[#5A5248]"
+                        className="rounded-md bg-[#F7F8FA] px-2 py-0.5 text-[11px] text-[#4B5563]"
                       >
                         {out}
                       </span>
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1F1B16]/8 pt-2.5 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/8 pt-2.5 text-[11px]">
                   <div className="flex flex-wrap gap-1">
                     {ag.spheres.map((sp) => (
                       <span

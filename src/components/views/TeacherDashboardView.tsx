@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   ArrowLeft,
   Calendar,
   Check,
@@ -17,6 +18,7 @@ import {
   LogOut,
   Pencil,
   Plus,
+  Printer,
   Radio,
   RefreshCw,
   RotateCcw,
@@ -75,7 +77,7 @@ import {
 import type { TaskAssignmentMeta } from '../../types/geosfer';
 import { AdminCalendarProgressTab } from './AdminCalendarProgressTab';
 import { AdminStudentActivityTab } from './AdminStudentActivityTab';
-import { AdminMonitoringBackupTab } from './AdminMonitoringBackupTab';
+import { AdminMonitoringBackupTab, getBackupReminderState } from './AdminMonitoringBackupTab';
 import { ProctorDashboardTab } from './ProctorDashboardTab';
 import { adminRotateAllAssignmentTokens } from '../../services/portalService';
 
@@ -131,6 +133,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   embedded = false,
 }) => {
   const [activeTab, setActiveTab] = useState<TeacherTab>('ringkasan');
+  const [backupReminder, setBackupReminder] = useState(() => getBackupReminderState());
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('atris.nicko17@admin.sma.belajar.id');
@@ -517,12 +520,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   // ── Full-page Login View when unauthenticated ──────────────────────────────
   if (!adminSession.isAdmin) {
     return (
-      <div className="min-h-screen w-full bg-[#F6F7F2] text-[#1F1B16] flex flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-[#1F1B16]/10 bg-[#FFFFFF] px-4 sm:px-6">
+      <div className="min-h-screen w-full bg-[#F7F8FA] text-[#111827] flex flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-[#111827]/10 bg-[#FFFFFF] px-4 sm:px-6">
           <button
             type="button"
             onClick={onBackToAtlas}
-            className="inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Kembali ke Atlas</span>
@@ -531,20 +534,20 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
         </header>
 
         <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
-          <div className="w-full max-w-[420px] rounded-2xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-6 sm:p-8 shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1F1B16] text-[#FFFFFF]">
+          <div className="w-full max-w-[420px] rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-6 sm:p-8 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#111827] text-[#FFFFFF]">
               <ShieldCheck className="h-5 w-5" strokeWidth={1.6} />
             </div>
-            <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#1F1B16]">
+            <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#111827]">
               Masuk Panel Guru
             </h1>
-            <p className="mt-1 text-sm text-[#6E655A]">
+            <p className="mt-1 text-sm text-[#6B7280]">
               Kelola Blok Tes, token ujian siswa, rekap nilai, Bank Soal, dan kata sandi akun.
             </p>
 
             <form onSubmit={handleLogin} className="mt-6 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#5A5248] mb-1.5">
+                <label className="block text-xs font-medium text-[#4B5563] mb-1.5">
                   Email Guru
                 </label>
                 <input
@@ -553,12 +556,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   autoComplete="email"
-                  className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2.5 text-sm text-[#1F1B16] focus:border-[#1F1B16] focus:outline-none"
+                  className="w-full rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-2.5 text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#5A5248] mb-1.5">
+                <label className="block text-xs font-medium text-[#4B5563] mb-1.5">
                   Kata sandi
                 </label>
                 <div className="relative">
@@ -568,13 +571,13 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     autoComplete="current-password"
-                    className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2.5 pr-10 text-sm text-[#1F1B16] focus:border-[#1F1B16] focus:outline-none"
+                    className="w-full rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-2.5 pr-10 text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPwd((v) => !v)}
                     aria-label={showLoginPwd ? 'Sembunyikan sandi' : 'Lihat sandi'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6E655A] hover:text-[#1F1B16] cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6B7280] hover:text-[#111827] cursor-pointer"
                   >
                     {showLoginPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -590,7 +593,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
               <button
                 type="submit"
                 disabled={loginBusy}
-                className="w-full rounded-lg bg-[#1F1B16] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#332E27] disabled:opacity-60 transition-colors cursor-pointer"
+                className="w-full rounded-lg bg-[#111827] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] hover:bg-[#332E27] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {loginBusy ? 'Memverifikasi...' : 'Masuk sebagai Guru'}
               </button>
@@ -606,26 +609,26 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
     <div
       className={`${
         embedded ? 'h-full' : 'min-h-screen h-screen'
-      } w-full overflow-hidden bg-[#F6F7F2] text-[#1F1B16] flex flex-col`}
+      } w-full overflow-hidden bg-[#F7F8FA] text-[#111827] flex flex-col`}
     >
       {/* Top Bar (shown only when standalone) */}
       {!embedded ? (
-        <header className="shrink-0 flex h-14 items-center justify-between gap-3 border-b border-[#1F1B16]/10 bg-[#FFFFFF] px-4 sm:px-6">
+        <header className="shrink-0 flex h-14 items-center justify-between gap-3 border-b border-[#111827]/10 bg-[#FFFFFF] px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackToAtlas}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 bg-[#F6F7F2] px-2.5 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#111827]/12 bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Kembali ke Atlas</span>
             </button>
-            <div className="hidden sm:block h-5 w-px bg-[#1F1B16]/12" />
+            <div className="hidden sm:block h-5 w-px bg-[#111827]/12" />
             <div className="min-w-0 hidden sm:block">
-              <h1 className="text-sm font-semibold text-[#1F1B16] leading-none">
+              <h1 className="text-sm font-semibold text-[#111827] leading-none">
                 Panel Kontrol Guru
               </h1>
-              <p className="mt-0.5 text-[11px] text-[#6E655A] truncate">{adminSession.email}</p>
+              <p className="mt-0.5 text-[11px] text-[#6B7280] truncate">{adminSession.email}</p>
             </div>
           </div>
 
@@ -634,7 +637,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
               type="button"
               onClick={() => void loadAllTeacherData()}
               disabled={loadingData}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/12 px-2.5 py-1.5 text-xs font-medium text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#111827]/12 px-2.5 py-1.5 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] transition-colors cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Muat ulang</span>
@@ -654,7 +657,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
       {/* Main Split Workspace */}
       <div className="flex flex-1 min-h-0 flex-col md:flex-row">
         {/* Sidebar Sub-Menus (Desktop) / Horizontal Tabs (Mobile) */}
-        <aside className="shrink-0 border-b md:border-b-0 md:border-r border-[#1F1B16]/10 bg-[#ECEEE8] md:w-[240px] p-2 md:p-4 overflow-x-auto md:overflow-y-auto">
+        <aside className="no-print shrink-0 border-b md:border-b-0 md:border-r border-[#E4E7EC] bg-[#F1F3F6] md:w-[240px] p-2 md:p-4 overflow-x-auto md:overflow-y-auto">
           <nav className="flex md:flex-col gap-1">
             {TAB_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -664,14 +667,22 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#FFFFFF] text-[#1F1B16] border border-[#1F1B16]/10 shadow-xs'
-                      : 'text-[#5A5248] hover:bg-[#FFFFFF]/60 hover:text-[#1F1B16] border border-transparent'
+                      ? 'bg-[#FFFFFF] text-[#111827] border border-[#E4E7EC]'
+                      : 'text-[#4B5563] hover:bg-[#FFFFFF]/70 hover:text-[#111827] border border-transparent'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.id === 'monitoring' && backupReminder.isOverdue ? (
+                    <span
+                      title="Backup berkala disarankan"
+                      className="h-2 w-2 rounded-full bg-amber-500 shrink-0"
+                    />
+                  ) : null}
                 </button>
               );
             })}
@@ -697,46 +708,66 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
             {activeTab === 'ringkasan' && (
               <section className="space-y-6">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1F1B16]">Ringkasan & Portal</h2>
-                  <p className="mt-1 text-sm text-[#6E655A]">
-                    Kontrol utama gerbang Blok Tes siswa dan statistik singkat Observatorium.
+                  <h2 className="text-lg font-semibold text-[#111827]">Ringkasan &amp; Portal</h2>
+                  <p className="mt-1 text-sm text-[#6B7280]">
+                    Kontrol utama gerbang Blok Tes siswa dan statistik singkat portal.
                   </p>
                 </div>
 
+                {backupReminder.isOverdue ? (
+                  <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                    <span className="inline-flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
+                      <span>
+                        {backupReminder.daysSince !== null
+                          ? `Pengingat backup: sudah ${backupReminder.daysSince} hari sejak backup terakhir.`
+                          : 'Pengingat backup: belum ada catatan backup dari perangkat ini.'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('monitoring')}
+                      className="rounded-lg bg-amber-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-900 cursor-pointer"
+                    >
+                      Buka Monitoring &amp; Backup
+                    </button>
+                  </div>
+                ) : null}
+
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
-                    <p className="text-xs text-[#6E655A]">Portal Tugas</p>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                  <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6B7280]">Portal Tugas</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#111827]">
                       {globalOpen ? 'Terbuka' : 'Terkunci'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
-                    <p className="text-xs text-[#6E655A]">Blok Tes dibuka</p>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                  <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6B7280]">Blok Tes dibuka</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#111827]">
                       {assignments.filter((a) => a.isOpen).length} / {assignments.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
-                    <p className="text-xs text-[#6E655A]">Jawaban masuk</p>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                  <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6B7280]">Jawaban masuk</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#111827]">
                       {submissions.length}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
-                    <p className="text-xs text-[#6E655A]">Kuis latihan terbuka</p>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#1F1B16]">
+                  <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-4">
+                    <p className="text-xs text-[#6B7280]">Kuis latihan terbuka</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#111827]">
                       {openQuizCount} / {allQuizGames.length}
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4">
+                <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#1F1B16]">
+                      <h3 className="text-sm font-semibold text-[#111827]">
                         Sakelar Utama Portal Blok Tes
                       </h3>
-                      <p className="mt-0.5 text-xs text-[#6E655A]">
+                      <p className="mt-0.5 text-xs text-[#6B7280]">
                         Saat ditutup, siswa tidak bisa mengakses Blok Tes mana pun meskipun memiliki token.
                       </p>
                     </div>
@@ -746,7 +777,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                       className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
                         globalOpen
                           ? 'bg-[#15803D] text-white hover:bg-[#166534]'
-                          : 'bg-[#1F1B16] text-white hover:bg-[#332E27]'
+                          : 'bg-[#111827] text-white hover:bg-[#332E27]'
                       }`}
                     >
                       {globalOpen ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
@@ -755,7 +786,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                    <label className="block text-xs font-medium text-[#4B5563] mb-1">
                       Pengumuman untuk siswa (opsional)
                     </label>
                     <div className="flex flex-col sm:flex-row gap-2">
@@ -764,12 +795,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         value={portalNote}
                         onChange={(e) => setPortalNote(e.target.value)}
                         placeholder="Contoh: Blok Tes Bab 4 dibuka hari ini sampai pukul 12.00"
-                        className="flex-1 rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs focus:border-[#1F1B16] focus:outline-none"
+                        className="flex-1 rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-2 text-xs focus:border-[#111827] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => void handleToggleGlobalPortal(globalOpen)}
-                        className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                        className="rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
                       >
                         Simpan catatan
                       </button>
@@ -803,17 +834,17 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   {assignments.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 flex flex-col gap-4"
+                      className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-5 flex flex-col gap-4"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="text-[11px] font-medium text-[#6E655A]">
+                          <span className="text-[11px] font-medium text-[#6B7280]">
                             {SPHERE_LABELS[item.sphere] ?? item.sphere}
                           </span>
-                          <h3 className="mt-0.5 text-sm font-semibold text-[#1F1B16]">
+                          <h3 className="mt-0.5 text-sm font-semibold text-[#111827]">
                             {item.title}
                           </h3>
-                          <p className="mt-1 text-xs text-[#6E655A] leading-relaxed">
+                          <p className="mt-1 text-xs text-[#6B7280] leading-relaxed">
                             {item.subtitle}
                           </p>
                         </div>
@@ -821,19 +852,19 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-medium ${
                             item.isOpen
                               ? 'bg-[#F0FDF4] text-[#166534] border border-[#15803D]/20'
-                              : 'bg-[#ECEEE8] text-[#5A5248] border border-[#1F1B16]/10'
+                              : 'bg-[#F1F3F6] text-[#4B5563] border border-[#111827]/10'
                           }`}
                         >
                           {item.isOpen ? 'Dibuka' : 'Terkunci'}
                         </span>
                       </div>
 
-                      <div className="rounded-lg border border-[#1F1B16]/10 bg-[#F6F7F2] p-3.5 space-y-2.5">
+                      <div className="rounded-lg border border-[#111827]/10 bg-[#F7F8FA] p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-[#5A5248]">
+                          <span className="text-xs font-medium text-[#4B5563]">
                             Token / Sandi Siswa
                           </span>
-                          <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5A5248] cursor-pointer">
+                          <label className="inline-flex items-center gap-1.5 text-[11px] text-[#4B5563] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={Boolean(item.requiresToken)}
@@ -854,7 +885,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               }))
                             }
                             maxLength={12}
-                            className="flex-1 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-1.5 font-mono text-sm font-semibold tracking-widest text-[#1F1B16] uppercase"
+                            className="flex-1 rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-3 py-1.5 font-mono text-sm font-semibold tracking-widest text-[#111827] uppercase"
                           />
                           <button
                             type="button"
@@ -865,7 +896,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                 tokenDrafts[item.id] ?? item.accessToken ?? ''
                               )
                             }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#111827]/15 bg-[#FFFFFF] text-[#4B5563] hover:text-[#111827] cursor-pointer"
                           >
                             {copiedId === item.id ? (
                               <Check className="h-3.5 w-3.5 text-[#15803D]" />
@@ -877,7 +908,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             type="button"
                             title="Acak token baru"
                             onClick={() => void handleRotateToken(item)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#111827]/15 bg-[#FFFFFF] text-[#4B5563] hover:text-[#111827] cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>
@@ -886,14 +917,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         <button
                           type="button"
                           onClick={() => void handleSaveCustomToken(item)}
-                          className="w-full rounded-lg border border-[#1F1B16]/12 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                          className="w-full rounded-lg border border-[#111827]/12 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
                         >
                           Simpan token
                         </button>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex items-center gap-1.5 text-[11px] text-[#6E655A]">
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#6B7280]">
                           <span>Waktu:</span>
                           <input
                             type="number"
@@ -903,13 +934,13 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             onChange={(e) =>
                               setTimerDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                             }
-                            className="w-14 rounded border border-[#1F1B16]/15 bg-[#F6F7F2] px-1.5 py-0.5 text-center font-mono text-xs text-[#1F1B16]"
+                            className="w-14 rounded border border-[#111827]/15 bg-[#F7F8FA] px-1.5 py-0.5 text-center font-mono text-xs text-[#111827]"
                           />
                           <span>mnt</span>
                           <button
                             type="button"
                             onClick={() => void handleSaveTimer(item)}
-                            className="rounded border border-[#1F1B16]/15 px-2 py-0.5 text-[11px] font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                            className="rounded border border-[#111827]/15 px-2 py-0.5 text-[11px] font-medium text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
                           >
                             Simpan
                           </button>
@@ -918,7 +949,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           <button
                             type="button"
                             onClick={() => void handleOpenBlockTestEditor(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-2.5 py-2 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-2.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             <span>{editingBlockTestId === item.id ? 'Tutup Soal' : 'Kelola Soal'}</span>
@@ -928,8 +959,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             onClick={() => void handleToggleAssignment(item)}
                             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                               item.isOpen
-                                ? 'border border-[#1F1B16]/15 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#ECEEE8]'
-                                : 'bg-[#1F1B16] text-white hover:bg-[#332E27]'
+                                ? 'border border-[#111827]/15 bg-[#FFFFFF] text-[#111827] hover:bg-[#F1F3F6]'
+                                : 'bg-[#111827] text-white hover:bg-[#332E27]'
                             }`}
                           >
                             {item.isOpen ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
@@ -939,9 +970,9 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                       </div>
 
                       {editingBlockTestId === item.id && (
-                        <div className="border-t border-[#1F1B16]/10 pt-3 space-y-3">
+                        <div className="border-t border-[#111827]/10 pt-3 space-y-3">
                           <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-semibold text-[#1F1B16]">
+                            <h4 className="text-xs font-semibold text-[#111827]">
                               Daftar Soal ({blockQuestions.length})
                             </h4>
                             <button
@@ -959,7 +990,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   modelAnswer: '',
                                 });
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#1F1B16] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#111827] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer"
                             >
                               <Plus className="h-3 w-3" />
                               <span>Tambah soal</span>
@@ -967,7 +998,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           </div>
 
                           {btEditQ && (
-                            <div className="rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] p-3 space-y-2">
+                            <div className="rounded-lg border border-[#111827]/15 bg-[#F7F8FA] p-3 space-y-2">
                               <div className="flex flex-wrap gap-2">
                                 <select
                                   value={btEditQ.questionType}
@@ -987,7 +1018,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                       correctIndex: 0,
                                     });
                                   }}
-                                  className="rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                  className="rounded border border-[#111827]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
                                 >
                                   <option value="multiple_choice">Pilihan Ganda (5 Opsi A–E)</option>
                                   <option value="true_false">Benar / Salah</option>
@@ -1003,7 +1034,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   onChange={(e) =>
                                     setBtEditQ({ ...btEditQ, points: Number(e.target.value) || 10 })
                                   }
-                                  className="w-20 rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                  className="w-20 rounded border border-[#111827]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
                                   placeholder="Poin"
                                 />
                               </div>
@@ -1012,7 +1043,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                 value={btEditQ.prompt}
                                 onChange={(e) => setBtEditQ({ ...btEditQ, prompt: e.target.value })}
                                 placeholder="Tulis pertanyaan..."
-                                className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] p-2 text-xs"
+                                className="w-full rounded border border-[#111827]/15 bg-[#FFFFFF] p-2 text-xs"
                               />
                               {btEditQ.questionType === 'multiple_choice' ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -1034,7 +1065,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                           next[oi] = e.target.value;
                                           setBtEditQ({ ...btEditQ, options: next });
                                         }}
-                                        className="flex-1 rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                        className="flex-1 rounded border border-[#111827]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
                                       />
                                     </label>
                                   ))}
@@ -1060,7 +1091,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                 </div>
                               ) : btEditQ.questionType === 'matching' ? (
                                 <div className="space-y-1.5">
-                                  <p className="text-[11px] text-[#6E655A]">
+                                  <p className="text-[11px] text-[#6B7280]">
                                     Tulis 1 pasangan per baris dengan format: <code>Istilah = Jawaban</code>
                                   </p>
                                   <textarea
@@ -1080,7 +1111,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                       });
                                     }}
                                     placeholder={'Sial = Kerak benua\nSima = Kerak samudra'}
-                                    className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] p-2 font-mono text-xs"
+                                    className="w-full rounded border border-[#111827]/15 bg-[#FFFFFF] p-2 font-mono text-xs"
                                   />
                                 </div>
                               ) : (
@@ -1089,21 +1120,21 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   value={btEditQ.modelAnswer}
                                   onChange={(e) => setBtEditQ({ ...btEditQ, modelAnswer: e.target.value })}
                                   placeholder="Pedoman jawaban Guru (opsional)"
-                                  className="w-full rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
+                                  className="w-full rounded border border-[#111827]/15 bg-[#FFFFFF] px-2 py-1 text-xs"
                                 />
                               )}
                               <div className="flex gap-2">
                                 <button
                                   type="button"
                                   onClick={() => void handleSaveBlockQuestion()}
-                                  className="rounded bg-[#1F1B16] px-3 py-1 text-xs font-medium text-white cursor-pointer"
+                                  className="rounded bg-[#111827] px-3 py-1 text-xs font-medium text-white cursor-pointer"
                                 >
                                   Simpan
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setBtEditQ(null)}
-                                  className="rounded border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-1 text-xs cursor-pointer"
+                                  className="rounded border border-[#111827]/15 bg-[#FFFFFF] px-3 py-1 text-xs cursor-pointer"
                                 >
                                   Batal
                                 </button>
@@ -1111,14 +1142,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             </div>
                           )}
 
-                          <div className="divide-y divide-[#1F1B16]/8 max-h-56 overflow-y-auto">
+                          <div className="divide-y divide-[#111827]/8 max-h-56 overflow-y-auto">
                             {blockQuestions.map((q, qi) => (
                               <div key={q.id} className="flex items-start justify-between gap-2 py-2 text-xs">
                                 <div className="min-w-0">
-                                  <p className="font-medium text-[#1F1B16]">
+                                  <p className="font-medium text-[#111827]">
                                     {qi + 1}. {q.prompt}
                                   </p>
-                                  <p className="text-[11px] text-[#6E655A]">
+                                  <p className="text-[11px] text-[#6B7280]">
                                     {q.questionType === 'multiple_choice'
                                       ? `PG A–E · ${q.points} poin · Kunci ${String.fromCharCode(65 + q.correctIndex)}`
                                       : q.questionType === 'true_false'
@@ -1151,14 +1182,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                         modelAnswer: q.modelAnswer,
                                       });
                                     }}
-                                    className="p-1 rounded border border-[#1F1B16]/10 text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                                    className="p-1 rounded border border-[#111827]/10 text-[#4B5563] hover:text-[#111827] cursor-pointer"
                                   >
                                     <Pencil className="h-3 w-3" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => void handleDeleteBlockQuestion(q.id)}
-                                    className="p-1 rounded border border-[#1F1B16]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
+                                    className="p-1 rounded border border-[#111827]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
                                   >
                                     <Trash2 className="h-3 w-3" />
                                   </button>
@@ -1187,6 +1218,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
               <AdminMonitoringBackupTab
                 teacherEmail={adminSession.email}
                 onToast={showToast}
+                onBackupCompleted={() => setBackupReminder(getBackupReminderState())}
               />
             )}
 
@@ -1200,27 +1232,37 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
               <section className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-[#1F1B16]">Nilai & Pengumpulan</h2>
-                    <p className="mt-1 text-sm text-[#6E655A]">
+                    <h2 className="text-lg font-semibold text-[#111827]">Nilai &amp; Pengumpulan</h2>
+                    <p className="mt-1 text-sm text-[#6B7280]">
                       Daftar jawaban Blok Tes siswa yang masuk.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => downloadSubmissionsCsv(filteredSubmissions, assignments)}
-                    disabled={filteredSubmissions.length === 0}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1B16] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-50 cursor-pointer"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Unduh CSV Nilai</span>
-                  </button>
+                  <div className="no-print flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Cetak / PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadSubmissionsCsv(filteredSubmissions, assignments)}
+                      disabled={filteredSubmissions.length === 0}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#1F2937] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Unduh CSV Nilai</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="no-print flex flex-wrap gap-2">
                   <select
                     value={subFilter}
                     onChange={(e) => setSubFilter(e.target.value)}
-                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs text-[#1F1B16]"
+                    className="rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-3 py-2 text-xs text-[#111827]"
                   >
                     <option value="all">Semua Blok Tes ({submissions.length})</option>
                     {assignments.map((a) => (
@@ -1231,9 +1273,9 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   </select>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF]">
+                <div className="overflow-x-auto rounded-xl border border-[#111827]/10 bg-[#FFFFFF]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#1F1B16]/10 bg-[#F6F7F2] text-[#5A5248]">
+                    <thead className="border-b border-[#111827]/10 bg-[#F7F8FA] text-[#4B5563]">
                       <tr>
                         <th className="px-4 py-3 font-medium">Siswa</th>
                         <th className="px-4 py-3 font-medium">Kelas / NISN</th>
@@ -1244,10 +1286,10 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         <th className="px-4 py-3 font-medium">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1F1B16]/8">
+                    <tbody className="divide-y divide-[#111827]/8">
                       {filteredSubmissions.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-4 py-8 text-center text-[#6E655A]">
+                          <td colSpan={7} className="px-4 py-8 text-center text-[#6B7280]">
                             Belum ada pengumpulan Blok Tes untuk filter ini.
                           </td>
                         </tr>
@@ -1257,16 +1299,16 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           const isEditing = gradingId === sub.id;
                           return (
                             <tr key={sub.id}>
-                              <td className="px-4 py-3 font-medium text-[#1F1B16]">
+                              <td className="px-4 py-3 font-medium text-[#111827]">
                                 {sub.studentName}
                               </td>
-                              <td className="px-4 py-3 text-[#6E655A] tabular-nums">
+                              <td className="px-4 py-3 text-[#6B7280] tabular-nums">
                                 {sub.studentClass} · {sub.studentNisn}
                               </td>
-                              <td className="px-4 py-3 text-[#5A5248]">
+                              <td className="px-4 py-3 text-[#4B5563]">
                                 {asg?.title ?? sub.assignmentId}
                                 {sub.examDate && (
-                                  <span className="block text-[10px] text-[#6E655A]">
+                                  <span className="block text-[10px] text-[#6B7280]">
                                     Tgl: {sub.examDate}
                                   </span>
                                 )}
@@ -1280,7 +1322,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   <span className="text-[11px] text-[#166534]">Bersih</span>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-right tabular-nums text-[#1F1B16]">
+                              <td className="px-4 py-3 text-right tabular-nums text-[#111827]">
                                 {sub.autoScore}/{sub.maxObjectiveScore}
                               </td>
                               <td className="px-4 py-3 text-right tabular-nums">
@@ -1291,14 +1333,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                     max={asg?.totalPoints ?? 100}
                                     value={gradeScore}
                                     onChange={(e) => setGradeScore(e.target.value)}
-                                    className="w-16 rounded border border-[#1F1B16]/20 px-2 py-1 text-right text-xs"
+                                    className="w-16 rounded border border-[#111827]/20 px-2 py-1 text-right text-xs"
                                   />
                                 ) : sub.teacherScore !== null ? (
                                   <span className="font-semibold text-[#166534]">
                                     {sub.teacherScore}
                                   </span>
                                 ) : (
-                                  <span className="text-[#6E655A]">-</span>
+                                  <span className="text-[#6B7280]">-</span>
                                 )}
                               </td>
                               <td className="px-4 py-3">
@@ -1309,19 +1351,19 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                       placeholder="Catatan..."
                                       value={gradeFeedback}
                                       onChange={(e) => setGradeFeedback(e.target.value)}
-                                      className="w-28 rounded border border-[#1F1B16]/20 px-2 py-1 text-xs"
+                                      className="w-28 rounded border border-[#111827]/20 px-2 py-1 text-xs"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => void handleSaveGrade(sub)}
-                                      className="rounded bg-[#1F1B16] px-2 py-1 text-[11px] text-white cursor-pointer"
+                                      className="rounded bg-[#111827] px-2 py-1 text-[11px] text-white cursor-pointer"
                                     >
                                       Simpan
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setGradingId(null)}
-                                      className="rounded border border-[#1F1B16]/15 px-2 py-1 text-[11px] cursor-pointer"
+                                      className="rounded border border-[#111827]/15 px-2 py-1 text-[11px] cursor-pointer"
                                     >
                                       Batal
                                     </button>
@@ -1334,7 +1376,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                       setGradeScore(String(sub.teacherScore ?? sub.autoScore));
                                       setGradeFeedback(sub.teacherFeedback ?? '');
                                     }}
-                                    className="text-xs font-medium text-[#1F1B16] underline underline-offset-2 cursor-pointer"
+                                    className="text-xs font-medium text-[#111827] underline underline-offset-2 cursor-pointer"
                                   >
                                     Nilai
                                   </button>
@@ -1354,8 +1396,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
             {activeTab === 'kuis' && (
               <section className="space-y-6">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1F1B16]">Kelola Kuis & Bank Soal</h2>
-                  <p className="mt-1 text-sm text-[#6E655A]">
+                  <h2 className="text-lg font-semibold text-[#111827]">Kelola Kuis & Bank Soal</h2>
+                  <p className="mt-1 text-sm text-[#6B7280]">
                     Buka/kunci {allQuizGames.length} kuis latihan lintas Geografi, Antropologi, dan PKN per bab atau per game, dan sunting soal langsung.
                   </p>
                 </div>
@@ -1379,11 +1421,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     return (
                       <div
                         key={sphere}
-                        className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4 space-y-3"
+                        className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <h3 className="text-sm font-semibold text-[#1F1B16]">{meta.label}</h3>
-                          <span className="text-xs tabular-nums text-[#6E655A]">
+                          <h3 className="text-sm font-semibold text-[#111827]">{meta.label}</h3>
+                          <span className="text-xs tabular-nums text-[#6B7280]">
                             {unlocked}/{games.length} terbuka
                           </span>
                         </div>
@@ -1396,7 +1438,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               void pushQuizLocksToCloud(getStoredAdminToken());
                               showToast('ok', `Semua kuis ${meta.label} dibuka.`);
                             }}
-                            className="flex-1 rounded-lg bg-[#1F1B16] px-2.5 py-1.5 text-[11px] font-medium text-white cursor-pointer"
+                            className="flex-1 rounded-lg bg-[#111827] px-2.5 py-1.5 text-[11px] font-medium text-white cursor-pointer"
                           >
                             Buka semua
                           </button>
@@ -1408,12 +1450,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               void pushQuizLocksToCloud(getStoredAdminToken());
                               showToast('ok', `Semua kuis ${meta.label} dikunci.`);
                             }}
-                            className="flex-1 rounded-lg border border-[#1F1B16]/15 px-2.5 py-1.5 text-[11px] font-medium text-[#1F1B16] cursor-pointer"
+                            className="flex-1 rounded-lg border border-[#111827]/15 px-2.5 py-1.5 text-[11px] font-medium text-[#111827] cursor-pointer"
                           >
                             Kunci semua
                           </button>
                         </div>
-                        <div className="divide-y divide-[#1F1B16]/8">
+                        <div className="divide-y divide-[#111827]/8">
                           {games.map((g) => {
                             const locked = isGameLocked(g.id, sphere);
                             return (
@@ -1421,7 +1463,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                 key={g.id}
                                 className="flex items-center justify-between gap-2 py-2 text-xs"
                               >
-                                <span className="truncate text-[#1F1B16]">{g.title}</span>
+                                <span className="truncate text-[#111827]">{g.title}</span>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1431,7 +1473,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                   }}
                                   className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
                                     locked
-                                      ? 'bg-[#ECEEE8] text-[#5A5248]'
+                                      ? 'bg-[#F1F3F6] text-[#4B5563]'
                                       : 'bg-[#F0FDF4] text-[#166534]'
                                   }`}
                                 >
@@ -1447,11 +1489,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                 </div>
 
                 {/* Bank Soal CRUD */}
-                <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4">
+                <div className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#1F1B16]">Bank Soal</h3>
-                      <p className="text-xs text-[#6E655A]">
+                      <h3 className="text-sm font-semibold text-[#111827]">Bank Soal</h3>
+                      <p className="text-xs text-[#6B7280]">
                         Tambah, ubah, hapus, atau kembalikan soal ke bawaan.
                       </p>
                     </div>
@@ -1462,7 +1504,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           setSelectedQuizId(e.target.value);
                           setEditingQuestion(null);
                         }}
-                        className="rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-1.5 text-xs text-[#1F1B16]"
+                        className="rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-1.5 text-xs text-[#111827]"
                       >
                         {allQuizGames.filter(supportsQuestionOverrides).map((g) => (
                           <option key={g.id} value={g.id}>
@@ -1483,7 +1525,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             timeLimitSec: 40,
                           });
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#1F1B16] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>Tambah soal</span>
@@ -1496,7 +1538,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                           void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
                           showToast('ok', 'Soal dikembalikan ke bawaan.');
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#1F1B16]/15 px-3 py-1.5 text-xs font-medium text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#111827]/15 px-3 py-1.5 text-xs font-medium text-[#4B5563] hover:text-[#111827] cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>Reset</span>
@@ -1505,8 +1547,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   </div>
 
                   {editingQuestion && (
-                    <div className="rounded-xl border border-[#1F1B16]/15 bg-[#F6F7F2] p-4 space-y-3">
-                      <h4 className="text-xs font-semibold text-[#1F1B16]">
+                    <div className="rounded-xl border border-[#111827]/15 bg-[#F7F8FA] p-4 space-y-3">
+                      <h4 className="text-xs font-semibold text-[#111827]">
                         {isNewQuestion ? 'Soal baru' : 'Ubah soal'}
                       </h4>
                       <textarea
@@ -1516,7 +1558,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         onChange={(e) =>
                           setEditingQuestion({ ...editingQuestion, prompt: e.target.value })
                         }
-                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] p-2.5 text-xs"
+                        className="w-full rounded-lg border border-[#111827]/15 bg-[#FFFFFF] p-2.5 text-xs"
                       />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {editingQuestion.options.map((opt, idx) => (
@@ -1537,7 +1579,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                                 next[idx] = e.target.value;
                                 setEditingQuestion({ ...editingQuestion, options: next });
                               }}
-                              className="flex-1 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-xs"
+                              className="flex-1 rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-xs"
                             />
                           </label>
                         ))}
@@ -1549,7 +1591,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         onChange={(e) =>
                           setEditingQuestion({ ...editingQuestion, explanation: e.target.value })
                         }
-                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] p-2.5 text-xs"
+                        className="w-full rounded-lg border border-[#111827]/15 bg-[#FFFFFF] p-2.5 text-xs"
                       />
                       <div className="flex gap-2">
                         <button
@@ -1562,14 +1604,14 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                             void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
                             showToast('ok', 'Soal disimpan.');
                           }}
-                          className="rounded-lg bg-[#1F1B16] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
+                          className="rounded-lg bg-[#111827] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
                         >
                           Simpan soal
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingQuestion(null)}
-                          className="rounded-lg border border-[#1F1B16]/15 px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                          className="rounded-lg border border-[#111827]/15 px-3.5 py-1.5 text-xs font-medium cursor-pointer"
                         >
                           Batal
                         </button>
@@ -1577,15 +1619,15 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     </div>
                   )}
 
-                  <div className="divide-y divide-[#1F1B16]/8">
+                  <div className="divide-y divide-[#111827]/8">
                     {editableQuestions.map((q, idx) => (
                       <div key={q.id} className="flex items-start justify-between gap-3 py-3">
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-[#1F1B16]">
-                            <span className="mr-1.5 tabular-nums text-[#6E655A]">{idx + 1}.</span>
+                          <p className="text-xs font-medium text-[#111827]">
+                            <span className="mr-1.5 tabular-nums text-[#6B7280]">{idx + 1}.</span>
                             {q.prompt}
                           </p>
-                          <p className="mt-1 text-[11px] text-[#6E655A]">
+                          <p className="mt-1 text-[11px] text-[#6B7280]">
                             Kunci: {String.fromCharCode(65 + q.correctIndex)} ·{' '}
                             {q.options[q.correctIndex]}
                           </p>
@@ -1597,7 +1639,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               setIsNewQuestion(false);
                               setEditingQuestion({ ...q, options: [...q.options] });
                             }}
-                            className="p-1.5 rounded-lg border border-[#1F1B16]/10 text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
+                            className="p-1.5 rounded-lg border border-[#111827]/10 text-[#4B5563] hover:text-[#111827] cursor-pointer"
                             title="Ubah soal"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1610,7 +1652,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               void pushQuizOverrideToCloud(selectedQuizId, getStoredAdminToken());
                               showToast('ok', 'Soal dihapus.');
                             }}
-                            className="p-1.5 rounded-lg border border-[#1F1B16]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
+                            className="p-1.5 rounded-lg border border-[#111827]/10 text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
                             title="Hapus soal"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1628,30 +1670,40 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
               <section className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-[#1F1B16]">Rekap Kuis</h2>
-                    <p className="mt-1 text-sm text-[#6E655A]">
+                    <h2 className="text-lg font-semibold text-[#111827]">Rekap Kuis</h2>
+                    <p className="mt-1 text-sm text-[#6B7280]">
                       Urutan peringkat berdasarkan jawaban benar terbanyak, lalu waktu tercepat.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => downloadQuizAttemptsCsv(quizRecapList)}
-                    disabled={quizRecapList.length === 0}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1B16] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-50 cursor-pointer"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Unduh CSV Kuis</span>
-                  </button>
+                  <div className="no-print flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3.5 py-2 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Cetak / PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadQuizAttemptsCsv(quizRecapList)}
+                      disabled={quizRecapList.length === 0}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#1F2937] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Unduh CSV Kuis</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="no-print flex flex-wrap gap-2">
                   <select
                     value={recapSphere}
                     onChange={(e) => {
                       setRecapSphere(e.target.value as 'all' | SphereQuizCategory);
                       setRecapGame('all');
                     }}
-                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
+                    className="rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
                   >
                     <option value="all">Semua bab</option>
                     <option value="litosfer">Geografi · Bab 4 Litosfer</option>
@@ -1665,7 +1717,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                   <select
                     value={recapGame}
                     onChange={(e) => setRecapGame(e.target.value)}
-                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
+                    className="rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
                   >
                     <option value="all">Semua game ({allQuizGames.length})</option>
                     {allQuizGames.filter((g) => recapSphere === 'all' || g.sphere === recapSphere).map(
@@ -1681,13 +1733,13 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     placeholder="Cari nama atau kelas"
                     value={recapSearch}
                     onChange={(e) => setRecapSearch(e.target.value)}
-                    className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
+                    className="rounded-lg border border-[#111827]/15 bg-[#FFFFFF] px-3 py-2 text-xs"
                   />
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF]">
+                <div className="overflow-x-auto rounded-xl border border-[#111827]/10 bg-[#FFFFFF]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#1F1B16]/10 bg-[#F6F7F2] text-[#5A5248]">
+                    <thead className="border-b border-[#111827]/10 bg-[#F7F8FA] text-[#4B5563]">
                       <tr>
                         <th className="px-4 py-3 font-medium">#</th>
                         <th className="px-4 py-3 font-medium">Siswa</th>
@@ -1697,31 +1749,31 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         <th className="px-4 py-3 font-medium text-right">Waktu</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1F1B16]/8">
+                    <tbody className="divide-y divide-[#111827]/8">
                       {quizRecapList.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-4 py-8 text-center text-[#6E655A]">
+                          <td colSpan={7} className="px-4 py-8 text-center text-[#6B7280]">
                             Belum ada percobaan kuis yang tersimpan.
                           </td>
                         </tr>
                       ) : (
                         quizRecapList.map((a, idx) => (
                           <tr key={a.id}>
-                            <td className="px-4 py-3 tabular-nums text-[#6E655A]">{idx + 1}</td>
-                            <td className="px-4 py-3 font-medium text-[#1F1B16]">
+                            <td className="px-4 py-3 tabular-nums text-[#6B7280]">{idx + 1}</td>
+                            <td className="px-4 py-3 font-medium text-[#111827]">
                               {a.studentName}{' '}
                               {a.studentClass && (
-                                <span className="font-normal text-[#6E655A]">({a.studentClass})</span>
+                                <span className="font-normal text-[#6B7280]">({a.studentClass})</span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-[#5A5248]">{a.gameTitle}</td>
+                            <td className="px-4 py-3 text-[#4B5563]">{a.gameTitle}</td>
                             <td className="px-4 py-3 text-right tabular-nums text-[#166534]">
                               {a.correctCount}/{a.totalQuestions}
                             </td>
-                            <td className="px-4 py-3 text-right tabular-nums text-[#1F1B16]">
+                            <td className="px-4 py-3 text-right tabular-nums text-[#111827]">
                               {a.scorePercent}%
                             </td>
-                            <td className="px-4 py-3 text-right tabular-nums font-mono text-[#5A5248]">
+                            <td className="px-4 py-3 text-right tabular-nums font-mono text-[#4B5563]">
                               {formatElapsedMs(a.elapsedMs)}
                             </td>
                           </tr>
@@ -1737,8 +1789,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
             {activeTab === 'keamanan' && (
               <section className="space-y-6">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1F1B16]">Keamanan & Sandi</h2>
-                  <p className="mt-1 text-sm text-[#6E655A]">
+                  <h2 className="text-lg font-semibold text-[#111827]">Keamanan & Sandi</h2>
+                  <p className="mt-1 text-sm text-[#6B7280]">
                     Perbarui kata sandi akun Guru dan pantau catatan aktivitas.
                   </p>
                 </div>
@@ -1746,11 +1798,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                   <form
                     onSubmit={handleChangePassword}
-                    className="lg:col-span-5 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4"
+                    className="lg:col-span-5 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-5 space-y-4"
                   >
-                    <h3 className="text-sm font-semibold text-[#1F1B16]">Ganti kata sandi Guru</h3>
+                    <h3 className="text-sm font-semibold text-[#111827]">Ganti kata sandi Guru</h3>
                     <div>
-                      <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                      <label className="block text-xs font-medium text-[#4B5563] mb-1">
                         Kata sandi saat ini
                       </label>
                       <input
@@ -1759,11 +1811,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         value={curPwd}
                         onChange={(e) => setCurPwd(e.target.value)}
                         autoComplete="current-password"
-                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                        className="w-full rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-2 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                      <label className="block text-xs font-medium text-[#4B5563] mb-1">
                         Kata sandi baru (min. 8 karakter, huruf & angka)
                       </label>
                       <input
@@ -1773,11 +1825,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         value={newPwd}
                         onChange={(e) => setNewPwd(e.target.value)}
                         autoComplete="new-password"
-                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                        className="w-full rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-2 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#5A5248] mb-1">
+                      <label className="block text-xs font-medium text-[#4B5563] mb-1">
                         Ulangi kata sandi baru
                       </label>
                       <input
@@ -1787,33 +1839,33 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                         value={confirmPwd}
                         onChange={(e) => setConfirmPwd(e.target.value)}
                         autoComplete="new-password"
-                        className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                        className="w-full rounded-lg border border-[#111827]/15 bg-[#F7F8FA] px-3 py-2 text-xs"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={pwdBusy}
-                      className="w-full rounded-lg bg-[#1F1B16] px-4 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-60 cursor-pointer"
+                      className="w-full rounded-lg bg-[#111827] px-4 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-60 cursor-pointer"
                     >
                       {pwdBusy ? 'Menyimpan...' : 'Perbarui kata sandi'}
                     </button>
                   </form>
 
-                  <div className="lg:col-span-7 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-3">
-                    <h3 className="text-sm font-semibold text-[#1F1B16]">Log audit keamanan</h3>
-                    <div className="divide-y divide-[#1F1B16]/8 max-h-[380px] overflow-y-auto">
+                  <div className="lg:col-span-7 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#111827]">Log audit keamanan</h3>
+                    <div className="divide-y divide-[#111827]/8 max-h-[380px] overflow-y-auto">
                       {auditLogs.length === 0 ? (
-                        <p className="py-4 text-xs text-[#6E655A]">Belum ada aktivitas tercatat.</p>
+                        <p className="py-4 text-xs text-[#6B7280]">Belum ada aktivitas tercatat.</p>
                       ) : (
                         auditLogs.map((log) => (
                           <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                             <div className="min-w-0">
-                              <p className="font-medium text-[#1F1B16]">{log.action}</p>
-                              <p className="text-[11px] text-[#6E655A] truncate">
+                              <p className="font-medium text-[#111827]">{log.action}</p>
+                              <p className="text-[11px] text-[#6B7280] truncate">
                                 {log.targetId ?? '-'}
                               </p>
                             </div>
-                            <span className="shrink-0 tabular-nums text-[11px] text-[#6E655A]">
+                            <span className="shrink-0 tabular-nums text-[11px] text-[#6B7280]">
                               {new Date(log.createdAt).toLocaleString('id-ID', {
                                 dateStyle: 'short',
                                 timeStyle: 'short',

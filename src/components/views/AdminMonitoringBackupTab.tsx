@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Database,
   Download,
@@ -14,18 +15,56 @@ import {
   type AdminMonitoringSnapshot,
 } from '../../services/portalService';
 
+export const LAST_BACKUP_STORAGE_KEY = 'antrogeopkn10_last_backup_at';
+export const BACKUP_INTERVAL_DAYS = 14;
+
+export function getBackupReminderState(): {
+  lastBackupIso: string | null;
+  daysSince: number | null;
+  isOverdue: boolean;
+  nextBackupDateLabel: string | null;
+} {
+  try {
+    const raw = window.localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
+    if (!raw) {
+      return { lastBackupIso: null, daysSince: null, isOverdue: true, nextBackupDateLabel: null };
+    }
+    const lastMs = Date.parse(raw);
+    if (!Number.isFinite(lastMs)) {
+      return { lastBackupIso: null, daysSince: null, isOverdue: true, nextBackupDateLabel: null };
+    }
+    const daysSince = Math.max(0, Math.floor((Date.now() - lastMs) / 86_400_000));
+    const nextDate = new Date(lastMs + BACKUP_INTERVAL_DAYS * 86_400_000);
+    return {
+      lastBackupIso: raw,
+      daysSince,
+      isOverdue: daysSince >= BACKUP_INTERVAL_DAYS,
+      nextBackupDateLabel: nextDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+    };
+  } catch {
+    return { lastBackupIso: null, daysSince: null, isOverdue: true, nextBackupDateLabel: null };
+  }
+}
+
 export interface AdminMonitoringBackupTabProps {
   teacherEmail?: string | null;
   onToast: (kind: 'ok' | 'err', text: string) => void;
+  onBackupCompleted?: () => void;
 }
 
 export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> = ({
   teacherEmail,
   onToast,
+  onBackupCompleted,
 }) => {
   const [data, setData] = useState<AdminMonitoringSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [reminder, setReminder] = useState(() => getBackupReminderState());
 
   const loadMonitoring = useCallback(async () => {
     setLoading(true);
@@ -39,6 +78,7 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
 
   useEffect(() => {
     void loadMonitoring();
+    setReminder(getBackupReminderState());
   }, [loadMonitoring]);
 
   const handleDownload = async () => {
@@ -46,6 +86,13 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
     try {
       const ok = await adminDownloadBackup();
       if (ok) {
+        try {
+          window.localStorage.setItem(LAST_BACKUP_STORAGE_KEY, new Date().toISOString());
+        } catch {
+          // ignore storage errors
+        }
+        setReminder(getBackupReminderState());
+        onBackupCompleted?.();
         onToast('ok', 'Backup database berhasil diunduh.');
       } else {
         onToast('err', 'Gagal membuat backup.');
@@ -149,6 +196,49 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
 
       {/* Backup & Email Actions */}
       <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+            reminder.isOverdue
+              ? 'border-amber-200 bg-amber-50 text-amber-900'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {reminder.isOverdue ? (
+              <AlertTriangle className="h-4 w-4 text-amber-700 mt-0.5 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+            )}
+            <div>
+              <p className="font-semibold">
+                Pengingat Backup Berkala (Setiap {BACKUP_INTERVAL_DAYS} Hari)
+              </p>
+              <p className="mt-0.5 opacity-90">
+                {reminder.lastBackupIso
+                  ? reminder.isOverdue
+                    ? `Backup terakhir ${reminder.daysSince} hari lalu. Unduh cadangan terbaru lalu simpan ke Google Drive Backup AntroGeoPKN10.`
+                    : `Backup terakhir: ${new Date(reminder.lastBackupIso).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })} (${reminder.daysSince} hari lalu). Jadwal berikutnya: ${reminder.nextBackupDateLabel}.`
+                  : 'Belum ada catatan backup dari browser ini. Disarankan mengunduh backup pertama lalu mengunggahnya ke Google Drive Backup AntroGeoPKN10.'}
+              </p>
+            </div>
+          </div>
+          {reminder.isOverdue ? (
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={() => void handleDownload()}
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-amber-800 px-3 text-xs font-medium text-white hover:bg-amber-900 cursor-pointer disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Unduh Backup Sekarang</span>
+            </button>
+          ) : null}
+        </div>
+
         <h3 className="text-sm font-semibold text-[#111827]">Cadangan &amp; Notifikasi Email</h3>
         <div className="flex flex-wrap gap-2.5">
           <button
