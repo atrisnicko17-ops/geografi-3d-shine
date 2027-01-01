@@ -12,7 +12,12 @@ export type GameMechanic =
   | 'case_sprint'
   | 'balloon_ascent'
   | 'rescue_mission'
-  | 'pipe_puzzle';
+  | 'pipe_puzzle'
+  | 'drag_match'
+  | 'crossword'
+  | 'gameshow_visual'
+  | 'diagram_drag_pin'
+  | 'lives_visual_quiz';
 
 export type AvatarSvgKey =
   | 'vulkan'
@@ -187,6 +192,68 @@ export interface PipePuzzleConfig {
   tiles: PipePuzzleTileSpec[];
 }
 
+export interface DragMatchPair {
+  id: string;
+  keyword: string;
+  definition: string;
+  explanation: string;
+}
+
+export interface CrosswordEntry {
+  id: string;
+  number: number;
+  answer: string;
+  direction: 'across' | 'down';
+  row: number;
+  col: number;
+  clue: string;
+  explanation: string;
+}
+
+export interface CrosswordConfig {
+  rows: number;
+  cols: number;
+  timeLimitSec: number;
+  entries: CrosswordEntry[];
+}
+
+export type VisualDiagramKind =
+  | 'atmosfer_hujan_orografis'
+  | 'atmosfer_barometer'
+  | 'atmosfer_enso'
+  | 'atmosfer_koppen'
+  | 'hidro_pola_dendritik'
+  | 'hidro_pola_radial'
+  | 'hidro_pola_trellis'
+  | 'hidro_profil_sungai'
+  | 'hidro_siklus_jenis'
+  | 'hidro_morfologi_laut';
+
+export interface VisualQuizQuestion extends ChoiceQuestion {
+  imageUrl?: string;
+  imageAlt?: string;
+  imageCaption?: string;
+  visualDiagram?: VisualDiagramKind;
+}
+
+export interface DiagramDragPinItem {
+  id: string;
+  color: string;
+  clue: string;
+  label: string;
+  xPercent: number;
+  yPercent: number;
+  explanation: string;
+}
+
+export interface DiagramDragPinRound {
+  id: string;
+  title: string;
+  subtitle: string;
+  diagramKind: 'hydro_cycle_surface' | 'hydro_aquifer_ocean';
+  items: DiagramDragPinItem[];
+}
+
 export interface QuizGameItem {
   id: string;
   sphere: SphereQuizCategory;
@@ -202,6 +269,7 @@ export interface QuizGameItem {
   accentColor: string;
   diagramKind?: PinpointDiagramKind;
   timePerQuestionSec?: number;
+  livesCount?: number;
   roomTheme?: ExplorerRoomTheme;
   pinpoints?: PinpointHotspot[];
   sequenceItems?: SequenceItem[];
@@ -214,6 +282,10 @@ export interface QuizGameItem {
   rescueScenarios?: RescueScenario[];
   balloonStages?: BalloonStage[];
   pipePuzzle?: PipePuzzleConfig;
+  dragMatchPairs?: DragMatchPair[];
+  crossword?: CrosswordConfig;
+  visualQuestions?: VisualQuizQuestion[];
+  diagramDragRounds?: DiagramDragPinRound[];
 }
 
 export const SPHERE_QUIZ_META: Record<
@@ -259,6 +331,11 @@ export const MECHANIC_LABELS: Record<GameMechanic, string> = {
   balloon_ascent: 'Roket / Balon',
   rescue_mission: 'Misi Penyelamatan',
   pipe_puzzle: 'Puzzle Pipa',
+  drag_match: 'Drag & Drop',
+  crossword: 'Teka-Teki Silang',
+  gameshow_visual: 'Kuis Gameshow',
+  diagram_drag_pin: 'Diagram Berlabel',
+  lives_visual_quiz: 'Kuis Visual 2 Nyawa',
 };
 
 export const EXPLORER_AVATARS: readonly ExplorerAvatar[] = [
@@ -460,98 +537,88 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'lit-sequence',
     sphere: 'litosfer',
-    mechanic: 'sequence',
-    title: 'Urutkan Siklus Batuan & Lapisan',
-    shortTitle: 'Siklus Batuan',
-    subtitle: 'Susun tahapan transformasi magma hingga kembali meleleh menjadi magma.',
+    mechanic: 'drag_match',
+    title: 'Drag & Drop: Konsep Litosfer & Siklus Batuan',
+    shortTitle: 'Drag & Drop Litosfer',
+    subtitle: 'Seret kata kunci litosfer ke samping definisi yang tepat (2 halaman).',
     description:
-      'Latih pemahamanmu tentang urutan proses siklus batuan: pendinginan, pelapukan, transportasi, litifikasi, metamorfosis, hingga pelelehan ulang.',
+      'Adaptasi format Permainan Pencocokan: cocokkan 10 istilah kunci tektonisme, vulkanisme, gempa, dan jenis batuan langsung ke keterangannya.',
     instruction:
-      'Gunakan tombol naik/turun atau ketuk kartu untuk menyusun urutan siklus batuan dari tahap 1 hingga 10.',
-    estimatedMinutes: 4,
+      'Seret kartu kata kunci (atau ketuk kartu lalu ketuk slot kosong) ke samping definisi yang tepat, lalu klik Kirim Jawaban.',
+    estimatedMinutes: 5,
     difficulty: 'Dasar',
     questionCount: 10,
     accentColor: '#C84B31',
-    sequenceItems: [
+    dragMatchPairs: [
       {
-        id: 'lit-seq-1',
-        label: 'Magma di Dapur Magma',
-        detail: 'Batuan cair pijar panas yang tersimpan jauh di dalam kerak bumi.',
-        correctOrder: 1,
+        id: 'lit-dm-1',
+        keyword: 'Epirogenetik Positif',
+        definition: 'Gerak turunnya daratan secara lambat sehingga permukaan air laut tampak naik.',
         explanation:
-          'Semua batuan pada awalnya berasal dari magma pijar yang berada di dalam mantel atas atau dapur magma.',
+          'Pada epirogenetik positif, daratan mengalami penurunan (subsiden) sehingga garis pantai bergeser ke arah darat.',
       },
       {
-        id: 'lit-seq-2',
-        label: 'Pendinginan & Kristalisasi',
-        detail: 'Suhu magma turun perlahan maupun cepat hingga mineral mulai mengkristal.',
-        correctOrder: 2,
+        id: 'lit-dm-2',
+        keyword: 'Epirogenetik Negatif',
+        definition: 'Gerak naiknya daratan secara lambat sehingga permukaan air laut tampak turun.',
         explanation:
-          'Pendinginan lambat di dalam bumi menghasilkan kristal besar, sedangkan pendinginan cepat di permukaan menghasilkan kristal halus.',
+          'Pada epirogenetik negatif, daratan terangkat perlahan sehingga wilayah pantai baru muncul di permukaan.',
       },
       {
-        id: 'lit-seq-3',
-        label: 'Terbentuk Batuan Beku',
-        detail: 'Contohnya granit (dalam), andesit (tengah), dan basalt (luar).',
-        correctOrder: 3,
+        id: 'lit-dm-3',
+        keyword: 'Orogenetik',
+        definition: 'Gerak tektonik cepat pada wilayah relatif sempit yang membentuk pegunungan.',
         explanation:
-          'Batuan beku adalah jenis batuan pertama yang terbentuk langsung dari pembekuan magma atau lava.',
+          'Tenaga orogenetik menghasilkan lipatan (fold) dan patahan (fault) pembentuk jalur pegunungan seperti Bukit Barisan.',
       },
       {
-        id: 'lit-seq-4',
-        label: 'Pelapukan oleh Cuaca & Organisme',
-        detail: 'Hujan, angin, perubahan suhu, dan akar memecah batuan menjadi butiran kecil.',
-        correctOrder: 4,
+        id: 'lit-dm-4',
+        keyword: 'Lakolit',
+        definition: 'Intrusi magma yang menyusup di antara lapisan batuan dan melengkung ke atas seperti kubah.',
         explanation:
-          'Pelapukan fisik, kimia, dan biologis menghancurkan batuan beku yang tersingkap di permukaan bumi.',
+          'Lakolit membentuk permukaan bawah rata dan bagian atas cembung menyerupai kubah akibat dorongan magma kental.',
       },
       {
-        id: 'lit-seq-5',
-        label: 'Erosi & Pengangkutan (Transportasi)',
-        detail: 'Aliran sungai, ombak, dan angin memindahkan fragmen batuan ke tempat lain.',
-        correctOrder: 5,
+        id: 'lit-dm-5',
+        keyword: 'Seisme',
+        definition: 'Getaran pada permukaan Bumi akibat pelepasan energi dari dalam kerak Bumi.',
         explanation:
-          'Tenaga eksogen mengikis lalu mengangkut hasil pelapukan dari daerah tinggi menuju cekungan yang lebih rendah.',
+          'Seisme atau gempa bumi dicatat menggunakan seismograf dan umumnya dipicu aktivitas tektonik maupun vulkanik.',
       },
       {
-        id: 'lit-seq-6',
-        label: 'Sedimentasi (Pengendapan)',
-        detail: 'Material terangkut diendapkan berlapis-lapis di sungai, danau, atau dasar laut.',
-        correctOrder: 6,
+        id: 'lit-dm-6',
+        keyword: 'Lipatan',
+        definition: 'Bentuk muka bumi melengkung bergelombang akibat tekanan horizontal pada batuan lentur.',
         explanation:
-          'Ketika energi arus melemah, pasir, lumpur, dan kerikil mengendap membentuk lapisan sedimen.',
+          'Bagian puncak lipatan disebut antiklinal sedangkan bagian lembahnya disebut sinklinal.',
       },
       {
-        id: 'lit-seq-7',
-        label: 'Litifikasi (Kompaksi & Sementasi)',
-        detail: 'Endapan tertekan dan direkatkan mineral hingga mengeras menjadi batu.',
-        correctOrder: 7,
+        id: 'lit-dm-7',
+        keyword: 'Patahan',
+        definition: 'Retakan disertai pergeseran lapisan batuan keras akibat tenaga tektonik kuat.',
         explanation:
-          'Beban lapisan di atasnya memadatkan (kompaksi) dan merekatkan (sementasi) butiran menjadi batuan sedimen.',
+          'Patahan (sesar) membentuk graben/slenk (turun) dan horst (naik), seperti patahan besar di jalur Sesar Semangko.',
       },
       {
-        id: 'lit-seq-8',
-        label: 'Terbentuk Batuan Sedimen',
-        detail: 'Contohnya batu pasir, batu serpih, dan batu gamping (kapur).',
-        correctOrder: 8,
+        id: 'lit-dm-8',
+        keyword: 'Batuan Beku',
+        definition: 'Batuan yang terbentuk langsung dari pendinginan dan pembekuan magma atau lava.',
         explanation:
-          'Batuan sedimen umumnya berlapis-lapis dan sering menyimpan fosil organisme masa lampau.',
+          'Contoh batuan beku antara lain granit (beku dalam), andesit (korok), dan basalt (beku luar).',
       },
       {
-        id: 'lit-seq-9',
-        label: 'Panas & Tekanan → Batuan Metamorf',
-        detail: 'Batuan tertimbun dalam berubah struktur tanpa meleleh (misal: marmer & sabak).',
-        correctOrder: 9,
+        id: 'lit-dm-9',
+        keyword: 'Batuan Sedimen',
+        definition: 'Batuan berlapis hasil pengendapan, pemadatan, dan sementasi material pelapukan.',
         explanation:
-          'Suhu dan tekanan tinggi di dalam kerak mengubah mineral batuan asal menjadi batuan metamorf.',
+          'Batuan sedimen seperti batu pasir dan batu gamping sering menyimpan fosil organisme masa lampau.',
       },
       {
-        id: 'lit-seq-10',
-        label: 'Subduksi & Pelelehan Ulang → Magma',
-        detail: 'Batuan terdorong ke zona panas hingga mencair kembali menjadi magma.',
-        correctOrder: 10,
+        id: 'lit-dm-10',
+        keyword: 'Batuan Metamorf',
+        definition: 'Batuan asal yang berubah struktur mineralnya akibat suhu dan tekanan tinggi tanpa meleleh.',
         explanation:
-          'Di zona subduksi, batuan mengalami pelelehan ulang (melting) sehingga siklus batuan kembali berulang.',
+          'Contohnya batu kapur berubah menjadi marmer serta batu serpih berubah menjadi batu sabak.',
       },
     ],
   },
@@ -916,211 +983,125 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'lit-rescue',
     sphere: 'litosfer',
-    mechanic: 'rescue_mission',
-    title: 'Rescue Mission Cincin Api',
-    shortTitle: 'Rescue Cincin Api',
-    subtitle: 'Lindungi desa pesisir & vulkanik dari 10 gelombang ancaman bencana geologi.',
+    mechanic: 'crossword',
+    title: 'TTS Litosfer Kelas X',
+    shortTitle: 'TTS Litosfer',
+    subtitle: 'Teka-teki silang 10 istilah kunci lapisan batuan, tektonik, dan vulkanisme.',
     description:
-      'Setiap gelombang membawa ancaman nyata Indonesia: gempa megathrust, tsunami, awan panas, likuefaksi, longsor, sesar aktif, hujan abu, hingga lahar dingin. Pilih mitigasi tepat untuk menjaga Ketahanan Desa!',
+      'Adaptasi format Teka-Teki Silang: ketuk nomor kata pada papan silang, baca petunjuknya, lalu ketik huruf memakai keyboard fisik atau virtual.',
     instruction:
-      'Pilih tindakan penyelamatan paling tepat sebelum waktu gelombang habis agar ketahanan desa tetap tinggi.',
-    estimatedMinutes: 5,
+      'Pilih salah satu kata bernomor pada grid untuk fokus mengetik huruf. Huruf persimpangan terisi otomatis. Selesaikan semua 10 kata lalu kirim jawaban!',
+    estimatedMinutes: 6,
     difficulty: 'Tantangan',
     questionCount: 10,
     accentColor: '#C84B31',
-    timePerQuestionSec: 40,
-    rescueScenarios: [
-      {
-        id: 'lit-res-1',
-        waveNumber: 1,
-        threatLabel: 'Gempa Bumi Megathrust',
-        threatType: 'gempa',
-        villageStatus: 'Guncangan M7,8 menggoyang sekolah dan balai desa selama 35 detik.',
-        prompt: 'Gelombang ancaman pertama melanda! Apa perintah keselamatan pertama untuk warga di dalam bangunan?',
-        options: [
-          'Berlindung di bawah meja kokoh dan lindungi kepala (Drop, Cover, Hold On)',
-          'Berlari keluar berdesakan menuruni tangga sempit saat guncangan kuat',
-          'Naik ke atap lantai paling atas untuk mencari arah pusat gempa bumi',
-          'Masuk ke dalam lift gedung agar lebih cepat turun menuju halaman luar',
-        ],
-        correctIndex: 0,
-        damageOnWrong: 20,
-        timeLimitSec: 40,
-        explanation:
-          'Saat gempa masih berlangsung, bahaya terbesar adalah runtuhan benda/kaca. Drop, Cover, Hold On melindungi organ vital sebelum evakuasi tertib setelah guncangan berhenti.',
-      },
-      {
-        id: 'lit-res-2',
-        waveNumber: 2,
-        threatLabel: 'Tsunami Pesisir',
-        threatType: 'tsunami',
-        villageStatus: '10 menit pascagempa, air laut di teluk surut drastis dan terdengar suara gemuruh dari samudra.',
-        prompt: 'Tanda alami tsunami terdeteksi! Langkah evakuasi paling tepat untuk warga pantai adalah...',
-        options: [
-          'Turun ke garis pantai untuk memotret ikan yang tergeletak di dasar kering',
-          'Segera menuju bukit tinggi (>20 m) atau bangunan evakuasi tanpa menunggu',
-          'Pulang ke rumah pesisir dahulu untuk mengemas seluruh perabot elektronik',
-          'Mengemudikan perahu kecil mendekati garis gelombang yang datang di teluk',
-        ],
-        correctIndex: 1,
-        damageOnWrong: 25,
-        timeLimitSec: 40,
-        explanation:
-          'Surutnya air laut mendadak dan gemuruh pascagempa kuat adalah peringatan alam paling nyata. Waktu emas evakuasi bisa kurang dari 20 menit — segera menuju tempat tinggi!',
-      },
-      {
-        id: 'lit-res-3',
-        waveNumber: 3,
-        threatLabel: 'Awan Panas Piroklastik',
-        threatType: 'vulkanik',
-        villageStatus: 'PVMBG menaikkan status gunung api menjadi Level IV (Awas); kolom abu gelap meluncur ke lembah sungai.',
-        prompt: 'Awan panas guguran bergerak cepat menuruni lereng! Keputusan penyelamatan paling aman adalah...',
-        options: [
-          'Berlindung di tepi aliran sungai agar air sungai menghentikan awan panas',
-          'Menunggu erupsi mereda sendiri sambil tetap bertahan di halaman rumah',
-          'Mengungsi menjauh dari lembah sungai menuju barak di luar zona KRB III',
-          'Berkumpul di jembatan sungai untuk mengamati kecepatan laju aliran lava',
-        ],
-        correctIndex: 2,
-        damageOnWrong: 20,
-        timeLimitSec: 40,
-        explanation:
-          'Awan panas (piroklastik) meluncur mengikuti lembah sungai dengan suhu ratusan °C dan kecepatan tinggi. Area KRB III dan bantaran sungai wajib segera dikosongkan.',
-      },
-      {
-        id: 'lit-res-4',
-        waveNumber: 4,
-        threatLabel: 'Likuefaksi Tanah Aluvial',
-        threatType: 'likuefaksi',
-        villageStatus: 'Tanah pasir-lumpur jenuh air di permukiman mendadak berubah seperti cairan dan fondasi bangunan mulai miring.',
-        prompt: 'Indikasi likuefaksi terlihat jelas! Tindakan penyelamatan mana yang menyelamatkan warga?',
-        options: [
-          'Masuk kembali ke ruang bawah tanah rumah agar terlindung dari debu luar',
-          'Menyiram halaman dengan air tambahan guna mendinginkan permukaan tanah',
-          'Berdiri di atas permukaan lumpur yang menyemburkan air pasir di jalan',
-          'Tinggalkan bangunan menuju tanah padat yang stabil dan jauhi rekahan',
-        ],
-        correctIndex: 3,
-        damageOnWrong: 20,
-        timeLimitSec: 40,
-        explanation:
-          'Likuefaksi membuat tanah kehilangan daya dukung seperti lumpur cair. Jauhi zona rekahan, kabel listrik tumbang, dan menuju area tanah keras yang lebih tinggi.',
-      },
-      {
-        id: 'lit-res-5',
-        waveNumber: 5,
-        threatLabel: 'Longsor Lereng Curam',
-        threatType: 'longsor',
-        villageStatus: 'Hujan deras 4 jam memicu retakan tanah berbentuk tapal kuda di tebing belakang kampung dan mata air mendadak keruh.',
-        prompt: 'Tanda awal tanah longsor muncul! Apa respons paling tepat sebelum tebing runtuh?',
-        options: [
-          'Evakuasi warga di kaki lereng ke zona datar aman dan pasang rambu bahaya',
-          'Menggali kaki tebing lebih dalam supaya air hujan terkumpul di bawah rumah',
-          'Menunggu hingga pohon miring benar-benar roboh baru membangunkan warga',
-          'Menyalakan mesin pompa berat tepat di atas retakan tanah yang terbuka',
-        ],
-        correctIndex: 0,
-        damageOnWrong: 15,
-        timeLimitSec: 40,
-        explanation:
-          'Retakan tapal kuda, pohon miring, dan mata air mendadak keruh adalah gejala klasik sebelum longsor besar. Segera evakuasi ke luar zona luncuran.',
-      },
-      {
-        id: 'lit-res-6',
-        waveNumber: 6,
-        threatLabel: 'Retakan Sesar Sorong',
-        threatType: 'sesar',
-        villageStatus: 'Pergerakan sesar geser aktif memicu retakan memanjang di jalan raya utama dekat jembatan penghubung desa.',
-        prompt: 'Bagaimana tim mitigasi desa harus menangani jalur retakan Sesar Sorong yang aktif?',
-        options: [
-          'Menambal retakan dengan aspal tipis lalu membiarkan truk penuh melintas',
-          'Tutup akses berat, alihkan rute aman, dan laporkan segera ke BPBD/PVMBG',
-          'Membangun rumah permanen tepat di atas garis retakan agar hemat lahan',
-          'Mengabaikan retakan karena sesar darat tidak memicu gempa susulan lagi',
-        ],
-        correctIndex: 1,
-        damageOnWrong: 15,
-        timeLimitSec: 40,
-        explanation:
-          'Sesar Sorong adalah sesar geser aktif utama di kawasan timur Indonesia. Pembatasan akses darurat, pelaporan resmi, dan penataan ruang menjauhi jalur sesar sangat penting.',
-      },
-      {
-        id: 'lit-res-7',
-        waveNumber: 7,
-        threatLabel: 'Hujan Abu Vulkanik',
-        threatType: 'vulkanik',
-        villageStatus: 'Angin membawa abu vulkanik halus ke permukiman dan menutup permukaan atap serta jalan.',
-        prompt: 'Langkah kesehatan pertama agar warga terhindar dari gangguan pernapasan akibat abu vulkanik adalah...',
-        options: [
-          'Membuka semua jendela rumah agar abu cepat mengalir masuk ke kamar',
-          'Menyiram seluruh badan dengan air hujan tercampur abu vulkanik',
-          'Menggunakan masker, kacamata pelindung, dan menutup ventilasi rumah',
-          'Berolahraga lari di lapangan terbuka tanpa alat pelindung diri',
-        ],
-        correctIndex: 2,
-        damageOnWrong: 15,
-        timeLimitSec: 40,
-        explanation:
-          'Masker dan kacamata melindungi paru-paru serta mata dari partikel silika halus yang terbawa abu vulkanik.',
-      },
-      {
-        id: 'lit-res-8',
-        waveNumber: 8,
-        threatLabel: 'Banjir Lahar Dingin',
-        threatType: 'vulkanik',
-        villageStatus: 'Hujan deras di puncak gunung membawa campuran pasir, batu, dan lumpur vulkanik menuruni sungai.',
-        prompt: 'Di wilayah mana warga wajib segera menjauh saat peringatan lahar dingin dikeluarkan?',
-        options: [
-          'Bukit tinggi yang jauh dari alur lembah dan tanggul sungai gunung api',
-          'Lapangan sekolah yang berada di dataran tinggi bebas aliran air',
-          'Balai desa yang terletak di luar radius rawan banjir material',
-          'Bantaran sungai dan jembatan yang berhulu langsung di puncak gunung',
-        ],
-        correctIndex: 3,
-        damageOnWrong: 20,
-        timeLimitSec: 40,
-        explanation:
-          'Banjir lahar dingin meluncur cepat di sepanjang alur sungai yang berhulu di lereng gunung api sehingga bantaran sungai sangat berbahaya.',
-      },
-      {
-        id: 'lit-res-9',
-        waveNumber: 9,
-        threatLabel: 'Gempa Susulan',
-        threatType: 'gempa',
-        villageStatus: 'Setelah gempa utama mereda, dinding rumah tampak retak dan getaran kecil masih terasa.',
-        prompt: 'Tindakan paling bijak bagi warga sebelum memasuki kembali rumah yang retak adalah...',
-        options: [
-          'Berada di titik kumpul terbuka dan menunggu pemeriksaan struktur resmi',
-          'Langsung tidur di bawah lemari tinggi tanpa memeriksa kondisi dinding',
-          'Menyalakan kompor gas di dapur untuk memeriksa kemungkinan kebocoran',
-          'Mengajak seluruh tetangga berkumpul di bawah kanopi beton yang miring',
-        ],
-        correctIndex: 0,
-        damageOnWrong: 15,
-        timeLimitSec: 40,
-        explanation:
-          'Gempa susulan dapat merobohkan bangunan yang sudah retak akibat gempa utama. Tunggu di area terbuka sampai petugas menyatakan aman.',
-      },
-      {
-        id: 'lit-res-10',
-        waveNumber: 10,
-        threatLabel: 'Gas Beracun Kawah',
-        threatType: 'vulkanik',
-        villageStatus: 'Sensor mendeteksi embusan fumarol dan gas belerang pekat di sekitar cekungan dekat kawah.',
-        prompt: 'Langkah mitigasi paling tepat untuk mencegah keracunan gas vulkanik di dekat kawah adalah...',
-        options: [
-          'Menuruni cekungan kawah pada dini hari untuk mencium aroma belerang',
-          'Menjauhi zona cekungan arah angin dan mematuhi batas radius PVMBG',
-          'Mendirikan tenda berkemah tepat di bibir kawah yang mengeluarkan uap',
-          'Melepaskan masker pelindung agar bernapas terasa jauh lebih ringan',
-        ],
-        correctIndex: 1,
-        damageOnWrong: 15,
-        timeLimitSec: 40,
-        explanation:
-          'Gas vulkanik seperti H₂S dan SO₂ lebih berat dari udara sehingga mudah berkumpul di cekungan. Patuhi radius aman resmi dari PVMBG.',
-      },
-    ],
+    crossword: {
+      rows: 14,
+      cols: 16,
+      timeLimitSec: 900,
+      entries: [
+        {
+          id: 'lit-tts-1',
+          number: 1,
+          answer: 'LITOSFER',
+          direction: 'across',
+          row: 7,
+          col: 5,
+          clue: 'Lapisan batuan paling luar pembentuk kerak dan mantel atas Bumi.',
+          explanation: 'Litosfer berasal dari kata lithos (batuan) dan sphaira (lapisan), menyusun bagian padat terluar Bumi.',
+        },
+        {
+          id: 'lit-tts-2',
+          number: 2,
+          answer: 'TEKTONIK',
+          direction: 'down',
+          row: 1,
+          col: 6,
+          clue: 'Tenaga endogen berupa pergerakan lempeng pembentuk lipatan dan patahan.',
+          explanation: 'Pergerakan lempeng tektonik (konvergen, divergen, transform) menjadi pemicu utama pegunungan dan gempa.',
+        },
+        {
+          id: 'lit-tts-3',
+          number: 3,
+          answer: 'SEDIMEN',
+          direction: 'down',
+          row: 7,
+          col: 9,
+          clue: 'Jenis batuan yang terbentuk dari endapan hasil pelapukan dan litifikasi.',
+          explanation: 'Batuan sedimen tersusun berlapis dari kompaksi dan sementasi pasir, lumpur, atau sisa organisme.',
+        },
+        {
+          id: 'lit-tts-4',
+          number: 4,
+          answer: 'KALDERA',
+          direction: 'down',
+          row: 3,
+          col: 11,
+          clue: 'Kawah besar menyerupai kuali akibat letusan gunung api dahsyat (contoh: Toba/Bromo).',
+          explanation: 'Kaldera terbentuk ketika dapur magma kosong setelah erupsi besar sehingga puncak gunung ambles ke dalam.',
+        },
+        {
+          id: 'lit-tts-5',
+          number: 5,
+          answer: 'LAKOLIT',
+          direction: 'across',
+          row: 1,
+          col: 0,
+          clue: 'Intrusi magma di antara lapisan batuan yang melengkung ke atas seperti kubah.',
+          explanation: 'Lakolit mendorong lapisan batuan sedimen di atasnya naik menyerupai kubah cembung.',
+        },
+        {
+          id: 'lit-tts-6',
+          number: 6,
+          answer: 'VULKAN',
+          direction: 'across',
+          row: 3,
+          col: 3,
+          clue: 'Istilah gunung api atau peristiwa keluarnya magma ke permukaan Bumi.',
+          explanation: 'Aktivitas vulkanik menghasilkan erupsi efusif (lava cair) maupun eksplosif (piroklastik).',
+        },
+        {
+          id: 'lit-tts-7',
+          number: 7,
+          answer: 'SEISME',
+          direction: 'across',
+          row: 11,
+          col: 5,
+          clue: 'Getaran pada permukaan Bumi akibat pelepasan energi dari dalam kerak.',
+          explanation: 'Gelombang seismik terbagi atas gelombang primer (P), sekunder (S), dan gelombang permukaan.',
+        },
+        {
+          id: 'lit-tts-8',
+          number: 8,
+          answer: 'BASALT',
+          direction: 'across',
+          row: 4,
+          col: 10,
+          clue: 'Batuan beku ekstrusif berwarna gelap penyusun utama kerak samudra (Sima).',
+          explanation: 'Basalt kaya silikat dan magnesium (mafik) sehingga bermassa jenis lebih tinggi daripada granit benua.',
+        },
+        {
+          id: 'lit-tts-9',
+          number: 9,
+          answer: 'MANTEL',
+          direction: 'across',
+          row: 13,
+          col: 7,
+          clue: 'Lapisan Bumi di bawah kerak yang kaya silikat-magnesium tempat arus konveksi.',
+          explanation: 'Arus konveksi panas di dalam mantel menjadi penggerak utama lempeng-lempeng litosfer di atasnya.',
+        },
+        {
+          id: 'lit-tts-10',
+          number: 10,
+          answer: 'MAGMA',
+          direction: 'down',
+          row: 0,
+          col: 1,
+          clue: 'Batuan pijar cair bersuhu sangat tinggi di dalam dapur bawah permukaan Bumi.',
+          explanation: 'Setelah keluar ke permukaan Bumi melalui erupsi, magma disebut lava.',
+        },
+      ],
+    },
   },
 
   // ============================================================
@@ -1129,98 +1110,78 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'atm-sequence',
     sphere: 'atmosfer',
-    mechanic: 'sequence',
-    title: 'Susun Lapisan & Garis Kármán',
-    shortTitle: 'Lapisan Atmosfer',
-    subtitle: 'Urutkan lapisan udara bumi dari permukaan hingga batas luar angkasa.',
+    mechanic: 'drag_match',
+    title: 'Drag & Drop: Lapisan Atmosfer & Garis Kármán',
+    shortTitle: 'Drag & Drop Atmosfer',
+    subtitle: 'Seret nama lapisan udara ke keterangan ketinggian & fenomena yang tepat.',
     description:
-      'Susun 6 tingkatan atmosfer dari lapisan paling bawah tempat cuaca terjadi hingga eksosfer, termasuk posisi Garis Kármán (100 km).',
+      'Adaptasi format Permainan Pencocokan: pasangkan 10 konsep utama lapisan atmosfer, ozonosfer, tropopause, lapse rate, dan Garis Kármán dalam 2 halaman.',
     instruction:
-      'Urutkan lapisan dan batas penting atmosfer dari ketinggian terendah (1) hingga tertinggi (10).',
-    estimatedMinutes: 4,
+      'Seret kartu kata kunci (atau ketuk kartu lalu ketuk slot kosong) ke samping definisi yang tepat, lalu klik Kirim Jawaban.',
+    estimatedMinutes: 5,
     difficulty: 'Dasar',
     questionCount: 10,
     accentColor: '#0B6FA4',
-    sequenceItems: [
+    dragMatchPairs: [
       {
-        id: 'atm-seq-1',
-        label: 'Permukaan Bumi (0 km)',
-        detail: 'Titik awal tekanan udara tertinggi (±1013 hPa) dan udara paling padat.',
-        correctOrder: 1,
-        explanation:
-          'Tekanan dan kerapatan udara tertinggi berada di permukaan laut karena beban seluruh kolom atmosfer di atasnya.',
+        id: 'atm-dm-1',
+        keyword: 'Troposfer',
+        definition: 'Lapisan terbawah (0–12/18 km) tempat seluruh fenomena cuaca, awan, dan hujan terjadi.',
+        explanation: 'Troposfer memuat sekitar 80% massa udara atmosfer dan hampir seluruh uap air Bumi.',
       },
       {
-        id: 'atm-seq-2',
-        label: 'Troposfer (0–12 km di ekuator s/d 18 km)',
-        detail: 'Tempat seluruh fenomena cuaca, awan, hujan, dan angin berlangsung.',
-        correctOrder: 2,
-        explanation:
-          'Troposfer adalah lapisan terbawah yang mengandung sekitar 80% massa udara atmosfer dan uap air.',
+        id: 'atm-dm-2',
+        keyword: 'Stratosfer',
+        definition: 'Lapisan udara stabil (18–50 km) tempat pesawat jet terbang aman dan suhu meningkat ke atas.',
+        explanation: 'Udara stratosfer minim turbulensi sehingga ideal untuk jalur penerbangan jarak jauh.',
       },
       {
-        id: 'atm-seq-3',
-        label: 'Tropopause (±12–18 km)',
-        detail: 'Batas stabil atas troposfer tempat penurunan suhu berhenti sementara.',
-        correctOrder: 3,
-        explanation:
-          'Puncak awan Cumulonimbus sering terhenti rata di tropopause membentuk bentuk seperti landasan besi.',
+        id: 'atm-dm-3',
+        keyword: 'Ozonosfer',
+        definition: 'Zona konsentrasi ozon (O₃) di ketinggian 20–35 km penyerap radiasi ultraviolet berbahaya.',
+        explanation: 'Lapisan ozon melindungi makhluk hidup di permukaan Bumi dari paparan sinar UV-B dan UV-C.',
       },
       {
-        id: 'atm-seq-4',
-        label: 'Stratosfer & Lapisan Ozon (18–35 km)',
-        detail: 'Memuat ozon (O₃) penyerap sinar UV berbahaya; suhu naik terhadap ketinggian.',
-        correctOrder: 4,
-        explanation:
-          'Penyerapan radiasi ultraviolet oleh molekul ozon membuat suhu di stratosfer justru meningkat.',
+        id: 'atm-dm-4',
+        keyword: 'Mesosfer',
+        definition: 'Lapisan terdingin atmosfer (50–85 km) yang membakar sebagian besar meteor yang jatuh.',
+        explanation: 'Gesekan udara di mesosfer berfungsi sebagai perisai alami Bumi dari hantaman meteoroid.',
       },
       {
-        id: 'atm-seq-5',
-        label: 'Stratopause (±50 km)',
-        detail: 'Batas puncak stratosfer tempat suhu mencapai puncak lokal mendekati 0°C.',
-        correctOrder: 5,
-        explanation:
-          'Stratopause memisahkan stratosfer dengan mesosfer sebelum suhu kembali turun tajam ke atas.',
+        id: 'atm-dm-5',
+        keyword: 'Termosfer',
+        definition: 'Lapisan bersuhu sangat tinggi (85–600 km) tempat terjadinya fenomena cahaya aurora.',
+        explanation: 'Gas tipis di termosfer menyerap radiasi matahari berenergi tinggi sehingga suhunya melonjak drastis.',
       },
       {
-        id: 'atm-seq-6',
-        label: 'Mesosfer (50–85 km)',
-        detail: 'Lapisan terdingin atmosfer; membakar sebagian besar meteor yang jatuh.',
-        correctOrder: 6,
-        explanation:
-          'Gesekan udara dingin di mesosfer melindungi bumi dengan membakar habis sebagian besar batuan meteor.',
+        id: 'atm-dm-6',
+        keyword: 'Ionosfer',
+        definition: 'Bagian atmosfer terionisasi yang mampu memantulkan gelombang radio jarak jauh.',
+        explanation: 'Ion-ion bebas hasil radiasi surya memungkinkan komunikasi radio AM menjangkau belahan Bumi lain.',
       },
       {
-        id: 'atm-seq-7',
-        label: 'Mesopause (±85 km)',
-        detail: 'Lapisan transisi paling dingin atmosfer bumi (bisa mencapai −90°C).',
-        correctOrder: 7,
-        explanation:
-          'Mesopause adalah batas atas mesosfer tempat suhu terendah di seluruh profil atmosfer tercatat.',
+        id: 'atm-dm-7',
+        keyword: 'Eksosfer',
+        definition: 'Lapisan atmosfer terluar (>600 km) tempat molekul gas tipis berangsur lepas ke angkasa.',
+        explanation: 'Eksosfer menjadi wilayah transisi antara atmosfer Bumi dan ruang antarplanet tempat satelit mengorbit.',
       },
       {
-        id: 'atm-seq-8',
-        label: 'Garis Kármán (~100 km)',
-        detail: 'Batas konvensi internasional antara penerbangan udara dan luar angkasa.',
-        correctOrder: 8,
-        explanation:
-          'Di sekitar 100 km, udara terlalu tipis bagi sayap pesawat untuk menghasilkan gaya angkat aerodinamis.',
+        id: 'atm-dm-8',
+        keyword: 'Garis Kármán',
+        definition: 'Batas konvensi internasional (~100 km) pemisah wilayah udara penerbangan dan luar angkasa.',
+        explanation: 'Di atas 100 km, udara terlalu tipis sehingga sayap pesawat tidak dapat menghasilkan gaya angkat.',
       },
       {
-        id: 'atm-seq-9',
-        label: 'Termosfer / Ionosfer (85–600 km)',
-        detail: 'Tempat munculnya aurora dan pemantulan gelombang radio jarak jauh.',
-        correctOrder: 9,
-        explanation:
-          'Gas tipis terionisasi oleh radiasi matahari membentuk ionosfer yang memantulkan gelombang radio.',
+        id: 'atm-dm-9',
+        keyword: 'Tropopause',
+        definition: 'Lapisan batas stabil antara troposfer dan stratosfer tempat penurunan suhu berhenti sementara.',
+        explanation: 'Puncak awan badai Cumulonimbus biasanya melebar rata ketika tertahan di lapisan tropopause.',
       },
       {
-        id: 'atm-seq-10',
-        label: 'Eksosfer (>600 km)',
-        detail: 'Lapisan terluar tempat molekul gas tipis perlahan terlepas ke angkasa.',
-        correctOrder: 10,
-        explanation:
-          'Eksosfer adalah transisi menuju ruang antarplanet tempat banyak satelit mengorbit bumi.',
+        id: 'atm-dm-10',
+        keyword: 'Lapse Rate',
+        definition: 'Laju penurunan suhu udara rata-rata sekitar 0,6°C setiap kenaikan ketinggian 100 meter.',
+        explanation: 'Rumus gradien termometrik ini digunakan untuk memperkirakan suhu udara di dataran tinggi dan puncak gunung.',
       },
     ],
   },
@@ -1315,112 +1276,125 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'atm-speed',
     sphere: 'atmosfer',
-    mechanic: 'speed_quiz',
-    title: 'Tantangan Kilat Cuaca & Iklim',
-    shortTitle: 'Kilat Cuaca & Iklim',
-    subtitle: 'Hitung lapse rate −0,6°C/100 m serta kenali Köppen, Oldeman, dan ENSO.',
+    mechanic: 'crossword',
+    title: 'TTS Atmosfer Kelas X',
+    shortTitle: 'TTS Atmosfer',
+    subtitle: 'Teka-teki silang 10 istilah lapisan udara, gas utama, angin monsun, dan isobar.',
     description:
-      'Uji ketangkasan menghitung penurunan suhu terhadap ketinggian dan membaca karakteristik iklim tropis serta dinamika El Niño–La Niña.',
+      'Adaptasi format TTS Atmosfer Kelas X: pilih kotak bernomor di grid silang, baca petunjuknya, lalu lengkapi hurufnya dengan keyboard fisik maupun virtual.',
     instruction:
-      'Jawab 10 soal cepat sebelum timer habis. Perhatikan perhitungan gradien suhu!',
-    estimatedMinutes: 5,
+      'Klik salah satu kata bernomor pada grid untuk fokus mengetik huruf. Huruf persimpangan terisi otomatis. Selesaikan semua 10 kata lalu kirim jawaban!',
+    estimatedMinutes: 6,
     difficulty: 'Menengah',
     questionCount: 10,
     accentColor: '#0B6FA4',
-    timePerQuestionSec: 40,
-    questions: [
-      {
-        id: 'atm-spd-1',
-        prompt:
-          'Jika suhu udara di pantai (0 m dpl) adalah 30°C, berapakah perkiraan suhu di puncak bukit berketinggian 1.000 m dpl menggunakan lapse rate normal 0,6°C/100 m?',
-        options: ['20°C', '24°C', '26°C', '28°C'],
-        correctIndex: 1,
-        explanation:
-          'Penurunan suhu = (1.000 / 100) × 0,6°C = 6°C. Maka suhu di 1.000 m = 30°C − 6°C = 24°C.',
-      },
-      {
-        id: 'atm-spd-2',
-        prompt: 'Ketika fenomena El Niño kuat melanda Samudra Pasifik, dampak paling umum di sebagian besar wilayah Indonesia adalah...',
-        options: [
-          'Curah hujan menurun dan musim kemarau menjadi lebih panjang',
-          'Banjir bandang merata sepanjang tahun di seluruh pulau',
-          'Suhu udara di pantai turun di bawah 10°C',
-          'Hilangnya angin pasat sepenuhnya secara permanen',
-        ],
-        correctIndex: 0,
-        explanation:
-          'El Niño menghangatkan Pasifik timur sehingga konveksi bergeser menjauhi Indonesia, memicu berkurangnya curah hujan dan risiko kekeringan.',
-      },
-      {
-        id: 'atm-spd-3',
-        prompt: 'Sebaliknya, fenomena La Niña biasanya membawa dampak berupa...',
-        options: [
-          'Kekeringan ekstrem di Pulau Jawa',
-          'Peningkatan curah hujan dan potensi banjir/longsor',
-          'Tidak adanya angin muson barat sama sekali',
-          'Penurunan muka laut secara drastis di seluruh Nusantara',
-        ],
-        correctIndex: 1,
-        explanation:
-          'La Niña memperkuat perairan hangat di sekitar Indonesia sehingga pertumbuhan awan hujan meningkat tajam.',
-      },
-      {
-        id: 'atm-spd-4',
-        prompt: 'Dalam klasifikasi iklim Köppen, tipe iklim yang mendominasi sebagian besar wilayah Indonesia dengan suhu bulanan >18°C dan hujan sepanjang tahun adalah...',
-        options: ['Af (Hutan hujan tropis)', 'BWh (Gurun panas)', 'Cfa (Subtropis lembap)', 'ET (Tundra)'],
-        correctIndex: 0,
-        explanation:
-          'Huruf A menandakan iklim tropis basah dan huruf f berarti lembap sepanjang tahun tanpa bulan kering ekstrem.',
-      },
-      {
-        id: 'atm-spd-5',
-        prompt: 'Klasifikasi iklim Oldeman di Indonesia disusun terutama untuk mendukung sektor...',
-        options: ['Navigasi penerbangan sipil', 'Pertanian pangan (padi & palawija)', 'Pertambangan mineral dalam', 'Pariwisata bahari'],
-        correctIndex: 1,
-        explanation:
-          'Oldeman mengelompokkan iklim berdasarkan jumlah bulan basah berturut-turut (>200 mm) dan bulan kering (<100 mm) untuk perencanaan tanam padi.',
-      },
-      {
-        id: 'atm-spd-6',
-        prompt: 'Angin lokal panas dan kering yang turun menuruni lereng setelah hujan orografis (contoh: Angin Bahorok di Deli atau Gending di Probolinggo) disebut...',
-        options: ['Angin laut', 'Angin fohn (angin terjun)', 'Angin muson timur', 'Angin pasat tenggara'],
-        correctIndex: 1,
-        explanation:
-          'Saat udara turun di sisi bayangan hujan, udara mengalami pemanasan adiabatik sehingga menjadi panas, kering, dan berkecepatan tinggi.',
-      },
-      {
-        id: 'atm-spd-7',
-        prompt: 'Alat meteorologi standar yang digunakan untuk mengukur tekanan udara atmosfer disebut...',
-        options: ['Anemometer', 'Barometer', 'Higrometer', 'Ombrometer'],
-        correctIndex: 1,
-        explanation:
-          'Barometer mengukur tekanan udara (hPa/mbar). Anemometer mengukur kecepatan angin, higrometer kelembapan, dan ombrometer curah hujan.',
-      },
-      {
-        id: 'atm-spd-8',
-        prompt: 'Kota A berada di 100 m dpl bersuhu 28°C. Di ketinggian 600 m dpl di gunung dekatnya, suhu diperkirakan sekitar...',
-        options: ['25°C', '26,5°C', '22°C', '29°C'],
-        correctIndex: 0,
-        explanation:
-          'Selisih ketinggian = 600 − 100 = 500 m. Penurunan suhu = (500 / 100) × 0,6°C = 3°C. Jadi suhu = 28°C − 3°C = 25°C.',
-      },
-      {
-        id: 'atm-spd-9',
-        prompt: 'Garis pada peta cuaca yang menghubungkan tempat-tempat dengan tekanan udara yang sama disebut...',
-        options: ['Isobar', 'Isoterm', 'Isohyet', 'Kontur'],
-        correctIndex: 0,
-        explanation:
-          'Isobar memetakan sebaran tekanan udara (hPa/mbar); isoterm suhu, dan isohyet curah hujan.',
-      },
-      {
-        id: 'atm-spd-10',
-        prompt: 'Perbandingan antara jumlah uap air yang benar-benar ada di udara dan jumlah maksimum yang dapat ditampungnya (dalam %) disebut...',
-        options: ['Kelembapan mutlak', 'Kelembapan relatif', 'Tekanan udara', 'Titik embun'],
-        correctIndex: 1,
-        explanation:
-          'Kelembapan relatif dinyatakan dalam persen (%). Jika mencapai 100%, udara jenuh sehingga mudah terjadi pengembunan atau hujan.',
-      },
-    ],
+    crossword: {
+      rows: 13,
+      cols: 20,
+      timeLimitSec: 900,
+      entries: [
+        {
+          id: 'atm-tts-1',
+          number: 1,
+          answer: 'STRATOSFER',
+          direction: 'across',
+          row: 5,
+          col: 5,
+          clue: 'Lapisan atmosfer tempat pesawat jet terbang stabil dan terdapat lapisan ozon.',
+          explanation: 'Stratosfer berada di ketinggian ±18–50 km dengan suhu meningkat akibat penyerapan UV oleh ozon.',
+        },
+        {
+          id: 'atm-tts-2',
+          number: 2,
+          answer: 'TROPOSFER',
+          direction: 'down',
+          row: 0,
+          col: 5,
+          clue: 'Lapisan atmosfer paling bawah tempat terjadinya hujan, angin, dan awan.',
+          explanation: 'Hampir seluruh massa uap air dan peristiwa cuaca sehari-hari berlangsung di troposfer.',
+        },
+        {
+          id: 'atm-tts-3',
+          number: 3,
+          answer: 'TERMOSFER',
+          direction: 'down',
+          row: 3,
+          col: 7,
+          clue: 'Lapisan bersuhu tinggi tempat aurora dan pemantulan gelombang radio ionosfer.',
+          explanation: 'Termosfer menyerap radiasi matahari gelombang pendek dan menjadi tempat munculnya aurora kutub.',
+        },
+        {
+          id: 'atm-tts-4',
+          number: 4,
+          answer: 'NITROGEN',
+          direction: 'down',
+          row: 3,
+          col: 9,
+          clue: 'Gas dengan kandungan terbanyak (~78%) dalam komposisi udara kering atmosfer.',
+          explanation: 'Nitrogen (N₂) menyusun sekitar 78% volume atmosfer kering, jauh di atas oksigen (~21%).',
+        },
+        {
+          id: 'atm-tts-5',
+          number: 5,
+          answer: 'MESOSFER',
+          direction: 'down',
+          row: 3,
+          col: 11,
+          clue: 'Lapisan pelindung Bumi tempat meteor terbakar habis sebelum jatuh ke permukaan.',
+          explanation: 'Mesosfer berada di ketinggian 50–85 km dan memiliki suhu puncak sangat dingin.',
+        },
+        {
+          id: 'atm-tts-6',
+          number: 6,
+          answer: 'EKSOSFER',
+          direction: 'down',
+          row: 5,
+          col: 13,
+          clue: 'Lapisan atmosfer terluar yang berbatasan langsung dengan ruang angkasa.',
+          explanation: 'Di eksosfer (>600 km), molekul gas sangat jarang sehingga dapat terlepas ke ruang hampa.',
+        },
+        {
+          id: 'atm-tts-7',
+          number: 7,
+          answer: 'OKSIGEN',
+          direction: 'across',
+          row: 8,
+          col: 13,
+          clue: 'Gas penyusun sekitar 21% atmosfer yang esensial bagi pernapasan makhluk hidup.',
+          explanation: 'Oksigen (O₂) juga berperan dalam pembentukan ozon (O₃) di stratosfer.',
+        },
+        {
+          id: 'atm-tts-8',
+          number: 8,
+          answer: 'MONSUN',
+          direction: 'across',
+          row: 3,
+          col: 11,
+          clue: 'Angin periodik berganti arah tiap 6 bulan penentu musim hujan & kemarau Indonesia.',
+          explanation: 'Monsun Barat membawa musim hujan (Oktober–April), sedangkan Monsun Timur membawa musim kemarau.',
+        },
+        {
+          id: 'atm-tts-9',
+          number: 9,
+          answer: 'ISOBAR',
+          direction: 'across',
+          row: 1,
+          col: 0,
+          clue: 'Garis pada peta cuaca yang menghubungkan tempat-tempat bertekanan udara sama.',
+          explanation: 'Kerapatan garis isobar menunjukkan kuat lemahnya gradien tekanan dan kecepatan angin.',
+        },
+        {
+          id: 'atm-tts-10',
+          number: 10,
+          answer: 'OZON',
+          direction: 'down',
+          row: 5,
+          col: 19,
+          clue: 'Molekul O₃ di stratosfer yang menyerap radiasi ultraviolet (UV-B) berbahaya.',
+          explanation: 'Penipisan lapisan ozon meningkatkan risiko paparan sinar UV berlebih di permukaan Bumi.',
+        },
+      ],
+    },
   },
   {
     id: 'atm-swipe',
@@ -1683,164 +1657,129 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'atm-balloon',
     sphere: 'atmosfer',
-    mechanic: 'balloon_ascent',
-    title: 'Balon Udara ke Garis Kármán',
-    shortTitle: 'Balon ke Kármán',
-    subtitle: 'Nyalakan burner balon stratosfer dan mendaki dari 0 km hingga 100 km!',
+    mechanic: 'gameshow_visual',
+    title: 'Kuis Gameshow Bergambar: Atmosfer Kelas X',
+    shortTitle: 'Gameshow Atmosfer',
+    subtitle: 'Identifikasi foto nyata & diagram cuaca memakai 3 lifeline: 50:50, Skor ×2, +15 Detik.',
     description:
-      'Setiap jawaban benar mendorong balon udaramu menembus lapisan baru atmosfer: Troposfer, Tropopause, Ozonosfer, Stratopause, Mesosfer, hingga Garis Kármán.',
+      'Adaptasi format Kuis Gameshow: amati gambar lapisan atmosfer, awan, hujan orografis, barometer, ENSO, dan iklim Köppen lalu tentukan jawabannya sebelum waktu habis!',
     instruction:
-      'Jawab pertanyaan di setiap ketinggian dengan benar untuk menyalakan pendorong dan mencapai batas luar angkasa 100 km.',
+      'Perhatikan gambar di layar, pilih opsi A–D dalam 40 detik, dan manfaatkan 3 lifeline sekali pakai untuk memaksimalkan poin.',
     estimatedMinutes: 5,
     difficulty: 'Menengah',
     questionCount: 10,
     accentColor: '#0B6FA4',
     timePerQuestionSec: 40,
-    balloonStages: [
+    visualQuestions: [
       {
-        id: 'atm-bal-1',
-        altitudeKm: 0,
-        layerLabel: 'Troposfer Bawah (0 km)',
-        tempLabel: '+28°C',
-        prompt: 'Balon bersiap lepas landas! Gas apakah yang memiliki persentase terbesar (±78%) penyusun udara kering di atmosfer bumi?',
-        options: ['Nitrogen (N₂)', 'Oksigen (O₂)', 'Karbon dioksida (CO₂)', 'Argon (Ar)'],
+        id: 'atm-gs-1',
+        prompt: 'Amati foto fenomena cuaca di permukaan Bumi ini. Pada lapisan atmosfer manakah hujan, angin, dan badai berlangsung?',
+        imageUrl: '/assets/real/atmosfer-troposfer.webp',
+        imageAlt: 'Foto lapisan udara bawah dengan awan dan fenomena cuaca',
+        imageCaption: 'Citra atmosfer bawah tempat aktivitas cuaca',
+        options: ['Troposfer', 'Stratosfer', 'Mesosfer', 'Eksosfer'],
         correctIndex: 0,
-        explanation:
-          'Udara kering atmosfer terdiri dari sekitar 78% nitrogen, 21% oksigen, 0,9% argon, dan sisanya gas-gas jejak seperti CO₂.',
+        timeLimitSec: 40,
+        explanation: 'Troposfer (0–12/18 km) memuat sekitar 80% massa udara dan hampir seluruh uap air tempat fenomena cuaca terjadi.',
       },
       {
-        id: 'atm-bal-2',
-        altitudeKm: 5,
-        layerLabel: 'Troposfer Tengah (5 km)',
-        tempLabel: '−2°C',
-        prompt: 'Balon melintasi awan cumulus! Apa alasan utama hampir seluruh fenomena cuaca, awan, dan hujan terjadi di troposfer?',
-        options: [
-          'Karena memuat sekitar 80% massa udara dan hampir seluruh uap air',
-          'Karena tidak terdapat pergerakan angin sama sekali di bawah 10 km',
-          'Karena lapisan ozon berada tepat di permukaan pantai tropis',
-          'Karena suhu udara selalu naik drastis dari pantai ke puncak gunung',
-        ],
+        id: 'atm-gs-2',
+        prompt: 'Citra dari ketinggian tinggi ini menunjukkan udara stabil tanpa badai hujan. Lapisan apakah yang juga menyimpan ozon penyerap sinar UV?',
+        imageUrl: '/assets/real/atmosfer-stratosfer.webp',
+        imageAlt: 'Foto lapisan stratosfer di atas awan',
+        imageCaption: 'Lapisan udara stabil di atas puncak awan hujan',
+        options: ['Stratosfer', 'Troposfer', 'Termosfer', 'Eksosfer'],
         correctIndex: 0,
-        explanation:
-          'Gravitasi bumi memadatkan sebagian besar massa gas dan uap air di lapisan terbawah (troposfer), tempat cuaca berlangsung.',
+        timeLimitSec: 40,
+        explanation: 'Stratosfer (18–50 km) memiliki udara stabil ideal bagi pesawat jet serta lapisan ozon (O₃) penyerap radiasi UV berbahaya.',
       },
       {
-        id: 'atm-bal-3',
-        altitudeKm: 12,
-        layerLabel: 'Tropopause (12 km)',
-        tempLabel: '−56°C',
-        prompt: 'Kita melewati batas atas troposfer! Apa ciri khas utama saat balon mencapai Tropopause?',
-        options: [
-          'Penurunan suhu berhenti sementara dan puncak awan badai tertahan rata',
-          'Suhu udara mendadak memanas melampaui 1.000°C secara tiba-tiba',
-          'Gaya gravitasi bumi menghilang sepenuhnya di sekitar pesawat',
-          'Seluruh gas atmosfer langsung membeku menjadi nitrogen padat',
-        ],
+        id: 'atm-gs-3',
+        prompt: 'Foto jejak cahaya ini terjadi ketika batuan luar angkasa bergesekan hebat dengan udara dingin. Lapisan pelindung Bumi ini adalah...',
+        imageUrl: '/assets/real/atmosfer-mesosfer.webp',
+        imageAlt: 'Foto jejak meteor di langit gelap lapisan mesosfer',
+        imageCaption: 'Fenomena terbakarnya meteoroid sebelum jatuh ke tanah',
+        options: ['Mesosfer', 'Troposfer', 'Stratosfer', 'Eksosfer'],
         correctIndex: 0,
-        explanation:
-          'Tropopause adalah lapisan batas stabil tempat suhu berhenti turun sehingga awan Cumulonimbus melebar rata di atasnya.',
+        timeLimitSec: 40,
+        explanation: 'Mesosfer (50–85 km) adalah lapisan terdingin atmosfer yang membakar habis sebagian besar meteor akibat gesekan udara.',
       },
       {
-        id: 'atm-bal-4',
-        altitudeKm: 20,
-        layerLabel: 'Stratosfer Bawah (20 km)',
-        tempLabel: '−54°C',
-        prompt: 'Di stratosfer bawah udara sangat stabil dan minim awan hujan. Mengapa pesawat jet komersial senang terbang di batas atas troposfer/bawah stratosfer?',
-        options: [
-          'Agar terhindar dari turbulensi cuaca, petir, dan awan hujan lebat',
-          'Karena tidak memerlukan bahan bakar sama sekali di ketinggian ini',
-          'Agar sayap pesawat mendapat siraman hujan orografis sepanjang rute',
-          'Karena kerapatan oksigen lebih tinggi dibandingkan di landasan pacu',
-        ],
+        id: 'atm-gs-4',
+        prompt: 'Cahaya indah berwarna hijau-ungu pada foto ini muncul akibat interaksi partikel surya dengan gas terionisasi di lapisan...',
+        imageUrl: '/assets/real/atmosfer-termosfer-aurora.webp',
+        imageAlt: 'Foto aurora bercahaya di langit malam',
+        imageCaption: 'Fenomena aurora di dekat lintang kutub',
+        options: ['Termosfer / Ionosfer', 'Troposfer', 'Stratosfer', 'Mesosfer'],
         correctIndex: 0,
-        explanation:
-          'Kondisi udara tenang di dekat stratosfer bawah membuat penerbangan lebih nyaman, aman dari badai, dan hemat bahan bakar.',
+        timeLimitSec: 40,
+        explanation: 'Aurora terjadi di lapisan termosfer/ionosfer (85–600 km) saat partikel angin matahari bertumbukan dengan atom gas atmosfer.',
       },
       {
-        id: 'atm-bal-5',
-        altitudeKm: 25,
-        layerLabel: 'Ozonosfer / Stratosfer (25 km)',
-        tempLabel: '−45°C → Naik',
-        prompt: 'Mengapa suhu udara di stratosfer justru semakin hangat seiring balon terus naik?',
-        options: [
-          'Molekul ozon (O₃) menyerap radiasi ultraviolet matahari dan melepas panas',
-          'Karena pantulan panas langsung dari permukaan awan hujan di bawah',
-          'Akibat gesekan ribuan satelit telekomunikasi yang mengorbit di 25 km',
-          'Karena uap air laut berkumpul sangat padat di ketinggian 25 km',
-        ],
+        id: 'atm-gs-5',
+        prompt: 'Foto lengkungan Bumi berbatasan dengan ruang angkasa tempat satelit mengorbit ini menampilkan lapisan atmosfer terluar, yaitu...',
+        imageUrl: '/assets/real/atmosfer-eksosfer.webp',
+        imageAlt: 'Foto batas luar atmosfer bumi dan luar angkasa',
+        imageCaption: 'Transisi menuju ruang antarplanet (>600 km)',
+        options: ['Eksosfer', 'Troposfer', 'Mesosfer', 'Stratosfer'],
         correctIndex: 0,
-        explanation:
-          'Lapisan ozon (20–35 km) menyerap sinar UV-B dan UV-C yang berbahaya bagi makhluk hidup sekaligus menghangatkan stratosfer.',
+        timeLimitSec: 40,
+        explanation: 'Eksosfer adalah lapisan paling luar atmosfer tempat molekul gas sangat tipis dan berangsur lepas ke ruang angkasa.',
       },
       {
-        id: 'atm-bal-6',
-        altitudeKm: 40,
-        layerLabel: 'Stratosfer Atas (40 km)',
-        tempLabel: '−18°C',
-        prompt: 'Balon penelitian cuaca terus melaju di atas lapisan ozon utama. Alat apa yang biasa dibawa balon cuaca untuk mengukur tekanan udara?',
-        options: ['Barometer', 'Seismograf', 'Anemometer', 'Ombrometer'],
+        id: 'atm-gs-6',
+        prompt: 'Amati foto formasi awan tinggi dan menjulang tebal ini. Jenis awan pembawa hujan lebat dan petir ini disebut...',
+        imageUrl: '/assets/real/atmosfer-awan.webp',
+        imageAlt: 'Foto formasi awan di langit',
+        imageCaption: 'Observasi bentuk dan pertumbuhan vertikal awan',
+        options: ['Cumulonimbus', 'Sirus tipis', 'Stratus datar', 'Sirostratus'],
         correctIndex: 0,
-        explanation:
-          'Barometer adalah alat pengukur tekanan udara atmosfer dalam satuan hPa atau milibar.',
+        timeLimitSec: 40,
+        explanation: 'Cumulonimbus tumbuh vertikal tinggi hingga tropopause dan kerap memicu hujan deras, angin kencang, serta petir.',
       },
       {
-        id: 'atm-bal-7',
-        altitudeKm: 50,
-        layerLabel: 'Stratopause (50 km)',
-        tempLabel: '−2°C',
-        prompt: 'Pada ketinggian 50 km, suhu mencapai puncak lokal. Mengapa pesawat komersial tidak dapat terbang setinggi ini?',
-        options: [
-          'Udara sudah terlalu tipis untuk menghasilkan gaya angkat bagi sayap',
-          'Karena hujan deras selalu berlangsung sepanjang hari di stratopause',
-          'Karena suhu 50 km selalu berada di bawah −150°C sepanjang tahun',
-          'Karena lapisan ini penuh batuan meteor besar yang saling bertabrakan',
-        ],
+        id: 'atm-gs-7',
+        prompt: 'Perhatikan diagram gerakan udara lembap yang dipaksa naik lereng pegunungan lalu turun kering. Jenis hujan pada sisi angin datang adalah...',
+        visualDiagram: 'atmosfer_hujan_orografis',
+        imageAlt: 'Diagram hujan di lereng pegunungan',
+        imageCaption: 'Skema naiknya udara lembap melewati pegunungan',
+        options: ['Hujan orografis', 'Hujan zenital', 'Hujan frontal', 'Hujan asam'],
         correctIndex: 0,
-        explanation:
-          'Tekanan udara di stratopause sangat rendah (<0,1% tekanan permukaan laut) sehingga sayap pesawat tidak bisa mengangkat badan pesawat.',
+        timeLimitSec: 40,
+        explanation: 'Hujan orografis terjadi saat massa udara lembap naik lereng gunung, mendingin, lalu mengembun; di sisi balik turun sebagai angin fohn kering.',
       },
       {
-        id: 'atm-bal-8',
-        altitudeKm: 70,
-        layerLabel: 'Mesosfer (70 km)',
-        tempLabel: '−65°C',
-        prompt: 'Bintang jatuh terlihat melintas dekat kapsul! Peran penting apa yang dijalankan Mesosfer bagi bumi?',
-        options: [
-          'Membakar sebagian besar batuan meteor akibat gesekan udara kencang',
-          'Memantulkan semua cahaya matahari agar permukaan bumi selalu gelap',
-          'Menyimpan cadangan oksigen utama untuk pernapasan seluruh manusia',
-          'Menghasilkan hujan orografis untuk daerah lereng pegunungan tinggi',
-        ],
+        id: 'atm-gs-8',
+        prompt: 'Perhatikan ilustrasi alat pengukur tekanan udara dalam satuan hPa/mbar berikut. Nama alat meteorologi ini adalah...',
+        visualDiagram: 'atmosfer_barometer',
+        imageAlt: 'Diagram alat pengukur tekanan udara',
+        imageCaption: 'Pembacaan tekanan normal permukaan laut ±1013 hPa',
+        options: ['Barometer', 'Anemometer', 'Higrometer', 'Ombrometer'],
         correctIndex: 0,
-        explanation:
-          'Mesosfer (50–85 km) adalah perisai alami bumi yang membakar sebagian besar meteor sebelum mencapai permukaan tanah.',
+        timeLimitSec: 40,
+        explanation: 'Barometer digunakan untuk mengukur tekanan udara; anemometer untuk kecepatan angin, higrometer kelembapan, dan ombrometer curah hujan.',
       },
       {
-        id: 'atm-bal-9',
-        altitudeKm: 85,
-        layerLabel: 'Mesopause (85 km)',
-        tempLabel: '−85°C',
-        prompt: 'Kapsul mencapai suhu terdingin sepanjang perjalanan di Mesopause! Berapa ketinggian kira-kira batas terdingin ini?',
-        options: ['Sekitar 12 km', 'Sekitar 35 km', 'Sekitar 85 km', 'Sekitar 600 km'],
-        correctIndex: 2,
-        explanation:
-          'Mesopause berada di sekitar ketinggian 85 km, menjadi perbatasan antara mesosfer yang sangat dingin dan termosfer yang panas.',
+        id: 'atm-gs-9',
+        prompt: 'Lihat diagram pergeseran air hangat menuju Pasifik timur yang menurunkan hujan di Indonesia. Fenomena iklim global ini adalah...',
+        visualDiagram: 'atmosfer_enso',
+        imageAlt: 'Diagram sirkulasi Samudra Pasifik saat El Nino',
+        imageCaption: 'Skema perpindahan pusat konveksi menjauhi Indonesia',
+        options: ['El Niño', 'La Niña', 'Angin Monsun Barat', 'Hujan Konvektif'],
+        correctIndex: 0,
+        timeLimitSec: 40,
+        explanation: 'Saat El Niño kuat, suhu muka laut Pasifik timur menghangat sehingga pembentukan awan hujan bergeser menjauhi wilayah Indonesia.',
       },
       {
-        id: 'atm-bal-10',
-        altitudeKm: 100,
-        layerLabel: 'Garis Kármán / Termosfer (100 km)',
-        tempLabel: 'Ekstrem & Tipis',
-        prompt: 'Selamat tiba di Garis Kármán (100 km)! Apa makna penting ketinggian ini dalam ilmu atmosfer?',
-        options: [
-          'Batas konvensi internasional antara wilayah atmosfer dan luar angkasa',
-          'Batas ketinggian maksimum pertumbuhan awan stratus dan gerimis',
-          'Lokasi ditemukannya inti dalam bumi yang berwujud besi nikel padat',
-          'Titik awal terjadinya pergerakan angin muson barat di Indonesia',
-        ],
+        id: 'atm-gs-10',
+        prompt: 'Amati grafik suhu rata-rata (>18°C) dan curah hujan tinggi sepanjang tahun di bawah ini. Dalam klasifikasi Köppen, tipe iklim Indonesia ini adalah...',
+        visualDiagram: 'atmosfer_koppen',
+        imageAlt: 'Grafik iklim tropis basah sepanjang tahun',
+        imageCaption: 'Rata-rata suhu >18°C & tidak ada bulan kering ekstrem',
+        options: ['Af (Hutan hujan tropis)', 'BWh (Gurun panas)', 'Cfa (Subtropis lembap)', 'ET (Tundra kutub)'],
         correctIndex: 0,
-        explanation:
-          'Garis Kármán (~100 km) menandai peralihan menuju luar angkasa dan lapisan termosfer/ionosfer tempat aurora serta pemantulan gelombang radio terjadi.',
+        timeLimitSec: 40,
+        explanation: 'Kode Af berarti iklim tropis basah (A) dengan curah hujan lembap merata sepanjang tahun (f), khas mayoritas wilayah Indonesia.',
       },
     ],
   },
@@ -1851,227 +1790,202 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'hid-sequence',
     sphere: 'hidrosfer',
-    mechanic: 'sequence',
-    title: 'Susun Siklus Hidrologi',
-    shortTitle: 'Siklus Hidrologi',
-    subtitle: 'Urutkan perjalanan air dari penguapan di laut hingga kembali ke samudra.',
+    mechanic: 'drag_match',
+    title: 'Drag & Drop: Siklus Hidrologi & Perairan',
+    shortTitle: 'Drag & Drop Hidrosfer',
+    subtitle: 'Seret istilah proses siklus air ke definisi yang tepat (2 halaman).',
     description:
-      'Susun 6 tahap utama siklus air (evaporasi, transpirasi, kondensasi, presipitasi, infiltrasi, dan limpasan permukaan) secara berurutan.',
+      'Adaptasi format Permainan Pencocokan: cocokkan 10 tahapan utama perjalanan air dari laut, atmosfer, tumbuhan, tanah, hingga kembali ke samudra.',
     instruction:
-      'Susun tahapan siklus hidrologi panjang dari langkah 1 hingga 10.',
-    estimatedMinutes: 4,
+      'Seret kartu kata kunci (atau ketuk kartu lalu ketuk slot kosong) ke samping definisi yang tepat, lalu klik Kirim Jawaban.',
+    estimatedMinutes: 5,
     difficulty: 'Dasar',
     questionCount: 10,
     accentColor: '#0D7A6F',
-    sequenceItems: [
+    dragMatchPairs: [
       {
-        id: 'hid-seq-1',
-        label: 'Evaporasi (Penguapan Air)',
-        detail: 'Air laut, sungai, dan danau menguap karena penyinaran panas matahari.',
-        correctOrder: 1,
-        explanation:
-          'Energi matahari mengubah air cair di permukaan bumi menjadi uap air yang naik ke atmosfer.',
+        id: 'hid-dm-1',
+        keyword: 'Evaporasi',
+        definition: 'Perubahan air cair dari laut, sungai, atau danau menjadi uap air akibat panas matahari.',
+        explanation: 'Evaporasi menjadi pintu masuk utama uap air dari tubuh air terbuka menuju atmosfer.',
       },
       {
-        id: 'hid-seq-2',
-        label: 'Transpirasi (Penguapan Tumbuhan)',
-        detail: 'Pelepasan uap air dari jaringan daun tumbuhan melalui stomata.',
-        correctOrder: 2,
-        explanation:
-          'Hutan dan vegetasi darat menyumbang uap air signifikan ke atmosfer melalui proses transpirasi.',
+        id: 'hid-dm-2',
+        keyword: 'Transpirasi',
+        definition: 'Pelepasan uap air ke udara dari jaringan daun tumbuhan melalui stomata.',
+        explanation: 'Hutan tropis menyumbang kelembapan udara signifikan lewat proses transpirasi.',
       },
       {
-        id: 'hid-seq-3',
-        label: 'Uap Air Naik ke Troposfer',
-        detail: 'Massa udara lembap yang hangat bergerak naik (konveksi) menuju ketinggian dingin.',
-        correctOrder: 3,
-        explanation:
-          'Semakin tinggi di troposfer, suhu udara menurun sehingga uap air bersiap mengalami pengembunan.',
+        id: 'hid-dm-3',
+        keyword: 'Evapotranspirasi',
+        definition: 'Gabungan total penguapan dari permukaan tanah/air sekaligus dari vegetasi.',
+        explanation: 'Istilah ini dipakai ahli hidrologi untuk menghitung kehilangan air total di suatu DAS.',
       },
       {
-        id: 'hid-seq-4',
-        label: 'Adveksi (Pergerakan Horizontal)',
-        detail: 'Angin membawa awan dan massa uap air dari atas laut menuju daratan.',
-        correctOrder: 4,
-        explanation:
-          'Adveksi memindahkan uap air secara mendatar sehingga hujan dapat turun jauh di atas daratan pulau.',
+        id: 'hid-dm-4',
+        keyword: 'Kondensasi',
+        definition: 'Perubahan wujud uap air menjadi titik-titik air atau kristal es pembentuk awan.',
+        explanation: 'Terjadi ketika uap air naik dan suhunya turun mencapai titik embun di troposfer.',
       },
       {
-        id: 'hid-seq-5',
-        label: 'Kondensasi → Pembentukan Awan',
-        detail: 'Uap air mendingin di titik embun lalu berubah menjadi titik air atau kristal es.',
-        correctOrder: 5,
-        explanation:
-          'Titik-titik air mikroskopis berkumpul di sekitar inti kondensasi membentuk awan.',
+        id: 'hid-dm-5',
+        keyword: 'Adveksi',
+        definition: 'Pergerakan awan dan uap air secara mendatar oleh tiupan angin dari laut ke daratan.',
+        explanation: 'Adveksi memungkinkan hujan turun di wilayah daratan yang jauh dari garis pantai.',
       },
       {
-        id: 'hid-seq-6',
-        label: 'Presipitasi (Hujan / Salju)',
-        detail: 'Tetesan air awan menyatu menjadi berat dan jatuh ke permukaan bumi.',
-        correctOrder: 6,
-        explanation:
-          'Presipitasi mengembalikan air dari atmosfer ke daratan maupun lautan dalam bentuk hujan atau salju.',
+        id: 'hid-dm-6',
+        keyword: 'Presipitasi',
+        definition: 'Jatuhnya air atau es dari awan ke permukaan Bumi dalam bentuk hujan atau salju.',
+        explanation: 'Presipitasi mengembalikan cadangan air dari atmosfer ke daratan dan samudra.',
       },
       {
-        id: 'hid-seq-7',
-        label: 'Intersepsi oleh Vegetasi',
-        detail: 'Sebagian air hujan tertahan sementara di tajuk daun dan dahan sebelum menetes.',
-        correctOrder: 7,
-        explanation:
-          'Intersepsi mengurangi energi tumbukan tetesan hujan ke tanah sehingga mencegah erosi permukaan.',
+        id: 'hid-dm-7',
+        keyword: 'Intersepsi',
+        definition: 'Tertahannya sebagian air hujan sementara di tajuk daun dan ranting sebelum jatuh ke tanah.',
+        explanation: 'Intersepsi meredam energi kinetik tetesan hujan sehingga mengurangi erosi tanah.',
       },
       {
-        id: 'hid-seq-8',
-        label: 'Infiltrasi ke Lapisan Tanah Atas',
-        detail: 'Air hujan meresap masuk ke dalam pori-pori lapisan topsoil yang gembur.',
-        correctOrder: 8,
-        explanation:
-          'Vegetasi dan lubang biopori memperbesar laju infiltrasi dan menekan risiko banjir.',
+        id: 'hid-dm-8',
+        keyword: 'Infiltrasi',
+        definition: 'Meresapnya air hujan dari permukaan tanah masuk melalui pori-pori lapisan topsoil.',
+        explanation: 'Lahan bervegetasi dan lubang biopori mempercepat laju infiltrasi serta menekan risiko banjir.',
       },
       {
-        id: 'hid-seq-9',
-        label: 'Perkolasi → Mengisi Akuifer',
-        detail: 'Air terus bergerak turun ke kedalaman menyimpan cadangan air tanah.',
-        correctOrder: 9,
-        explanation:
-          'Perkolasi mengisi ulang akuifer freatik maupun artesis yang menjadi sumber mata air dan sumur.',
+        id: 'hid-dm-9',
+        keyword: 'Perkolasi',
+        definition: 'Bergeraknya air meresap jauh lebih dalam menembus zona tanah hingga mengisi akuifer.',
+        explanation: 'Perkolasi memasok cadangan air tanah bebas maupun air tanah dalam (artesis).',
       },
       {
-        id: 'hid-seq-10',
-        label: 'Limpasan Permukaan (Runoff) → Laut',
-        detail: 'Air mengalir melalui sungai di dalam DAS kembali menuju muara dan samudra.',
-        correctOrder: 10,
-        explanation:
-          'Runoff menutup siklus hidrologi panjang dengan mengembalikan air dari darat ke lautan.',
+        id: 'hid-dm-10',
+        keyword: 'Limpasan Permukaan',
+        definition: 'Aliran air di permukaan tanah melalui parit dan sungai menuju muara serta laut.',
+        explanation: 'Limpasan permukaan (runoff) yang berlebihan saat tutupan hutan rusak memicu banjir bandang.',
       },
     ],
   },
   {
     id: 'hid-pinpoint',
     sphere: 'hidrosfer',
-    mechanic: 'pinpoint',
-    title: 'Klik Zona Dasar Laut & Akuifer',
-    shortTitle: 'Akuifer & Dasar Laut',
-    subtitle: 'Temukan posisi topsoil, freatik, lempung kedap, artesis, neritik, batial, dan abisal.',
+    mechanic: 'diagram_drag_pin',
+    title: 'Diagram Berlabel: Siklus Hidrologi & Zona Air',
+    shortTitle: 'Diagram Berlabel Air',
+    subtitle: 'Seret pin warna kartu keterangan menuju soket lokasi tepat pada 2 diagram!',
     description:
-      'Latih ketepatan mengenali lapisan air tanah di daratan sekaligus pembagian zona kedalaman dasar laut pada satu penampang pesisir.',
+      'Adaptasi format Diagram Berlabel: pasang 5 pin berwarna pada diagram Siklus Air Permukaan (Ronde 1) dan 5 pin pada penampang Akuifer & Dasar Laut (Ronde 2).',
     instruction:
-      'Baca deskripsi zona yang diminta, lalu klik pin lokasi yang sesuai pada diagram penampang.',
+      'Seret pin bundar berwarna pada kartu keterangan (atau ketuk kartu lalu ketuk soket bernomor) ke posisi yang tepat pada diagram, lalu kirim jawaban tiap ronde.',
     estimatedMinutes: 5,
     difficulty: 'Menengah',
     questionCount: 10,
     accentColor: '#0D7A6F',
-    diagramKind: 'aquifer_ocean_zones',
-    pinpoints: [
+    diagramDragRounds: [
       {
-        id: 'hid-pin-topsoil',
-        label: 'Topsoil (Tanah Atas)',
-        shortLabel: 'Topsoil',
-        xPercent: 18,
-        yPercent: 25,
-        prompt: 'Klik lapisan tanah atas (Topsoil) tempat akar tanaman menyerap air dan hujan mulai meresap.',
-        clue: 'Berada paling dekat dengan permukaan daratan, kaya humus dan pori.',
-        explanation:
-          'Topsoil adalah zona peresapan awal (infiltrasi) yang menentukan seberapa banyak air hujan masuk ke dalam tanah.',
+        id: 'hid-ddp-r1',
+        title: 'Ronde 1: Siklus Air Permukaan & Atmosfer',
+        subtitle: 'Tentukan titik Evaporasi, Transpirasi, Kondensasi, Adveksi, dan Presipitasi.',
+        diagramKind: 'hydro_cycle_surface',
+        items: [
+          {
+            id: 'hid-ddp-evap',
+            color: '#0284C7',
+            label: 'Evaporasi',
+            clue: 'Perubahan air laut cair menjadi uap gas akibat penyinaran matahari.',
+            xPercent: 77,
+            yPercent: 64,
+            explanation: 'Evaporasi terjadi di permukaan laut terbuka saat panas matahari menguapkan molekul air.',
+          },
+          {
+            id: 'hid-ddp-trans',
+            color: '#16A34A',
+            label: 'Transpirasi',
+            clue: 'Pelepasan uap air ke atmosfer dari daun vegetasi hutan daratan.',
+            xPercent: 22,
+            yPercent: 56,
+            explanation: 'Vegetasi hutan melepaskan uap air melalui stomata pada permukaan daun.',
+          },
+          {
+            id: 'hid-ddp-kond',
+            color: '#7C3AED',
+            label: 'Kondensasi',
+            clue: 'Uap air mendingin di ketinggian lalu mengembun membentuk awan.',
+            xPercent: 68,
+            yPercent: 22,
+            explanation: 'Di atas permukaan laut/darat, uap air mencapai titik embun dan membentuk gugusan awan.',
+          },
+          {
+            id: 'hid-ddp-adv',
+            color: '#EA580C',
+            label: 'Adveksi',
+            clue: 'Pergerakan awan secara horizontal ditiup angin menuju daratan.',
+            xPercent: 48,
+            yPercent: 21,
+            explanation: 'Angin mendorong uap air dan awan secara mendatar dari atas laut menuju pegunungan.',
+          },
+          {
+            id: 'hid-ddp-pres',
+            color: '#DC2626',
+            label: 'Presipitasi',
+            clue: 'Jatuhnya tetes hujan atau es dari awan jenuh akibat gravitasi.',
+            xPercent: 26,
+            yPercent: 32,
+            explanation: 'Saat butiran awan terlalu berat, air jatuh kembali ke daratan sebagai hujan (presipitasi).',
+          },
+        ],
       },
       {
-        id: 'hid-pin-freatik',
-        label: 'Air Tanah Freatik (Bebas)',
-        shortLabel: 'Freatik',
-        xPercent: 22,
-        yPercent: 42,
-        prompt: 'Klik zona air tanah dangkal/freatik yang umum dimanfaatkan oleh sumur gali warga.',
-        clue: 'Terletak di bawah permukaan tanah di atas lapisan lempung kedap pertama.',
-        explanation:
-          'Air tanah freatik berada di akuifer bebas dan mudah terisi ulang oleh air hujan, namun juga paling rentan terhadap pencemaran.',
-      },
-      {
-        id: 'hid-pin-kedap',
-        label: 'Lapisan Lempung Kedap (Impermeabel)',
-        shortLabel: 'Lempung Kedap',
-        xPercent: 26,
-        yPercent: 57,
-        prompt: 'Klik lapisan batuan/lempung kedap air (akuitard/akuiklud) yang membatasi akuifer atas dan bawah.',
-        clue: 'Pori-porinya sangat halus sehingga air sulit menembusnya dan berperan sebagai penahan tekanan.',
-        explanation:
-          'Lapisan kedap air (lempung padat) mengurung air di bawahnya sehingga membentuk sistem akuifer tertekan.',
-      },
-      {
-        id: 'hid-pin-artesis',
-        label: 'Akuifer Artesis (Tertekan)',
-        shortLabel: 'Artesis',
-        xPercent: 28,
-        yPercent: 74,
-        prompt: 'Klik zona akuifer air tanah dalam (Artesis) yang diapit oleh dua lapisan kedap air.',
-        clue: 'Air di lapisan ini bertekanan tinggi sehingga bisa memancar ke atas saat dibor.',
-        explanation:
-          'Akuifer artesis menyimpan air tanah dalam dengan tekanan hidrostatik tinggi; pengambilannya harus dikendalikan agar muka tanah tidak turun.',
-      },
-      {
-        id: 'hid-pin-neritik',
-        label: 'Zona Neritik (0–200 m)',
-        shortLabel: 'Neritik',
-        xPercent: 56,
-        yPercent: 46,
-        prompt: 'Klik Zona Neritik (paparan benua dangkal) yang kaya terumbu karang dan ikan.',
-        clue: 'Sinar matahari masih menembus hingga dasar laut (kedalaman 0–200 m).',
-        explanation:
-          'Zona neritik adalah kawasan laut paling produktif secara biologis karena mendukung fotosintesis fitoplankton dan ekosistem terumbu karang.',
-      },
-      {
-        id: 'hid-pin-batial',
-        label: 'Zona Batial (200–2.000 m)',
-        shortLabel: 'Batial',
-        xPercent: 72,
-        yPercent: 64,
-        prompt: 'Klik Zona Batial (lereng benua) tempat cahaya matahari sudah sangat redup hingga gelap.',
-        clue: 'Berada di lereng curam antara paparan benua dangkal dan dataran dasar samudra.',
-        explanation:
-          'Zona batial memiliki kedalaman 200–2.000 m dengan penurunan suhu cepat (termoklin) dan biodiversitas ikan laut dalam.',
-      },
-      {
-        id: 'hid-pin-abisal',
-        label: 'Zona Abisal (>2.000 m)',
-        shortLabel: 'Abisal',
-        xPercent: 86,
-        yPercent: 82,
-        prompt: 'Klik Zona Abisal di dasar laut terdalam yang gelap gulita, dingin, dan bertekanan sangat tinggi.',
-        clue: 'Terletak paling dalam di sisi kanan penampang samudra.',
-        explanation:
-          'Zona abisal meliputi dataran dasar samudra dan palung. Tidak ada cahaya matahari di sini sehingga organisme beradaptasi khusus dengan tekanan ekstrem.',
-      },
-      {
-        id: 'hid-pin-litoral',
-        label: 'Zona Litoral (Pasang Surut)',
-        shortLabel: 'Litoral',
-        xPercent: 43,
-        yPercent: 30,
-        prompt: 'Klik Zona Litoral di tepi pantai yang bergantian terendam saat pasang dan kering saat surut.',
-        clue: 'Terletak tepat di garis pertemuan daratan pantai dengan air laut.',
-        explanation:
-          'Zona litoral adalah habitat organisme pantai yang tahan perubahan salinitas, suhu, dan empasan ombak seperti mangrove dan kepiting.',
-      },
-      {
-        id: 'hid-pin-lereng',
-        label: 'Lereng Benua',
-        shortLabel: 'Lereng',
-        xPercent: 65,
-        yPercent: 55,
-        prompt: 'Klik Lereng Benua yang menukik curam menghubungkan paparan benua dangkal ke laut dalam.',
-        clue: 'Berada tepat di antara zona neritik dangkal dan zona batial dalam.',
-        explanation:
-          'Lereng benua (continental slope) menandai penurunan kedalaman laut secara cepat dari ±200 m menuju ribuan meter.',
-      },
-      {
-        id: 'hid-pin-hadal',
-        label: 'Palung Laut / Zona Hadal',
-        shortLabel: 'Hadal',
-        xPercent: 90,
-        yPercent: 92,
-        prompt: 'Klik bagian terdalam samudra berupa palung laut (Zona Hadal, >6.000 m).',
-        clue: 'Cekungan sangat sempit dan paling dalam di pojok kanan bawah penampang laut.',
-        explanation:
-          'Palung laut (seperti Palung Jawa dan Palung Mariana) terbentuk di zona subduksi lempeng dengan tekanan hidrostatik paling ekstrem di bumi.',
+        id: 'hid-ddp-r2',
+        title: 'Ronde 2: Limpasan, Akuifer & Zona Laut',
+        subtitle: 'Tentukan titik Limpasan Permukaan, Infiltrasi, Akuifer Freatik, Zona Neritik, dan Palung Abisal.',
+        diagramKind: 'hydro_aquifer_ocean',
+        items: [
+          {
+            id: 'hid-ddp-runoff',
+            color: '#7C3AED',
+            label: 'Limpasan Permukaan',
+            clue: 'Aliran air di permukaan daratan menuju sungai & laut (rawan banjir bila hutan gundul).',
+            xPercent: 29,
+            yPercent: 29,
+            explanation: 'Runoff mengalir menuruni lereng menuju sungai dan berpotensi memicu banjir saat resapan rendah.',
+          },
+          {
+            id: 'hid-ddp-inf',
+            color: '#16A34A',
+            label: 'Infiltrasi',
+            clue: 'Meresapnya air hujan melalui pori-pori lapisan tanah atas (topsoil).',
+            xPercent: 16,
+            yPercent: 27,
+            explanation: 'Infiltrasi mengurangi banjir permukaan sekaligus mengisi cadangan air tanah.',
+          },
+          {
+            id: 'hid-ddp-freatik',
+            color: '#0284C7',
+            label: 'Akuifer Freatik',
+            clue: 'Lapisan air tanah bebas di atas batuan kedap sumber sumur gali warga.',
+            xPercent: 18,
+            yPercent: 45,
+            explanation: 'Akuifer freatik terisi ulang langsung oleh air hujan dan rentan pencemaran permukaan.',
+          },
+          {
+            id: 'hid-ddp-neritik',
+            color: '#EA580C',
+            label: 'Zona Neritik',
+            clue: 'Zona laut dangkal (0–200 m) ditembus cahaya matahari dan kaya terumbu karang.',
+            xPercent: 56,
+            yPercent: 46,
+            explanation: 'Paparan benua dangkal ini adalah ekosistem laut paling produktif secara hayati.',
+          },
+          {
+            id: 'hid-ddp-palung',
+            color: '#DC2626',
+            label: 'Palung Abisal',
+            clue: 'Dasar laut sangat dalam (>2.000–6.000 m), gelap gulita, dan bertekanan tinggi.',
+            xPercent: 86,
+            yPercent: 82,
+            explanation: 'Zona abisal/hadal di dasar samudra terbentuk di area laut dalam hingga palung subduksi.',
+          },
+        ],
       },
     ],
   },
@@ -2166,119 +2080,125 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'hid-speed',
     sphere: 'hidrosfer',
-    mechanic: 'speed_quiz',
-    title: 'Tebak Cepat Dinamika Laut & DAS',
-    shortTitle: 'Laut & DAS Cepat',
-    subtitle: 'Uji wawasan tentang Arlindo, salinitas, intrusi air laut, dan eutrofikasi.',
+    mechanic: 'lives_visual_quiz',
+    title: 'Kuis Visual 2 Nyawa: Hidrosfer & Pola Aliran',
+    shortTitle: 'Kuis Visual Hidrosfer',
+    subtitle: 'Tantangan 10 soal bergambar dengan 2 nyawa, timer 5 menit, dan navigasi bebas.',
     description:
-      'Jawab 10 soal berwaktu seputar arus lintas Indonesia, faktor kadar garam laut, pencemaran nutrisi perairan, dan pengelolaan DAS berkelanjutan.',
+      'Adaptasi format Kuis Hidrosfer: amati foto nyata & diagram pola aliran sungai, profil DAS, jenis siklus air, dan morfologi laut sebelum nyawa habis!',
     instruction:
-      'Pilih jawaban paling tepat sebelum waktu habis untuk meraih skor tertinggi!',
-    estimatedMinutes: 4,
+      'Kamu memiliki 2 nyawa ❤️❤️ dan total waktu 5 menit. Gunakan tombol < > untuk berpindah soal dan selesaikan semua 10 soal.',
+    estimatedMinutes: 5,
     difficulty: 'Menengah',
     questionCount: 10,
     accentColor: '#0D7A6F',
-    timePerQuestionSec: 40,
-    questions: [
+    timePerQuestionSec: 300,
+    livesCount: 2,
+    visualQuestions: [
       {
-        id: 'hid-spd-1',
-        prompt: 'Arus Lintas Indonesia (Arlindo) mengalir membawa massa air hangat terutama dari...',
-        options: [
-          'Samudra Pasifik menuju Samudra Hindia melalui selat-selat Indonesia',
-          'Samudra Hindia menuju Laut Arktik',
-          'Laut Jawa naik ke Gunung Semeru',
-          'Samudra Atlantik menuju Laut Banda',
-        ],
+        id: 'hid-lv-1',
+        prompt: 'Lapisan air yang terdapat di permukaan Bumi dalam wujud cair, padat, dan gas seperti pada foto siklus ini disebut...',
+        imageUrl: '/assets/real/hidrosfer-siklus-air.webp',
+        imageAlt: 'Foto siklus air dan perairan Bumi',
+        imageCaption: 'Siklus perairan global padat, cair, dan gas',
+        options: ['Hidrosfer', 'Pedosfer', 'Stratosfer', 'Litosfer'],
         correctIndex: 0,
-        explanation:
-          'Arlindo adalah bagian penting sirkulasi laut global yang mengalirkan air hangat Pasifik ke Samudra Hindia (misalnya melalui Selat Makassar).',
+        explanation: 'Hidrosfer mencakup seluruh air di Bumi — laut, sungai, danau, air tanah, gletser, hingga uap air.',
       },
       {
-        id: 'hid-spd-2',
-        prompt: 'Masuknya air laut yang asin ke dalam lapisan air tanah tawar di pesisir akibat penyedotan air tanah berlebihan disebut...',
-        options: ['Eutrofikasi', 'Intrusi air laut', 'Infiltrasi murni', 'Subduksi pesisir'],
-        correctIndex: 1,
-        explanation:
-          'Pemompaan air tanah berlebih menurunkan tekanan air tawar di akuifer pesisir sehingga air laut yang lebih padat menerobos masuk.',
-      },
-      {
-        id: 'hid-spd-3',
-        prompt: 'Ledakan pertumbuhan alga (algal bloom) di danau atau waduk akibat limpasan pupuk fosfat dan nitrat berlebih disebut...',
-        options: ['Eutrofikasi', 'Salinitas', 'Abrasi', 'Sedimentasi karst'],
-        correctIndex: 0,
-        explanation:
-          'Eutrofikasi memperkaya nutrisi perairan secara berlebih; saat alga mati dan membusuk, oksigen terlarut anjlok sehingga ikan mati massal.',
-      },
-      {
-        id: 'hid-spd-4',
-        prompt: 'Mengapa kadar garam (salinitas) air laut di sekitar muara sungai besar seperti Sungai Kapuas cenderung lebih rendah?',
-        options: [
-          'Karena mendapat pasokan air tawar dalam jumlah besar dari aliran sungai',
-          'Karena tidak ada sinar matahari di sekitar khatulistiwa',
-          'Karena air laut berubah menjadi batu gamping',
-          'Karena suhu air muara selalu membeku',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Salinitas laut dipengaruhi penguapan, curah hujan, dan suplai air tawar dari sungai. Campuran air tawar dan laut di muara disebut air payau.',
-      },
-      {
-        id: 'hid-spd-5',
-        prompt: 'Hutan mangrove di zona pesisir sangat penting karena mampu...',
-        options: [
-          'Menahan abrasi gelombang laut, menyaring polutan, dan menjadi tempat pemijahan ikan',
-          'Meningkatkan kecepatan intrusi air laut ke sumur warga',
-          'Mempercepat erosi tanah menuju laut dalam',
-          'Menghambat fotosintesis seluruh organisme laut',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Akar mangrove meredam energi gelombang, memerangkap sedimen, dan melindungi keanekaragaman hayati pesisir.',
-      },
-      {
-        id: 'hid-spd-6',
-        prompt: 'Bagian hulu sebuah Daerah Aliran Sungai (DAS) memiliki fungsi ekologis utama sebagai...',
-        options: [
-          'Kawasan resapan air dan penyangga keseimbangan aliran ke hilir',
-          'Area reklamasi industri berat tanpa ruang hijau',
-          'Tempat pembuangan utama limbah domestik',
-          'Muara pertemuan air payau dan gelombang pasang',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Tutupan hutan di hulu DAS menjaga infiltrasi air tanah, mencegah banjir bandang di hilir, serta menahan sedimentasi berlebih.',
-      },
-      {
-        id: 'hid-spd-7',
-        prompt: 'Pola aliran sungai yang bentuknya menyerupai cabang-cabang pohon pada daerah batuan seragam disebut pola...',
+        id: 'hid-lv-2',
+        prompt: 'Amati diagram pola aliran sungai menyerupai cabang pohon pada wilayah batuan seragam ini. Pola apakah ini?',
+        visualDiagram: 'hidro_pola_dendritik',
+        imageAlt: 'Diagram pola aliran sungai seperti ranting pohon',
+        imageCaption: 'Skema percabangan sungai di batuan homogen',
         options: ['Dendritik', 'Radial sentrifugal', 'Trellis', 'Rektangular'],
         correctIndex: 0,
-        explanation:
-          'Pola dendritik paling umum dijumpai di wilayah dengan struktur batuan homogen dan kemiringan lereng relatif seragam.',
+        explanation: 'Pola dendritik berkembang di dataran luas dengan jenis batuan seragam dan kemiringan lereng landai.',
       },
       {
-        id: 'hid-spd-8',
-        prompt: 'Upwelling (naiknya massa air dingin kaya nutrisi dari laut dalam ke permukaan) di perairan Indonesia umumnya menguntungkan sektor...',
-        options: ['Perikanan tangkap karena plankton melimpah', 'Pelelehan salju di puncak gunung', 'Penambangan batu gamping di darat', 'Kekeringan di seluruh sungai hulu'],
+        id: 'hid-lv-3',
+        prompt: 'Lihat diagram aliran sungai yang menyebar menjauhi satu puncak gunung ke segala arah berikut. Nama pola ini adalah...',
+        visualDiagram: 'hidro_pola_radial',
+        imageAlt: 'Diagram pola aliran sungai menyebar dari puncak gunung',
+        imageCaption: 'Skema aliran air menuruni kerucut gunung api',
+        options: ['Radial sentrifugal', 'Dendritik', 'Trellis', 'Anular'],
         correctIndex: 0,
-        explanation:
-          'Upwelling mengangkat nutrien dasar laut ke zona eufotik sehingga memicu ledakan plankton dan menarik ikan pelagis seperti tuna dan lemuru.',
+        explanation: 'Pola radial sentrifugal khas pada kerucut gunung api atau kubah tempat sungai mengalir keluar dari pusat.',
       },
       {
-        id: 'hid-spd-9',
-        prompt: 'Perubahan wujud uap air di atmosfer menjadi titik-titik air pembentuk awan disebut proses...',
-        options: ['Evaporasi', 'Kondensasi', 'Infiltrasi', 'Perkolasi'],
-        correctIndex: 1,
-        explanation:
-          'Kondensasi terjadi saat uap air naik dan mendingin mencapai titik embun hingga mengembun menjadi awan.',
+        id: 'hid-lv-4',
+        prompt: 'Perhatikan pola sungai sejajar dengan anak sungai bermuara hampir tegak lurus pada lembah lipatan berikut. Pola ini adalah...',
+        visualDiagram: 'hidro_pola_trellis',
+        imageAlt: 'Diagram pola aliran sungai trellis pada lipatan',
+        imageCaption: 'Skema sungai di zona lipatan pegunungan',
+        options: ['Trellis', 'Dendritik', 'Radial sentrifugal', 'Pararel bebas'],
+        correctIndex: 0,
+        explanation: 'Pola trellis umum dijumpai di wilayah pegunungan lipatan dengan struktur batuan keras dan lunak berselang-seling.',
       },
       {
-        id: 'hid-spd-10',
-        prompt: 'Lapisan batuan bawah tanah yang kedap air dan sulit ditembus oleh air tanah disebut...',
-        options: ['Topsoil', 'Akuifer bebas', 'Lempung kedap (akuiklud)', 'Delta sungai'],
-        correctIndex: 2,
-        explanation:
-          'Lapisan kedap air (akuiklud/akuitard) seperti lempung padat menahan pergerakan air dan dapat mengurung akuifer artesis di bawahnya.',
+        id: 'hid-lv-5',
+        prompt: 'Amati diagram penampang memanjang sungai dari hulu ke hilir. Ciri utama bagian hilir yang ditandai huruf C adalah...',
+        visualDiagram: 'hidro_profil_sungai',
+        imageAlt: 'Diagram profil sungai hulu tengah hilir',
+        imageCaption: 'Bagian A (hulu), B (tengah), dan C (hilir)',
+        options: [
+          'Arus lambat, dasar U lebar, meander, dan banyak pengendapan',
+          'Dasar berbentuk V curam dengan banyak air terjun tinggi',
+          'Erosi vertikal sangat kuat tanpa pengendapan sedimen',
+          'Aliran selalu membeku menjadi gletser di dataran rendah',
+        ],
+        correctIndex: 0,
+        explanation: 'Di hilir (C), kemiringan landai membuat arus melambat, terjadi pengendapan besar, dasar sungai melebar, dan terbentuk meander.',
+      },
+      {
+        id: 'hid-lv-6',
+        prompt: 'Lihat foto berkeloknya sungai di dataran rendah ini. Bentang alam kelokan tajam di daerah aliran sungai disebut...',
+        imageUrl: '/assets/real/hidrosfer-das-sungai.webp',
+        imageAlt: 'Foto aliran sungai berkelok di DAS',
+        imageCaption: 'Aliran sungai bagian tengah–hilir',
+        options: ['Meander', 'Palung laut', 'Gletser', 'Kaldera'],
+        correctIndex: 0,
+        explanation: 'Meander terbentuk akibat erosi menyamping di tebing luar kelokan dan pengendapan sedimen di tebing dalam.',
+      },
+      {
+        id: 'hid-lv-7',
+        prompt: 'Perhatikan diagram perpindahan awan secara mendatar dari laut lalu turun hujan di daratan tanpa es/gletser. Siklus ini disebut...',
+        visualDiagram: 'hidro_siklus_jenis',
+        imageAlt: 'Diagram jenis siklus hidrologi sedang',
+        imageCaption: 'Evaporasi → Kondensasi → Adveksi → Hujan di darat → Sungai',
+        options: ['Siklus sedang', 'Siklus pendek', 'Siklus panjang', 'Siklus vulkanik'],
+        correctIndex: 0,
+        explanation: 'Siklus sedang membawa uap air dari laut ke daratan via adveksi, turun sebagai hujan, lalu mengalir kembali lewat sungai ke laut.',
+      },
+      {
+        id: 'hid-lv-8',
+        prompt: 'Foto sungai dan rongga bawah tanah di wilayah batu kapur ini menunjukkan cadangan air tanah yang tersimpan di dalam...',
+        imageUrl: '/assets/real/hidrosfer-akuifer-karst.webp',
+        imageAlt: 'Foto gua dan akuifer karst bawah tanah',
+        imageCaption: 'Cadangan air di batuan berpori dan rekahan karst',
+        options: ['Akuifer', 'Ozonosfer', 'Tropopause', 'Asthenosfer'],
+        correctIndex: 0,
+        explanation: 'Akuifer adalah formasi batuan berpori atau berongga yang dapat menyimpan serta meloloskan air tanah.',
+      },
+      {
+        id: 'hid-lv-9',
+        prompt: 'Amati foto ekosistem terumbu karang yang kaya cahaya matahari ini. Di zona kedalaman laut manakah ia tumbuh subur?',
+        imageUrl: '/assets/real/hidrosfer-neritik-terumbu.webp',
+        imageAlt: 'Foto terumbu karang laut dangkal jernih',
+        imageCaption: 'Ekosistem perairan dangkal (0–200 m)',
+        options: ['Zona Neritik', 'Zona Abisal', 'Zona Batial', 'Zona Hadal'],
+        correctIndex: 0,
+        explanation: 'Zona neritik (0–200 m) ditembus cahaya matahari sehingga ideal bagi fotosintesis zooxanthellae pada terumbu karang.',
+      },
+      {
+        id: 'hid-lv-10',
+        prompt: 'Perhatikan foto dasar laut sangat dalam serta diagram morfologi ini. Cekungan sempit dan paling dalam hasil subduksi lempeng disebut...',
+        visualDiagram: 'hidro_morfologi_laut',
+        imageAlt: 'Diagram morfologi dasar samudra',
+        imageCaption: 'Cekungan terdalam di dasar samudra (>6.000 m)',
+        options: ['Palung laut (trench)', 'Paparan benua', 'Guyot', 'Atol'],
+        correctIndex: 0,
+        explanation: 'Palung laut (misal Palung Jawa dan Palung Mariana) terbentuk di zona penunjaman lempeng samudra.',
       },
     ],
   },
@@ -2435,153 +2355,125 @@ export const QUIZ_GAMES: QuizGameItem[] = [
   {
     id: 'hid-pipe',
     sphere: 'hidrosfer',
-    mechanic: 'pipe_puzzle',
-    title: 'Pipa Akuifer & DAS',
-    shortTitle: 'Puzzle Pipa Akuifer',
-    subtitle: 'Putar pipa lapisan tanah agar air hujan mengalir bersih ke Mata Air Desa.',
+    mechanic: 'crossword',
+    title: 'TTS Hidrosfer Kelas X',
+    shortTitle: 'TTS Hidrosfer',
+    subtitle: 'Teka-teki silang 10 istilah siklus air, akuifer, muara, dan dasar samudra.',
     description:
-      'Susun jalur pipa infiltrasi dari Hujan → Topsoil → Perkolasi → Freatik/Artesis → Mata Air Desa tanpa menyentuh titik Polusi Limbah, lalu tuntaskan 9 cek pemahaman DAS!',
+      'Adaptasi format Teka-Teki Silang: lengkapi 10 kata kunci Hidrosfer saling silang dari proses penguapan, infiltrasi, zona neritik, hingga palung laut.',
     instruction:
-      'Ketuk setiap potongan pipa untuk memutarnya 90° hingga aliran biru menyambung penuh ke Mata Air Desa, lalu jawab 9 pertanyaan verifikasi.',
-    estimatedMinutes: 5,
+      'Klik nomor kata pada papan silang untuk fokus mengetik huruf. Huruf persimpangan tersinkron otomatis. Selesaikan 10 kata lalu kirim jawaban!',
+    estimatedMinutes: 6,
     difficulty: 'Tantangan',
     questionCount: 10,
     accentColor: '#0D7A6F',
-    timePerQuestionSec: 40,
-    pipePuzzle: {
-      rows: 4,
-      cols: 4,
-      sourceLabel: 'Hujan / Infiltrasi',
-      sinkLabel: 'Mata Air Desa',
-      hazardLabel: 'Polusi Limbah',
-      hintText:
-        'Arahkan aliran ke kanan menuju Topsoil → Perkolasi, turun melewati Pasir Kasar → Artesis, belok melewati Freatik → Filter Alami → Mata Air!',
-      tiles: [
-        { row: 0, col: 0, kind: 'source', initialRotation: 0, targetRotation: 0, label: 'Hujan', locked: true },
-        { row: 0, col: 1, kind: 'straight', initialRotation: 90, targetRotation: 0, label: 'Topsoil' },
-        { row: 0, col: 2, kind: 'corner', initialRotation: 0, targetRotation: 90, label: 'Perkolasi' },
-        { row: 0, col: 3, kind: 'hazard', initialRotation: 0, label: 'Limbah Pabrik', locked: true },
-
-        { row: 1, col: 0, kind: 'rock', initialRotation: 0, label: 'Batu Padat', locked: true },
-        { row: 1, col: 1, kind: 'hazard', initialRotation: 0, label: 'Septic Tank', locked: true },
-        { row: 1, col: 2, kind: 'straight', initialRotation: 0, targetRotation: 90, label: 'Pasir Kasar' },
-        { row: 1, col: 3, kind: 'rock', initialRotation: 0, label: 'Lempung Kedap', locked: true },
-
-        { row: 2, col: 0, kind: 'rock', initialRotation: 0, label: 'Lempung Kedap', locked: true },
-        { row: 2, col: 1, kind: 'corner', initialRotation: 180, targetRotation: 0, label: 'Freatik' },
-        { row: 2, col: 2, kind: 'corner', initialRotation: 270, targetRotation: 180, label: 'Artesis' },
-        { row: 2, col: 3, kind: 'rock', initialRotation: 0, label: 'Batu Granit', locked: true },
-
-        { row: 3, col: 0, kind: 'hazard', initialRotation: 0, label: 'Limbah Pestisida', locked: true },
-        { row: 3, col: 1, kind: 'corner', initialRotation: 90, targetRotation: 270, label: 'Filter Alami' },
-        { row: 3, col: 2, kind: 'straight', initialRotation: 90, targetRotation: 0, label: 'Mata Air' },
-        { row: 3, col: 3, kind: 'sink', initialRotation: 0, targetRotation: 0, label: 'Desa', locked: true },
+    crossword: {
+      rows: 16,
+      cols: 21,
+      timeLimitSec: 900,
+      entries: [
+        {
+          id: 'hid-tts-1',
+          number: 1,
+          answer: 'PRESIPITASI',
+          direction: 'across',
+          row: 6,
+          col: 6,
+          clue: 'Jatuhnya titik-titik air atau es dari awan ke permukaan Bumi (hujan/salju).',
+          explanation: 'Presipitasi terjadi saat tetesan awan bergabung cukup berat sehingga ditarik gravitasi ke Bumi.',
+        },
+        {
+          id: 'hid-tts-2',
+          number: 2,
+          answer: 'KONDENSASI',
+          direction: 'down',
+          row: 2,
+          col: 8,
+          clue: 'Perubahan wujud uap air menjadi titik-titik air membentuk awan di atmosfer.',
+          explanation: 'Kondensasi berlangsung ketika udara lembap mencapai titik embun pada ketinggian yang lebih dingin.',
+        },
+        {
+          id: 'hid-tts-3',
+          number: 3,
+          answer: 'INFILTRASI',
+          direction: 'down',
+          row: 6,
+          col: 10,
+          clue: 'Proses meresapnya air hujan dari permukaan tanah masuk melalui pori-pori tanah.',
+          explanation: 'Infiltrasi menjaga ketersediaan air tanah serta menekan risiko banjir limpasan permukaan.',
+        },
+        {
+          id: 'hid-tts-4',
+          number: 4,
+          answer: 'HIDROSFER',
+          direction: 'down',
+          row: 5,
+          col: 12,
+          clue: 'Lapisan air yang menyelimuti permukaan Bumi dalam wujud cair, padat, dan gas.',
+          explanation: 'Sekitar 71% permukaan Bumi tertutup perairan yang termasuk dalam sistem hidrosfer.',
+        },
+        {
+          id: 'hid-tts-5',
+          number: 5,
+          answer: 'EVAPORASI',
+          direction: 'down',
+          row: 3,
+          col: 6,
+          clue: 'Penguapan air dari laut, sungai, atau danau akibat pemanasan sinar matahari.',
+          explanation: 'Evaporasi menyuplai sebagian besar uap air atmosfer dalam siklus hidrologi global.',
+        },
+        {
+          id: 'hid-tts-6',
+          number: 6,
+          answer: 'AKUIFER',
+          direction: 'down',
+          row: 6,
+          col: 14,
+          clue: 'Lapisan batuan berpori di bawah tanah yang mampu menyimpan dan mengalirkan air tanah.',
+          explanation: 'Akuifer freatik maupun artesis menjadi sumber air bersih penting bagi sumur dan mata air warga.',
+        },
+        {
+          id: 'hid-tts-7',
+          number: 7,
+          answer: 'ADVEKSI',
+          direction: 'down',
+          row: 0,
+          col: 16,
+          clue: 'Pergerakan awan secara horizontal oleh tiupan angin dari laut menuju daratan.',
+          explanation: 'Adveksi membedakan siklus hidrologi sedang/panjang dari siklus pendek yang hanya terjadi di atas laut.',
+        },
+        {
+          id: 'hid-tts-8',
+          number: 8,
+          answer: 'NERITIK',
+          direction: 'across',
+          row: 15,
+          col: 7,
+          clue: 'Zona laut dangkal (0–200 m) yang ditembus sinar matahari dan kaya terumbu karang.',
+          explanation: 'Zona neritik mendukung produktivitas perikanan dan keanekaragaman hayati terumbu karang.',
+        },
+        {
+          id: 'hid-tts-9',
+          number: 9,
+          answer: 'ESTUARI',
+          direction: 'across',
+          row: 11,
+          col: 0,
+          clue: 'Perairan muara sungai tempat bercampurnya air tawar sungai dengan air laut asin.',
+          explanation: 'Air payau di estuari biasanya memiliki salinitas lebih rendah daripada laut lepas dan menjadi habitat mangrove.',
+        },
+        {
+          id: 'hid-tts-10',
+          number: 10,
+          answer: 'PALUNG',
+          direction: 'across',
+          row: 0,
+          col: 15,
+          clue: 'Cekungan dasar laut sangat dalam dan sempit hasil subduksi lempeng samudra.',
+          explanation: 'Contoh palung terdalam di sekitar Indonesia adalah Palung Jawa (Sunda Trench).',
+        },
       ],
     },
-    questions: [
-      {
-        id: 'hid-pipe-q1',
-        prompt: 'Mengapa lapisan Topsoil yang berhumus dan bervegetasi sangat krusial sebelum air hujan mengisi akuifer?',
-        options: [
-          'Membuka pori tanah untuk memperlambat runoff dan meningkatkan laju infiltrasi alami',
-          'Menutup seluruh pori tanah seperti aspal agar air cepat menuju laut',
-          'Mengubah air hujan langsung menjadi air asin',
-          'Menahan air hujan agar langsung menguap kembali dalam 5 menit',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Akar tumbuhan dan humus pada topsoil memperbesar daya serap tanah (infiltrasi) sekaligus menyaring partikel lumpur sebelum air turun ke akuifer.',
-      },
-      {
-        id: 'hid-pipe-q2',
-        prompt: 'Apa perbedaan utama antara air tanah freatik (bebas) dan akuifer artesis (tertekan)?',
-        options: [
-          'Freatik berada di atas lapisan kedap pertama dan lebih rentan tercemar, sedangkan artesis terjepit di antara dua lapisan kedap bertekanan tinggi',
-          'Freatik hanya ditemukan di dasar palung samudra, sedangkan artesis di awan',
-          'Artesis tidak dapat diambil menggunakan sumur bor sama sekali',
-          'Freatik selalu bersuhu di atas 100°C',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Akuifer freatik terisi langsung dari hujan lokal sehingga lebih rentan polusi permukaan (seperti septic tank), sementara artesis terlindungi lapisan kedap di atasnya.',
-      },
-      {
-        id: 'hid-pipe-q3',
-        prompt: 'Jika pipa aliran air tanah melewati zona limbah pabrik atau pestisida tanpa filtrasi alami, dampak yang muncul di mata air desa adalah...',
-        options: [
-          'Pencemaran air tanah yang membahayakan kesehatan dan menurunkan kualitas air bersih DAS',
-          'Meningkatnya kejernihan air secara alami tanpa pengolahan',
-          'Berubahnya arah aliran sungai dari laut naik ke gunung',
-          'Bertambahnya populasi terumbu karang di dalam sumur gali',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Polutan kimia terlarut seperti nitrat, logam berat, dan bakteri dapat bermigrasi mengikuti aliran air tanah menuju sumur dan mata air warga.',
-      },
-      {
-        id: 'hid-pipe-q4',
-        prompt: 'Langkah paling efektif menjaga keberlanjutan debit mata air desa di dalam satu Daerah Aliran Sungai (DAS) adalah...',
-        options: [
-          'Membuat lubang biopori, sumur resapan, menjaga hutan hulu, dan mengelola limbah domestik sebelum dibuang',
-          'Menutup seluruh halaman desa dengan beton tanpa jalur resapan',
-          'Memompa air artesis secara maksimal siang dan malam tanpa izin',
-          'Membuang sisa pupuk langsung ke saluran peresapan air tanah',
-        ],
-        correctIndex: 0,
-        explanation:
-          'Konservasi hulu hingga hilir (biopori, sumur resapan, vegetasi penutup, dan sanitasi limbah) menjaga keseimbangan pengisian ulang akuifer dan mutu air bersih.',
-      },
-      {
-        id: 'hid-pipe-q5',
-        prompt: 'Fungsi utama lubang resapan biopori di halaman rumah atau sekolah adalah...',
-        options: [
-          'Membantu air hujan cepat meresap ke tanah dan mengurangi genangan',
-          'Menutup pori-pori tanah agar air mengalir deras ke jalan raya',
-          'Menghasilkan air laut asin di tengah daratan',
-          'Meningkatkan jumlah limbah padat di dasar sumur warga',
-        ],
-        correctIndex: 0,
-        timeLimitSec: 40,
-        explanation:
-          'Lubang biopori yang diisi sampah organik memicu aktivitas organisme tanah sehingga pori tanah terbuka dan infiltrasi air meningkat.',
-      },
-      {
-        id: 'hid-pipe-q6',
-        prompt: 'Masuknya air laut asin menggantikan air tanah tawar di wilayah pesisir akibat pemompaan berlebihan disebut...',
-        options: ['Eutrofikasi', 'Intrusi air laut', 'Presipitasi', 'Adveksi'],
-        correctIndex: 1,
-        timeLimitSec: 40,
-        explanation:
-          'Intrusi air laut terjadi ketika tekanan air tawar di akuifer pesisir turun lebih rendah dari tekanan air laut di sekitarnya.',
-      },
-      {
-        id: 'hid-pipe-q7',
-        prompt: 'Indikator kimia utama di laboratorium yang meningkat tajam saat sumur pesisir mengalami intrusi air laut adalah...',
-        options: ['Kadar oksigen murni', 'Kadar klorida & konduktivitas listrik', 'Kadar humus daun', 'Kadar ozon terlarut'],
-        correctIndex: 1,
-        timeLimitSec: 40,
-        explanation:
-          'Air laut kaya ion garam (terutama klorida dan natrium) sehingga meningkatkan nilai konduktivitas listrik pada uji kualitas air sumur.',
-      },
-      {
-        id: 'hid-pipe-q8',
-        prompt: 'Zona penampungan air yang terhubung dalam satu sistem aliran dari hulu gunung hingga muara sungai disebut...',
-        options: ['Zona Abisal', 'Daerah Aliran Sungai (DAS)', 'Garis Kármán', 'Sesar Transform'],
-        correctIndex: 1,
-        timeLimitSec: 40,
-        explanation:
-          'DAS adalah satu kesatuan wilayah tangkapan air yang dibatasi punggung bukit dan mengalirkan air menuju satu sungai utama.',
-      },
-      {
-        id: 'hid-pipe-q9',
-        prompt: 'Jarak aman antara sumur air bersih warga dengan tangki septik (septic tank) minimal dianjurkan sekitar...',
-        options: ['0,5 meter', '1 meter', '10 meter', '100 kilometer'],
-        correctIndex: 2,
-        timeLimitSec: 40,
-        explanation:
-          'Jarak minimal sekitar 10 meter membantu tanah menyaring bakteri dan polutan agar tidak langsung mencemari air tanah sumur warga.',
-      },
-    ],
   },
 ];
 

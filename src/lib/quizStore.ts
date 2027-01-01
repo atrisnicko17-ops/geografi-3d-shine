@@ -6,6 +6,7 @@ import {
   type QuizGameItem,
   type RescueScenario,
   type SphereQuizCategory,
+  type VisualQuizQuestion,
 } from '../data/quizGamesData';
 
 export const QUIZ_ATTEMPTS_STORAGE_KEY = 'atlas_geosfer_quiz_attempts_v1';
@@ -738,7 +739,9 @@ export function supportsQuestionOverrides(game: QuizGameItem): boolean {
     game.mechanic === 'case_sprint' ||
     game.mechanic === 'rescue_mission' ||
     game.mechanic === 'balloon_ascent' ||
-    game.mechanic === 'pipe_puzzle'
+    game.mechanic === 'pipe_puzzle' ||
+    game.mechanic === 'gameshow_visual' ||
+    game.mechanic === 'lives_visual_quiz'
   );
 }
 
@@ -887,6 +890,46 @@ export function getEffectiveGame(baseGame: QuizGameItem): QuizGameItem {
     };
   }
 
+  if (
+    (baseGame.mechanic === 'gameshow_visual' || baseGame.mechanic === 'lives_visual_quiz') &&
+    baseGame.visualQuestions
+  ) {
+    const mergedBase: VisualQuizQuestion[] = baseGame.visualQuestions
+      .filter((item) => !deletedSet.has(item.id))
+      .map((item) => {
+        const ov = entry.edited[item.id];
+        if (!ov) return item;
+        return {
+          ...item,
+          prompt: ov.prompt,
+          options: ov.options,
+          correctIndex: ov.correctIndex,
+          explanation: ov.explanation,
+          contextBox: ov.contextBox ?? item.contextBox,
+          timeLimitSec: ov.timeLimitSec ?? item.timeLimitSec ?? 40,
+        };
+      });
+
+    const addedQuestions: VisualQuizQuestion[] = entry.added
+      .filter((ov) => !deletedSet.has(ov.id))
+      .map((ov) => ({
+        id: ov.id,
+        prompt: ov.prompt,
+        options: ov.options,
+        correctIndex: ov.correctIndex,
+        explanation: ov.explanation,
+        ...(ov.contextBox ? { contextBox: ov.contextBox } : {}),
+        timeLimitSec: ov.timeLimitSec ?? 40,
+      }));
+
+    const finalQuestions = [...mergedBase, ...addedQuestions];
+    return {
+      ...baseGame,
+      visualQuestions: finalQuestions,
+      questionCount: finalQuestions.length,
+    };
+  }
+
   // speed_quiz, race_sprint, case_sprint, pipe_puzzle (verification questions)
   const baseQuestions = baseGame.questions ?? [];
   const mergedBase: ChoiceQuestion[] = baseQuestions
@@ -954,6 +997,20 @@ export function getEditableQuestionsForGame(baseGame: QuizGameItem): EditableQui
       timeLimitSec: effective.timePerQuestionSec ?? 40,
       layerLabel: item.layerLabel,
       altitudeKm: item.altitudeKm,
+    }));
+  }
+  if (
+    (effective.mechanic === 'gameshow_visual' || effective.mechanic === 'lives_visual_quiz') &&
+    effective.visualQuestions
+  ) {
+    return effective.visualQuestions.map((item) => ({
+      id: item.id,
+      prompt: item.prompt,
+      options: item.options,
+      correctIndex: item.correctIndex,
+      explanation: item.explanation,
+      contextBox: item.contextBox,
+      timeLimitSec: item.timeLimitSec ?? effective.timePerQuestionSec ?? 40,
     }));
   }
   return (effective.questions ?? []).map((item) => ({

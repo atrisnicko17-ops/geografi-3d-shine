@@ -41,6 +41,7 @@ import { GameMechanics } from '../quiz/GameMechanics';
 import { PlayableMiniGame } from '../quiz/PlayableMiniGames';
 import { QuizResultReview } from '../quiz/QuizResultReview';
 import { RaceGame } from '../quiz/RaceGame';
+import { WordwallGameRouter } from '../quiz/WordwallGames';
 
 export interface InteractiveQuizViewProps {
   initialSphere?: SphereQuizCategory;
@@ -241,6 +242,19 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
           {activeGame.mechanic === 'race_sprint' ? (
             <RaceGame
+              game={activeGame}
+              studentName={activeProfile.studentName}
+              studentClass={activeProfile.studentClass}
+              avatarId={activeProfile.avatarId}
+              onComplete={(payload) => void handleCompleteGame(payload)}
+              onExit={handleExitToLobby}
+            />
+          ) : activeGame.mechanic === 'drag_match' ||
+            activeGame.mechanic === 'crossword' ||
+            activeGame.mechanic === 'gameshow_visual' ||
+            activeGame.mechanic === 'diagram_drag_pin' ||
+            activeGame.mechanic === 'lives_visual_quiz' ? (
+            <WordwallGameRouter
               game={activeGame}
               studentName={activeProfile.studentName}
               studentClass={activeProfile.studentClass}
