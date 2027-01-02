@@ -34,7 +34,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
     setGlossaryQuery('');
   }, [module.id, module.deepTopics]);
 
-  const accent = '#0F766E';
+  const accent = '#0D6E6E';
 
   const activeTopicIndex = useMemo(() => {
     const idx = module.deepTopics.findIndex((t) => t.id === activeTopicId);
@@ -87,19 +87,32 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
     return (
       <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div key={`${module.id}-teori`} className="animate-panel-in mx-auto max-w-[1160px] space-y-6 pb-8">
-          <div className="border-b border-[#E4E7EC] pb-4">
-            <span
-              style={{ color: accent, backgroundColor: `${accent}16` }}
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              {module.babLabel} · Teori &amp; Proses
-            </span>
-            <h2 className="mt-2 text-xl sm:text-2xl font-semibold text-[#111827]">
+          {/* Cartographic Observatory Banner */}
+          <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] border-l-4 border-l-[#0D6E6E] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  style={{ color: accent, backgroundColor: `${accent}16` }}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {module.babLabel} · Teori &amp; Proses
+                </span>
+                <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#4B5563]">
+                  FASE E · KELAS H-X · GEOGRAFI
+                </span>
+              </div>
+              <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+                0°52&apos;S 131°15&apos;E · OBSERVATORIUM GEOSFER
+              </span>
+            </div>
+            <h2 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
               {module.title}
             </h2>
-            <p className="mt-1 text-sm text-[#4B5563] max-w-3xl">{module.heroTagline}</p>
-          </div>
+            <p className="mt-1.5 text-sm text-[#4B5563] max-w-3xl leading-relaxed">
+              {module.heroTagline}
+            </p>
+          </header>
 
           <TeachingFilesStrip chapterKey={module.id} />
 
@@ -107,7 +120,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
             {module.layers.map((layer, idx) => (
               <article
                 key={layer.id}
-                className="rounded-2xl border border-[#E4E7EC] bg-white p-5"
+                className="editorial-card rounded-2xl border border-[#E4E7EC] bg-white p-5"
               >
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px] gap-5 items-start">
                   {/* Left column: theory explanation */}
@@ -116,15 +129,15 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           style={{ backgroundColor: accent }}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono-data text-xs font-semibold text-white"
+                          className="flex h-7 w-8 shrink-0 items-center justify-center rounded-lg font-mono-data text-xs font-bold text-white shadow-xs"
                         >
-                          {idx + 1}
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
                         <h3 className="text-base sm:text-lg font-semibold text-[#111827]">
                           {layer.name}
                         </h3>
                       </div>
-                      <span className="font-mono-data text-xs text-[#6B7280] bg-[#F1F3F6] rounded-md px-2.5 py-1">
+                      <span className="font-mono-data text-xs text-[#6B7280] bg-[#F1F3F6] rounded-md px-2.5 py-1 border border-[#E4E7EC]">
                         {layer.rangeLabel}
                       </span>
                     </div>
@@ -182,14 +195,32 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
     return (
       <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div key={`${module.id}-data`} className="animate-panel-in mx-auto max-w-[1200px] space-y-6 pb-8">
-          <div className="border-b border-[#E4E7EC] pb-4">
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
+          {/* Cartographic Observatory Banner */}
+          <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] border-l-4 border-l-[#0D6E6E] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  style={{ color: accent, backgroundColor: `${accent}16` }}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  {module.babLabel} · Data Fisis &amp; Observasi
+                </span>
+                <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#4B5563]">
+                  FASE E · KELAS H-X · GEOGRAFI
+                </span>
+              </div>
+              <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+                PAPUA BARAT DAYA · NUSANTARA
+              </span>
+            </div>
+            <h2 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
               Data Fisis, Foto Nyata &amp; Contoh Indonesia — {module.babLabel}
             </h2>
-            <p className="mt-1 text-sm text-[#4B5563]">
+            <p className="mt-1.5 text-sm text-[#4B5563] max-w-3xl leading-relaxed">
               Seluruh metrik fisis, foto bukti kasat mata, dan studi kasus nyata termasuk Kota Sorong &amp; Papua Barat Daya.
             </p>
-          </div>
+          </header>
 
           <section className="rounded-2xl border border-[#99F6E4] bg-[#F0FDFA] p-4 space-y-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#115E59]">
@@ -230,15 +261,23 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
           <TeachingFilesStrip chapterKey={module.id} />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {module.layers.map((layer) => (
+            {module.layers.map((layer, idx) => (
               <article
                 key={layer.id}
-                className="rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-4 space-y-4"
+                className="editorial-card rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-4 space-y-4"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-semibold text-[#111827]">{layer.name}</h3>
-                    <p className="text-xs text-[#6B7280]">{layer.rangeLabel}</p>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      style={{ color: accent, backgroundColor: `${accent}14`, borderColor: `${accent}35` }}
+                      className="flex h-7 w-8 shrink-0 items-center justify-center rounded-lg border font-mono-data text-xs font-bold"
+                    >
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-semibold text-[#111827]">{layer.name}</h3>
+                      <p className="font-mono-data text-xs text-[#6B7280]">{layer.rangeLabel}</p>
+                    </div>
                   </div>
                 </div>
 
@@ -285,14 +324,32 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
   return (
     <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
       <div key={`${module.id}-topik`} className="animate-panel-in mx-auto max-w-[1160px] space-y-8 pb-8">
-        <div className="border-b border-[#E4E7EC] pb-4">
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
+        {/* Cartographic Observatory Banner */}
+        <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] border-l-4 border-l-[#0D6E6E] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                style={{ color: accent, backgroundColor: `${accent}16` }}
+                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                {module.babLabel} · Pendalaman &amp; Glosarium
+              </span>
+              <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#4B5563]">
+                FASE E · KELAS H-X · GEOGRAFI
+              </span>
+            </div>
+            <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+              MODE BACAAN PENUH · KURIKULUM MERDEKA
+            </span>
+          </div>
+          <h2 className="mt-3 text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
             Topik Pendalaman, Kuis Mandiri &amp; Glosarium — {module.babLabel}
           </h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <p className="mt-1.5 text-sm text-[#4B5563] max-w-3xl leading-relaxed">
             Halaman fokus bacaan penuh (3D disembunyikan) agar siswa lebih nyaman mendalami materi Kelas H-X Fase E.
           </p>
-        </div>
+        </header>
 
         <TeachingFilesStrip chapterKey={module.id} />
 
@@ -389,7 +446,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
               {/* Right detail reading pane */}
               <article
                 key={activeTopic.id}
-                className="min-w-0 rounded-2xl border border-[#E4E7EC] bg-white p-5 sm:p-6 space-y-4"
+                className="editorial-card min-w-0 rounded-2xl border border-[#E4E7EC] bg-white p-5 sm:p-6 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span

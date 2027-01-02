@@ -16,11 +16,13 @@
     --text-muted: #58635C;
 
     /* Distinct 3-Subject Identity Colors */
-    --subject-geografi: #0F766E;
+    --subject-accent: #1A564C;
+    --subject-accent-2: #A65310;
+    --subject-geografi: #0D6E6E;
     --subject-geografi-soft: #E1EFEA;
-    --subject-antropologi: #B45309;
+    --subject-antropologi: #A65310;
     --subject-antropologi-soft: #F3ECE0;
-    --subject-pkn: #BE123C;
+    --subject-pkn: #A81C33;
     --subject-pkn-soft: #F3E5E8;
   }
 
@@ -38,12 +40,121 @@
     --text-secondary: #B6BCC6;
     --text-muted: #949CA8;
 
+    --subject-accent: #2DD4BF;
+    --subject-accent-2: #F5B041;
     --subject-geografi: #2DD4BF;
     --subject-geografi-soft: #132A27;
     --subject-antropologi: #F5B041;
     --subject-antropologi-soft: #2B2113;
     --subject-pkn: #FB7185;
     --subject-pkn-soft: #2C171E;
+  }
+
+  /* ============================================================================
+     Full-Atmosphere Subject Palettes ([data-subject="portal | geografi | antropologi | pkn"])
+     ============================================================================ */
+  [data-subject] {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition:
+      background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 1. Portal / Beranda — Warm Papua Editorial Parchment */
+  [data-subject="portal"] {
+    --bg-canvas: #EEEBE4;
+    --bg-sidebar: #E3DFD5;
+    --bg-surface: #F7F5F0;
+    --bg-raised: #E7E3D9;
+    --bg-modal: #FAF8F4;
+    --border-hairline: #D4CEC2;
+    --border-strong: #B8B0A0;
+    --subject-accent: #1A564C;
+    --subject-accent-2: #A65310;
+  }
+  html[data-theme="dark"] [data-subject="portal"] {
+    --bg-canvas: #131514;
+    --bg-sidebar: #181B19;
+    --bg-surface: #1D211F;
+    --bg-raised: #262B28;
+    --bg-modal: #2D3330;
+    --border-hairline: #2F3632;
+    --border-strong: #404A44;
+    --subject-accent: #2DD4BF;
+    --subject-accent-2: #F5B041;
+  }
+
+  /* 2. Geografi — Observatorium & Laut Raja Ampat (Coastal Mineral Teal) */
+  [data-subject="geografi"] {
+    --bg-canvas: #E2ECEA;
+    --bg-sidebar: #D4E3E0;
+    --bg-surface: #F0F6F5;
+    --bg-raised: #DCE9E6;
+    --bg-modal: #F4F9F8;
+    --border-hairline: #BED3CE;
+    --border-strong: #99B9B2;
+    --subject-accent: #0D6E6E;
+    --subject-accent-2: #B85A3A;
+  }
+  html[data-theme="dark"] [data-subject="geografi"] {
+    --bg-canvas: #0E1718;
+    --bg-sidebar: #132022;
+    --bg-surface: #172628;
+    --bg-raised: #1F3235;
+    --bg-modal: #263C40;
+    --border-hairline: #294246;
+    --border-strong: #395B61;
+    --subject-accent: #2DD4BF;
+    --subject-accent-2: #F08A68;
+  }
+
+  /* 3. Antropologi — Galeri Budaya, Tanah & Noken Papua (Warm Ochre Parchment) */
+  [data-subject="antropologi"] {
+    --bg-canvas: #EFE8DD;
+    --bg-sidebar: #E4D9C9;
+    --bg-surface: #F8F4EC;
+    --bg-raised: #EAE0D1;
+    --bg-modal: #FBF8F2;
+    --border-hairline: #D6C7B2;
+    --border-strong: #BDA98E;
+    --subject-accent: #A65310;
+    --subject-accent-2: #3D6347;
+  }
+  html[data-theme="dark"] [data-subject="antropologi"] {
+    --bg-canvas: #181410;
+    --bg-sidebar: #201A14;
+    --bg-surface: #251F18;
+    --bg-raised: #30281F;
+    --bg-modal: #3A3025;
+    --border-hairline: #3F3428;
+    --border-strong: #544636;
+    --subject-accent: #F5B041;
+    --subject-accent-2: #6EE7B7;
+  }
+
+  /* 4. Pendidikan Pancasila (PKN) — Konstitusi, Garuda & Nusantara (Ivory Crimson & Gold) */
+  [data-subject="pkn"] {
+    --bg-canvas: #EFE7E8;
+    --bg-sidebar: #E5D9DB;
+    --bg-surface: #F8F2F3;
+    --bg-raised: #EBE0E2;
+    --bg-modal: #FBF6F7;
+    --border-hairline: #D8C5C8;
+    --border-strong: #BEA3A8;
+    --subject-accent: #A81C33;
+    --subject-accent-2: #B07D1E;
+  }
+  html[data-theme="dark"] [data-subject="pkn"] {
+    --bg-canvas: #181114;
+    --bg-sidebar: #20161A;
+    --bg-surface: #261B20;
+    --bg-raised: #32232A;
+    --bg-modal: #3D2B33;
+    --border-hairline: #422E37;
+    --border-strong: #583E4A;
+    --subject-accent: #FB7185;
+    --subject-accent-2: #FBBF24;
   }
 
   html {
@@ -83,7 +194,7 @@
   textarea:focus-visible,
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid var(--subject-geografi);
+    outline: 2px solid var(--subject-accent, var(--subject-geografi));
     outline-offset: 2px;
   }
 
@@ -154,8 +265,9 @@ html[data-theme="dark"] textarea {
   border-color: var(--border-strong) !important;
 }
 
-html[data-theme="dark"] .divide-\[\#F1F3F6\] > :not(:first-child),
-html[data-theme="dark"] .divide-\[\#111827\]\/8 > :not(:first-child) {
+html .divide-\[\#E4E7EC\] > :not(:first-child),
+html .divide-\[\#F1F3F6\] > :not(:first-child),
+html .divide-\[\#111827\]\/8 > :not(:first-child) {
   border-color: var(--border-hairline) !important;
 }
 
@@ -256,6 +368,71 @@ html[data-theme="dark"] .bg-\[\#1F1B16\] {
 }
 .interactive-card:hover {
   border-color: var(--border-strong);
+}
+
+/* Editorial anti-slop card subtle elevation hover */
+.editorial-card {
+  background-color: var(--bg-surface);
+  border-color: var(--border-hairline);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 20px -12px rgba(24, 32, 27, 0.22);
+}
+html[data-theme="dark"] .editorial-card:hover {
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* Burung Enggang Papua cursor wing flap & click burst animations */
+@keyframes hornbillWingFlap {
+  0%, 100% {
+    transform: rotate(0deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(-10deg) scaleY(0.86);
+  }
+}
+
+@keyframes hornbillClickRipple {
+  0% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.15);
+  }
+}
+
+@keyframes hornbillFeather {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) translate(0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx, 18px), var(--dy, -18px)) scale(0.45) rotate(var(--rot, 42deg));
+  }
+}
+
+.hornbill-wing-flap {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hornbillWingFlap 340ms ease-in-out infinite;
+}
+
+.hornbill-click-ripple {
+  animation: hornbillClickRipple 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hornbill-feather-particle {
+  animation: hornbillFeather 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 ::-webkit-scrollbar {

@@ -25,6 +25,7 @@ import {
   type SubjectId,
 } from '../../types/portal';
 import { CLASS_X_NAME, CLASS_X_TIMETABLE } from '../../data/classScheduleData';
+import { CALENDAR_MONTH_THEMES } from '../../data/calendarThemesData';
 import { fetchStudentMe } from '../../services/portalService';
 import {
   getAllQuizGames,
@@ -91,6 +92,44 @@ const MONTH_NAMES = [
 ];
 
 const DAY_HEADERS = ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'];
+
+const FULL_DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+const SUBJECT_SHOWCASE_VISUALS: Record<
+  SubjectId,
+  { imageUrl: string; imageAlt: string; accentHex: string; badgeText: string }
+> = {
+  geografi: {
+    imageUrl: '/assets/videos/cover-litosfer.webp',
+    imageAlt: 'Visual geosfer Litosfer, Atmosfer, dan Hidrosfer untuk Geografi Kelas X',
+    accentHex: '#0D6E6E',
+    badgeText: 'Observatorium Geosfer 3D',
+  },
+  antropologi: {
+    imageUrl: '/assets/budaya/noken-papua.webp',
+    imageAlt: 'Noken Papua warisan budaya takbenda UNESCO untuk Antropologi Kelas X',
+    accentHex: '#A65310',
+    badgeText: 'Galeri Budaya & Struktur Sosial',
+  },
+  pkn: {
+    imageUrl: '/assets/pkn/garuda-pancasila.webp',
+    imageAlt: 'Kompleks Gedung MPR/DPR RI untuk Pendidikan Pancasila Kelas X',
+    accentHex: '#A81C33',
+    badgeText: 'Konstitusi & Bhinneka Nusantara',
+  },
+};
+
+function formatTodayDateId(date: Date): string {
+  const dayName = FULL_DAY_NAMES[date.getDay()] ?? '';
+  const monthName = MONTH_NAMES[date.getMonth()] ?? '';
+  return `${dayName}, ${date.getDate()} ${monthName} ${date.getFullYear()}`;
+}
+
+function toIsoDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate()
+  ).padStart(2, '0')}`;
+}
 
 function formatDateId(dateStr: string): string {
   const parts = dateStr.split('-').map(Number);
@@ -277,6 +316,17 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
     return allEvents.slice(0, 8);
   }, [allEvents, selectedDate]);
 
+  const todayInfo = useMemo(() => {
+    const now = new Date();
+    return {
+      isoKey: toIsoDateKey(now),
+      formatted: formatTodayDateId(now),
+    };
+  }, []);
+
+  const activeMonthTheme =
+    CALENDAR_MONTH_THEMES[calCursor.month] ?? CALENDAR_MONTH_THEMES[0];
+
   const blockTestCount = officialEvents.filter((e) => e.category === 'blok_tes').length;
 
   const handleSavePersonal = async (e: React.FormEvent) => {
@@ -311,10 +361,13 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           const isPersonal = Boolean(ev.owner_nisn);
           const subjLabel =
             ev.subject_id === 'all' ? 'Lintas Mapel' : SUBJECT_META[ev.subject_id].shortName;
+          const leftBarColor =
+            ev.subject_id === 'all' ? cat.dot : SUBJECT_META[ev.subject_id].accent;
           return (
             <div
               key={ev.id}
-              className="rounded-xl border border-[#E4E7EC] bg-[#FFFFFF] p-3 space-y-1.5"
+              style={{ borderLeftColor: leftBarColor }}
+              className="rounded-xl border border-[#E4E7EC] border-l-4 bg-[#FFFFFF] p-3 space-y-1.5 shadow-2xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -438,215 +491,269 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
   );
 
   const renderCalendarWidget = () => (
-    <div className="rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF] p-4 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <CalendarIcon className="h-4 w-4 text-[#4B5563]" />
-          <h3 className="text-sm font-semibold text-[#111827]">Kalender Akademik</h3>
-        </div>
-        {studentProfile ? (
-          <button
-            type="button"
-            onClick={() => setShowAddForm((s) => !s)}
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 text-[11px] font-semibold text-[#111827] hover:bg-[#ECEFF3] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Catatan</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 text-[11px] font-medium text-[#4B5563] hover:bg-[#ECEFF3] cursor-pointer"
-          >
-            <Lock className="h-3 w-3" />
-            <span>Masuk</span>
-          </button>
-        )}
-      </div>
+    <div className="overflow-hidden rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF] shadow-xs">
+      {/* Canva-Style Illustrated Monthly Photo Header */}
+      <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-[#111827]">
+        <img
+          src={activeMonthTheme.imageUrl}
+          alt={activeMonthTheme.title}
+          className="h-full w-full object-cover transition-all duration-500"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25" />
 
-      {/* Add Personal Event Form (Students Only) */}
-      {showAddForm && studentProfile ? (
-        <form
-          onSubmit={(e) => void handleSavePersonal(e)}
-          className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3 space-y-2.5"
-        >
-          <p className="text-[11px] font-semibold text-[#111827]">
-            Tambah jadwal pribadi (hanya terlihat di akun Anda)
+        {/* Floating Top Controls: Month Nav + Add Note */}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                setCalCursor((c) =>
+                  c.month === 0
+                    ? { year: c.year - 1, month: 11 }
+                    : { year: c.year, month: c.month - 1 }
+                )
+              }
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
+              aria-label="Bulan sebelumnya"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setCalCursor((c) =>
+                  c.month === 11
+                    ? { year: c.year + 1, month: 0 }
+                    : { year: c.year, month: c.month + 1 }
+                )
+              }
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
+              aria-label="Bulan berikutnya"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {studentProfile ? (
+            <button
+              type="button"
+              onClick={() => setShowAddForm((s) => !s)}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Catatan</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
+            >
+              <Lock className="h-3 w-3" />
+              <span>Masuk</span>
+            </button>
+          )}
+        </div>
+
+        {/* Bottom Editorial Month Title & Papua/Nusantara Theme Quote */}
+        <div className="absolute inset-x-0 bottom-0 p-3.5 text-white space-y-1">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/95 backdrop-blur-xs">
+            <span
+              className="h-1.5 w-1.5 rounded-full shrink-0"
+              style={{ backgroundColor: activeMonthTheme.accentHex }}
+            />
+            <span>{activeMonthTheme.title}</span>
+          </div>
+          <h3 className="text-lg sm:text-xl font-bold tracking-tight leading-none tabular-nums">
+            {MONTH_NAMES[calCursor.month].toUpperCase()} {calCursor.year}
+          </h3>
+          <p className="text-[11px] italic text-white/85 leading-snug line-clamp-2">
+            &ldquo;{activeMonthTheme.quote}&rdquo;
           </p>
-          <input
-            type="text"
-            required
-            placeholder="Contoh: Belajar kelompok PKN"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2.5 py-2 text-xs text-[#111827]"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="date"
-              required
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-              className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-            />
-            <input
-              type="time"
-              value={newTime}
-              onChange={(e) => setNewTime(e.target.value)}
-              className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={newSubject}
-              onChange={(e) => setNewSubject(e.target.value as 'all' | SubjectId)}
-              className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-            >
-              <option value="all">Lintas Mapel</option>
-              <option value="geografi">Geografi</option>
-              <option value="antropologi">Antropologi</option>
-              <option value="pkn">PKN</option>
-            </select>
-            <select
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value as CalendarCategory)}
-              className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-            >
-              <option value="agenda">Agenda</option>
-              <option value="tugas">Tugas</option>
-              <option value="ujian">Ujian</option>
-              <option value="blok_tes">Blok Tes</option>
-            </select>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#4B5563] hover:bg-white cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
-            >
-              {saving ? 'Menyimpan...' : 'Simpan'}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {/* Month Switcher */}
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() =>
-            setCalCursor((c) =>
-              c.month === 0 ? { year: c.year - 1, month: 11 } : { year: c.year, month: c.month - 1 }
-            )
-          }
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:bg-[#ECEFF3] cursor-pointer"
-          aria-label="Bulan sebelumnya"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <span className="text-xs font-semibold text-[#111827] tabular-nums">
-          {MONTH_NAMES[calCursor.month]} {calCursor.year}
-        </span>
-        <button
-          type="button"
-          onClick={() =>
-            setCalCursor((c) =>
-              c.month === 11 ? { year: c.year + 1, month: 0 } : { year: c.year, month: c.month + 1 }
-            )
-          }
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:bg-[#ECEFF3] cursor-pointer"
-          aria-label="Bulan berikutnya"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Month Grid */}
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {DAY_HEADERS.map((dh) => (
-          <div key={dh} className="pb-1 text-[10px] font-medium text-[#6B7280]">
-            {dh}
-          </div>
-        ))}
-        {cells.map((dateStr, i) => {
-          if (!dateStr) return <div key={`e-${i}`} className="h-9" />;
-          const dayNum = Number(dateStr.split('-')[2]);
-          const dayEvents = eventsByDate.get(dateStr) ?? [];
-          const isSelected = selectedDate === dateStr;
-          return (
-            <button
-              key={dateStr}
-              type="button"
-              onClick={() => setSelectedDate((curr) => (curr === dateStr ? null : dateStr))}
-              className={`relative flex h-9 flex-col items-center justify-center rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
-                isSelected
-                  ? 'bg-[#111827] text-white font-semibold'
-                  : dayEvents.length > 0
-                  ? 'bg-[#F1F3F6] font-semibold text-[#111827] hover:bg-[#E4E7EC]'
-                  : 'text-[#4B5563] hover:bg-[#F7F8FA]'
-              }`}
-            >
-              <span>{dayNum}</span>
-              {dayEvents.length > 0 ? (
-                <span className="mt-0.5 flex items-center gap-0.5">
-                  {dayEvents.slice(0, 3).map((ev) => (
-                    <span
-                      key={ev.id}
-                      className="h-1 w-1 rounded-full"
-                      style={{
-                        backgroundColor: isSelected
-                          ? '#FFFFFF'
-                          : (CAT_META[ev.category] ?? CAT_META.agenda).dot,
-                      }}
-                    />
-                  ))}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Legend + Clear Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E7EC] pt-3">
-        <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#4B5563]">
-          {(Object.keys(CAT_META) as CalendarCategory[]).map((k) => (
-            <span key={k} className="inline-flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: CAT_META[k].dot }} />
-              {CAT_META[k].label}
-            </span>
-          ))}
         </div>
-        {selectedDate ? (
-          <button
-            type="button"
-            onClick={() => setSelectedDate(null)}
-            className="text-[11px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+      </div>
+
+      {/* Calendar Body */}
+      <div className="p-4 space-y-4">
+        {/* Add Personal Event Form (Students Only) */}
+        {showAddForm && studentProfile ? (
+          <form
+            onSubmit={(e) => void handleSavePersonal(e)}
+            className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3 space-y-2.5"
           >
-            Semua tanggal
-          </button>
+            <p className="text-[11px] font-semibold text-[#111827]">
+              Tambah jadwal pribadi (hanya terlihat di akun Anda)
+            </p>
+            <input
+              type="text"
+              required
+              placeholder="Contoh: Belajar kelompok PKN"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2.5 py-2 text-xs text-[#111827]"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="date"
+                required
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              />
+              <input
+                type="time"
+                value={newTime}
+                onChange={(e) => setNewTime(e.target.value)}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value as 'all' | SubjectId)}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              >
+                <option value="all">Lintas Mapel</option>
+                <option value="geografi">Geografi</option>
+                <option value="antropologi">Antropologi</option>
+                <option value="pkn">PKN</option>
+              </select>
+              <select
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as CalendarCategory)}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              >
+                <option value="agenda">Agenda</option>
+                <option value="tugas">Tugas</option>
+                <option value="ujian">Ujian</option>
+                <option value="blok_tes">Blok Tes</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#4B5563] hover:bg-white cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+              >
+                {saving ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </div>
+          </form>
         ) : null}
-      </div>
 
-      {/* Stacked Upcoming Events */}
-      <div className="border-t border-[#E4E7EC] pt-3 space-y-2">
-        <p className="text-[11px] font-semibold text-[#4B5563]">
-          {selectedDate ? `Jadwal ${formatDateId(selectedDate)}` : 'Agenda terdekat'}
+        {/* Month Grid with Weekend Tint & Today Ring */}
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {DAY_HEADERS.map((dh, idx) => {
+            const isWeekend = idx >= 5;
+            return (
+              <div
+                key={dh}
+                className={`rounded-md py-1 text-[10px] font-semibold ${
+                  isWeekend ? 'bg-[#F7F8FA] text-[#A81C33]' : 'text-[#6B7280]'
+                }`}
+              >
+                {dh}
+              </div>
+            );
+          })}
+          {cells.map((dateStr, i) => {
+            const isWeekend = i % 7 >= 5;
+            if (!dateStr) {
+              return (
+                <div
+                  key={`e-${i}`}
+                  className={`h-9 rounded-lg ${isWeekend ? 'bg-[#F7F8FA]/60' : ''}`}
+                />
+              );
+            }
+            const dayNum = Number(dateStr.split('-')[2]);
+            const dayEvents = eventsByDate.get(dateStr) ?? [];
+            const isSelected = selectedDate === dateStr;
+            const isToday = dateStr === todayInfo.isoKey;
+            return (
+              <button
+                key={dateStr}
+                type="button"
+                onClick={() => setSelectedDate((curr) => (curr === dateStr ? null : dateStr))}
+                className={`relative flex h-9 flex-col items-center justify-center rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#111827] text-white font-semibold'
+                    : isToday
+                    ? 'bg-[#F0F6F5] font-bold text-[#0D6E6E] ring-2 ring-[#0D6E6E] ring-inset'
+                    : dayEvents.length > 0
+                    ? 'bg-[#F1F3F6] font-semibold text-[#111827] hover:bg-[#E4E7EC]'
+                    : isWeekend
+                    ? 'bg-[#F7F8FA] text-[#6B7280] hover:bg-[#ECEFF3]'
+                    : 'text-[#4B5563] hover:bg-[#F7F8FA]'
+                }`}
+              >
+                <span>{dayNum}</span>
+                {dayEvents.length > 0 ? (
+                  <span className="mt-0.5 flex items-center gap-0.5">
+                    {dayEvents.slice(0, 3).map((ev) => (
+                      <span
+                        key={ev.id}
+                        className="h-1 w-1 rounded-full"
+                        style={{
+                          backgroundColor: isSelected
+                            ? '#FFFFFF'
+                            : (CAT_META[ev.category] ?? CAT_META.agenda).dot,
+                        }}
+                      />
+                    ))}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Legend + Clear Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E7EC] pt-3">
+          <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#4B5563]">
+            {(Object.keys(CAT_META) as CalendarCategory[]).map((k) => (
+              <span key={k} className="inline-flex items-center gap-1">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: CAT_META[k].dot }}
+                />
+                {CAT_META[k].label}
+              </span>
+            ))}
+          </div>
+          {selectedDate ? (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(null)}
+              className="text-[11px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+            >
+              Semua tanggal
+            </button>
+          ) : null}
+        </div>
+
+        {/* Stacked Upcoming Events */}
+        <div className="border-t border-[#E4E7EC] pt-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-[#4B5563]">
+              {selectedDate ? `Jadwal ${formatDateId(selectedDate)}` : 'Agenda terdekat'}
+            </p>
+            <CalendarIcon className="h-3.5 w-3.5 text-[#6B7280]" />
+          </div>
+          {renderEventStack(visibleEvents)}
+        </div>
+
+        <p className="text-[11px] text-[#6B7280]">
+          Jadwal resmi dikelola Guru · Catatan pribadi tersimpan ke akun siswa.
         </p>
-        {renderEventStack(visibleEvents)}
       </div>
-
-      <p className="text-[11px] text-[#6B7280]">
-        Jadwal resmi dikelola Guru · Catatan pribadi tersimpan ke akun siswa.
-      </p>
     </div>
   );
 
@@ -713,39 +820,70 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
       <div className="mx-auto max-w-[1380px] grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-6 items-start">
         {/* CENTER SUMMARY */}
         <div className="space-y-6 min-w-0">
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
-                Ringkasan Pembelajaran Kelas {CLASS_X_NAME}
-              </h1>
-              <p className="mt-1 text-sm text-[#4B5563]">
-                Semester Genap T.A. 2026/2027 · Progres bab diperbarui langsung oleh Guru.
-              </p>
-            </div>
-            <span className="inline-flex items-center rounded-lg border border-[#E4E7EC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#4B5563]">
-              SMA Shine High School
-            </span>
-          </header>
+          {/* Atmospheric Editorial Hero Banner */}
+          <header className="editorial-card overflow-hidden rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF]">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.85fr] items-stretch">
+              <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1 text-[11px] font-semibold text-[#1A564C]">
+                      <CalendarIcon className="h-3 w-3" />
+                      <span>{todayInfo.formatted}</span>
+                    </span>
+                    <span className="inline-flex items-center rounded-full border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-medium text-[#4B5563]">
+                      SMA Shine High School
+                    </span>
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111827]">
+                    {studentProfile
+                      ? `Halo, ${studentProfile.fullName}`
+                      : `Portal Guru & Siswa Kelas ${CLASS_X_NAME}`}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed">
+                    Semester Genap T.A. 2026/2027 · Eksplorasi 3D Geografi, Galeri Budaya Antropologi, dan Konstitusi Pendidikan Pancasila.
+                  </p>
+                </div>
 
-          {/* Quiet 3-stat strip (numbers only per unslop) */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-[#E4E7EC] bg-[#FFFFFF] p-4">
-              <p className="text-xs text-[#6B7280]">Mata pelajaran</p>
-              <p className="mt-1 text-2xl font-semibold text-[#111827] tabular-nums">3</p>
+                {/* Integrated Compact 3-Metric Strip */}
+                <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-[#E4E7EC]">
+                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
+                    <p className="text-[11px] text-[#6B7280]">Mata pelajaran</p>
+                    <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">3</p>
+                  </div>
+                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
+                    <p className="text-[11px] text-[#6B7280]">Bab semester</p>
+                    <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">
+                      {progress.length || 7}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
+                    <p className="text-[11px] text-[#6B7280]">Blok tes</p>
+                    <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">
+                      {blockTestCount}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right-Aligned Editorial Visual Frame */}
+              <div className="relative min-h-[168px] lg:min-h-full overflow-hidden bg-[#111827]">
+                <img
+                  src="/assets/pkn/bela-negara-nkri.webp"
+                  alt="Suasana belajar dan upacara bendera pelajar Indonesia"
+                  className="h-full w-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+                    Kota Sorong · Papua Barat Daya
+                  </p>
+                  <p className="text-xs sm:text-sm font-semibold leading-snug mt-0.5">
+                    Kelas {CLASS_X_NAME} · Kurikulum Merdeka Fase E
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="rounded-xl border border-[#E4E7EC] bg-[#FFFFFF] p-4">
-              <p className="text-xs text-[#6B7280]">Bab semester ini</p>
-              <p className="mt-1 text-2xl font-semibold text-[#111827] tabular-nums">
-                {progress.length || 7}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E4E7EC] bg-[#FFFFFF] p-4">
-              <p className="text-xs text-[#6B7280]">Blok tes terjadwal</p>
-              <p className="mt-1 text-2xl font-semibold text-[#111827] tabular-nums">
-                {blockTestCount}
-              </p>
-            </div>
-          </div>
+          </header>
 
           {/* Interactive Student Dashboard (Paket A1: Resume Last Opened + Unplayed Quizzes) */}
           {studentProfile && (
@@ -955,82 +1093,120 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             {renderTimetableCards(true)}
           </section>
 
-          {/* 3 Subject Progress Cards */}
+          {/* Visual 3-Subject Showcase Cards */}
           <div className="space-y-4">
-            {subjectSummaries.map(({ meta, chapters, avgPct, activeNote }) => (
-              <section
-                key={meta.id}
-                style={{ borderColor: meta.border }}
-                className="rounded-2xl border bg-[#FFFFFF] p-5 space-y-4"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: meta.accent }}
+            {subjectSummaries.map(({ meta, chapters, avgPct, activeNote }) => {
+              const showcase = SUBJECT_SHOWCASE_VISUALS[meta.id];
+              return (
+                <section
+                  key={meta.id}
+                  style={{ borderColor: meta.border }}
+                  className="editorial-card overflow-hidden rounded-2xl border bg-[#FFFFFF]"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] items-stretch">
+                    {/* Real Visual Thumbnail Side Panel */}
+                    <div className="relative aspect-[16/9] md:aspect-auto md:min-h-[210px] w-full overflow-hidden bg-[#111827]">
+                      <img
+                        src={showcase.imageUrl}
+                        alt={showcase.imageAlt}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                       />
-                      <h2 className="text-base font-semibold text-[#111827]">{meta.name}</h2>
-                      <span className="text-xs text-[#6B7280]">· {meta.chaptersLabel}</span>
-                    </div>
-                    <p className="mt-1 text-xs sm:text-sm text-[#4B5563]">{meta.tagline}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenSubject(meta.id)}
-                    style={{ backgroundColor: meta.accent }}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-xs sm:text-sm font-medium text-white hover:opacity-90 transition-opacity cursor-pointer"
-                  >
-                    <span>Lanjutkan</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Progress Bar */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#4B5563]">Capaian kelas</span>
-                    <span
-                      className="font-semibold tabular-nums"
-                      style={{ color: meta.ink }}
-                    >
-                      {avgPct}% selesai
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-300"
-                      style={{ width: `${avgPct}%`, backgroundColor: meta.accent }}
-                    />
-                  </div>
-                </div>
-
-                {/* Chapter Status Pills */}
-                <div className="flex flex-wrap gap-2">
-                  {chapters.map((ch) => {
-                    const st = STATUS_BADGE[ch.status] ?? STATUS_BADGE.NOT_STARTED;
-                    return (
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                       <span
-                        key={ch.id}
-                        className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
-                        style={{ backgroundColor: st.bg, color: st.text, borderColor: st.border }}
+                        className="absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm"
+                        style={{ backgroundColor: showcase.accentHex }}
                       >
-                        <span>
-                          {ch.chapter_code} · {ch.chapter_title}
-                        </span>
-                        <span className="opacity-75 tabular-nums">({st.label})</span>
+                        {meta.shortName}
                       </span>
-                    );
-                  })}
-                </div>
+                      <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                        <p className="text-[11px] font-semibold leading-snug">
+                          {showcase.badgeText}
+                        </p>
+                        <p className="text-[10px] text-white/80">{meta.chaptersLabel}</p>
+                      </div>
+                    </div>
 
-                {activeNote ? (
-                  <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
-                    Catatan Guru: {activeNote}
-                  </p>
-                ) : null}
-              </section>
-            ))}
+                    {/* Subject Details & Progress */}
+                    <div className="p-5 flex flex-col justify-between gap-4">
+                      <div className="space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="h-2.5 w-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: showcase.accentHex }}
+                              />
+                              <h2 className="text-base font-bold text-[#111827]">{meta.name}</h2>
+                            </div>
+                            <p className="mt-1 text-xs sm:text-sm text-[#4B5563] leading-relaxed">
+                              {meta.tagline}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenSubject(meta.id)}
+                            style={{ backgroundColor: showcase.accentHex }}
+                            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-xs sm:text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                          >
+                            <span>Lanjutkan</span>
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#4B5563]">Capaian kelas</span>
+                            <span
+                              className="font-semibold tabular-nums"
+                              style={{ color: showcase.accentHex }}
+                            >
+                              {avgPct}% selesai
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
+                            <div
+                              className="h-full rounded-full transition-[width] duration-300"
+                              style={{ width: `${avgPct}%`, backgroundColor: showcase.accentHex }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Chapter Status Pills */}
+                        <div className="flex flex-wrap gap-2">
+                          {chapters.map((ch) => {
+                            const st = STATUS_BADGE[ch.status] ?? STATUS_BADGE.NOT_STARTED;
+                            return (
+                              <span
+                                key={ch.id}
+                                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
+                                style={{
+                                  backgroundColor: st.bg,
+                                  color: st.text,
+                                  borderColor: st.border,
+                                }}
+                              >
+                                <span>
+                                  {ch.chapter_code} · {ch.chapter_title}
+                                </span>
+                                <span className="opacity-75 tabular-nums">({st.label})</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {activeNote ? (
+                        <p className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
+                          <strong>Catatan Guru:</strong> {activeNote}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                </section>
+              );
+            })}
           </div>
 
           {/* Quiet System Status Strip */}

@@ -62,7 +62,8 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
   section,
 }) => {
   const isAntro = subjectId === 'antropologi';
-  const accent = isAntro ? '#B45309' : '#BE123C';
+  const accent = isAntro ? '#A65310' : '#A81C33';
+  const accentGold = '#B07D1E';
 
   // Interactive states
   const [antroTab, setAntroTab] = useState<'bab2' | 'bab3'>('bab2');
@@ -189,57 +190,83 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
       return (
         <div className="h-full overflow-y-auto bg-[#F7F8FA] px-4 sm:px-6 lg:px-8 py-6 pb-24">
           <div className="mx-auto max-w-[1220px] space-y-6">
-            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#111827]/10 pb-4">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
-                  Eksplorasi Visual Antropologi X
-                </h2>
-                <p className="mt-1 text-sm text-[#4B5563]">
-                  Khusus Bab 2 (Diferensiasi Sosial) dan Bab 3 (Stratifikasi Sosial) konteks Indonesia &amp; Kota Sorong.
-                </p>
+            {/* Cultural Archive / Woven-Earth Editorial Banner */}
+            <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white">
+              {/* Woven-earth heritage top stripe */}
+              <div className="flex h-1.5 w-full">
+                <div className="w-1/2 bg-[#A65310]" />
+                <div className="w-1/4 bg-[#D97706]" />
+                <div className="w-1/4 bg-[#3D6347]" />
               </div>
-              <div className="flex rounded-xl bg-[#F1F3F6] p-1">
-                <button
-                  type="button"
-                  onClick={() => setAntroTab('bab2')}
-                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
-                    antroTab === 'bab2' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#4B5563]'
-                  }`}
-                >
-                  Bab 2 · Diferensiasi
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAntroTab('bab3')}
-                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
-                    antroTab === 'bab3' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#4B5563]'
-                  }`}
-                >
-                  Bab 3 · Stratifikasi
-                </button>
+              <div className="flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono-data rounded-md bg-[#FEF3C7] border border-[#F59E0B]/30 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#92400E]">
+                      ARSIP BUDAYA · FASE E · ANTROPOLOGI X
+                    </span>
+                    <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+                      PAPUA BARAT DAYA &amp; NUSANTARA
+                    </span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
+                    Eksplorasi Visual Antropologi X
+                  </h2>
+                  <p className="text-sm text-[#4B5563] max-w-2xl leading-relaxed">
+                    Khusus Bab 2 (Diferensiasi Sosial) dan Bab 3 (Stratifikasi Sosial) konteks Indonesia &amp; Kota Sorong.
+                  </p>
+                </div>
+                <div className="flex rounded-xl border border-[#E4E7EC] bg-[#F1F3F6] p-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAntroTab('bab2')}
+                    className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
+                      antroTab === 'bab2'
+                        ? 'bg-white text-[#A65310] shadow-xs'
+                        : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    Bab 2 · Diferensiasi
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAntroTab('bab3')}
+                    className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
+                      antroTab === 'bab3'
+                        ? 'bg-white text-[#A65310] shadow-xs'
+                        : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    Bab 3 · Stratifikasi
+                  </button>
+                </div>
               </div>
             </header>
 
             {antroTab === 'bab2' ? (
               <div className="space-y-6">
                 <TeachingFilesStrip chapterKey="ant-bab2" />
-                {/* 6 Forms of Differentiation */}
+                {/* 6 Forms of Differentiation with warm-tinted highlight strips */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {ANTROPOLOGI_DIFF_FORMS.map((f) => (
+                  {ANTROPOLOGI_DIFF_FORMS.map((f, idx) => (
                     <article
                       key={f.id}
-                      className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-2.5"
+                      style={{ borderTopColor: f.accent, borderTopWidth: 3 }}
+                      className="editorial-card rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: f.accent }}
-                        />
-                        <span className="text-[11px] font-medium text-[#6B7280]">{f.basis}</span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="font-mono-data inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white"
+                            style={{ backgroundColor: f.accent }}
+                          >
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#6B7280]">{f.basis}</span>
+                        </div>
                       </div>
                       <h3 className="text-base font-semibold text-[#111827]">{f.title}</h3>
                       <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">{f.summary}</p>
-                      <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
+                      <p className="rounded-lg border-l-2 border-l-[#A65310] bg-[#FFFBEB]/60 px-3 py-2 text-xs text-[#4B5563]">
                         <strong>Indonesia:</strong> {f.indonesiaExample}
                       </p>
                       <p className="text-xs text-[#4B5563]">
@@ -455,11 +482,16 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
             ) : (
               <div className="space-y-6">
                 <TeachingFilesStrip chapterKey="ant-bab3" />
-                {/* Interactive Pyramid Simulator */}
-                <div className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-5">
+                {/* Interactive Pyramid Simulator with warm-ochre highlight header */}
+                <div className="editorial-card overflow-hidden rounded-2xl border border-[#111827]/10 bg-white">
+                  <div className="h-1 w-full bg-gradient-to-r from-[#A65310] via-[#D97706] to-[#3D6347]" />
+                  <div className="p-5 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-base font-semibold text-[#111827]">{sys.title}</h3>
+                      <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wider text-[#A65310]">
+                        Simulator Piramida Stratifikasi Sosial
+                      </span>
+                      <h3 className="text-base font-semibold text-[#111827] mt-0.5">{sys.title}</h3>
                       <p className="text-xs text-[#4B5563] mt-0.5">{sys.mobilityLabel}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -528,6 +560,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         Contoh sistem: {sys.example}
                       </p>
                     </div>
+                  </div>
                   </div>
                 </div>
 
@@ -760,34 +793,55 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
     return (
       <div className="h-full overflow-y-auto bg-[#F7F8FA] px-4 sm:px-6 lg:px-8 py-6 pb-24">
         <div className="mx-auto max-w-[1220px] space-y-6">
-          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#111827]/10 pb-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
-                Eksplorasi Visual Pendidikan Pancasila X
-              </h2>
-              <p className="mt-1 text-sm text-[#4B5563]">
-                Khusus Bab 3 (Bhinneka Tunggal Ika) dan Bab 4 (NKRI &amp; Bela Negara).
-              </p>
-            </div>
-            <div className="flex rounded-xl bg-[#F1F3F6] p-1">
-              <button
-                type="button"
-                onClick={() => setPknTab('bab3')}
-                className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
-                  pknTab === 'bab3' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#4B5563]'
-                }`}
-              >
-                Bab 3 · Bhinneka
-              </button>
-              <button
-                type="button"
-                onClick={() => setPknTab('bab4')}
-                className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
-                  pknTab === 'bab4' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#4B5563]'
-                }`}
-              >
-                Bab 4 · NKRI
-              </button>
+          {/* Constitutional Nusantara Banner */}
+          <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white">
+            {/* Crimson + Garuda Gold double-rule accent */}
+            <div className="h-1.5 w-full bg-[#A81C33]" />
+            <div className="h-0.5 w-full" style={{ backgroundColor: accentGold }} />
+            <div className="flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono-data rounded-md bg-[#FFF1F2] border border-[#FECDD3] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#9F1239]">
+                    KONSTITUSI &amp; NKRI · FASE E · PENDIDIKAN PANCASILA X
+                  </span>
+                  <span
+                    style={{ color: accentGold }}
+                    className="font-mono-data text-[10px] font-semibold tracking-wider"
+                  >
+                    BHINNEKA TUNGGAL IKA
+                  </span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
+                  Eksplorasi Visual Pendidikan Pancasila X
+                </h2>
+                <p className="text-sm text-[#4B5563] max-w-2xl leading-relaxed">
+                  Khusus Bab 3 (Bhinneka Tunggal Ika) dan Bab 4 (NKRI &amp; Bela Negara).
+                </p>
+              </div>
+              <div className="flex rounded-xl border border-[#E4E7EC] bg-[#F1F3F6] p-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPknTab('bab3')}
+                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
+                    pknTab === 'bab3'
+                      ? 'bg-white text-[#A81C33] shadow-xs'
+                      : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  Bab 3 · Bhinneka
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPknTab('bab4')}
+                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold cursor-pointer ${
+                    pknTab === 'bab4'
+                      ? 'bg-white text-[#A81C33] shadow-xs'
+                      : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  Bab 4 · NKRI
+                </button>
+              </div>
             </div>
           </header>
 
@@ -896,8 +950,8 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
               {/* 4 Types Koentjaraningrat */}
               <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {PKN_KOENTJARANINGRAT_4_TYPES.map((t) => (
-                  <div key={t.num} className="rounded-xl border border-[#111827]/10 bg-white p-4 space-y-1.5">
-                    <span className="text-xs font-semibold text-[#BE123C] tabular-nums">
+                  <div key={t.num} className="editorial-card rounded-xl border border-[#111827]/10 border-t-2 border-t-[#A81C33] bg-white p-4 space-y-1.5">
+                    <span className="font-mono-data text-xs font-semibold text-[#A81C33] tabular-nums">
                       Jenis #{t.num}
                     </span>
                     <h4 className="text-sm font-semibold text-[#111827]">{t.title}</h4>
@@ -1277,13 +1331,38 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
     return (
       <div className="h-full overflow-y-auto bg-[#F7F8FA] px-4 sm:px-6 lg:px-8 py-6 pb-24">
         <div className="mx-auto max-w-[1160px] space-y-6">
-          <header className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
-              Sejarah &amp; Fakta {isAntro ? 'Antropologi X' : 'Pendidikan Pancasila X'}
-            </h2>
-            <p className="text-sm text-[#4B5563]">
-              Klik setiap judul fakta untuk membuka penjelasan lengkap dan tautan sumber resmi.
-            </p>
+          <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white">
+            {isAntro ? (
+              <div className="flex h-1.5 w-full">
+                <div className="w-1/2 bg-[#A65310]" />
+                <div className="w-1/4 bg-[#D97706]" />
+                <div className="w-1/4 bg-[#3D6347]" />
+              </div>
+            ) : (
+              <>
+                <div className="h-1.5 w-full bg-[#A81C33]" />
+                <div className="h-0.5 w-full" style={{ backgroundColor: accentGold }} />
+              </>
+            )}
+            <div className="p-5 sm:p-6 space-y-1.5">
+              <span
+                className={`font-mono-data inline-flex rounded-md border px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${
+                  isAntro
+                    ? 'bg-[#FEF3C7] border-[#F59E0B]/30 text-[#92400E]'
+                    : 'bg-[#FFF1F2] border-[#FECDD3] text-[#9F1239]'
+                }`}
+              >
+                {isAntro
+                  ? 'LINIMASA & FAKTA · ANTROPOLOGI X'
+                  : 'SEJARAH KONSTITUSI & FAKTA · PKN X'}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
+                Sejarah &amp; Fakta {isAntro ? 'Antropologi X' : 'Pendidikan Pancasila X'}
+              </h2>
+              <p className="text-sm text-[#4B5563]">
+                Klik setiap judul fakta untuk membuka penjelasan lengkap dan tautan sumber resmi.
+              </p>
+            </div>
           </header>
 
           {/* Compact Timeline Grid */}
@@ -1446,18 +1525,43 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
   return (
     <div className="h-full overflow-y-auto bg-[#F7F8FA] px-4 sm:px-6 lg:px-8 py-6 pb-24">
       <div className="mx-auto max-w-[1160px] space-y-5">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
-              Referensi Web — {isAntro ? 'Antropologi X' : 'Pendidikan Pancasila X'}
-            </h2>
-            <p className="mt-1 text-sm text-[#4B5563]">
-              27 tautan sumber belajar resmi dan terverifikasi dalam tabel berkategori (tanpa file PDF unduhan).
-            </p>
+        <header className="relative overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white">
+          {isAntro ? (
+            <div className="flex h-1.5 w-full">
+              <div className="w-1/2 bg-[#A65310]" />
+              <div className="w-1/4 bg-[#D97706]" />
+              <div className="w-1/4 bg-[#3D6347]" />
+            </div>
+          ) : (
+            <>
+              <div className="h-1.5 w-full bg-[#A81C33]" />
+              <div className="h-0.5 w-full" style={{ backgroundColor: accentGold }} />
+            </>
+          )}
+          <div className="flex flex-wrap items-end justify-between gap-3 p-5 sm:p-6">
+            <div className="space-y-1.5">
+              <span
+                className={`font-mono-data inline-flex rounded-md border px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${
+                  isAntro
+                    ? 'bg-[#FEF3C7] border-[#F59E0B]/30 text-[#92400E]'
+                    : 'bg-[#FFF1F2] border-[#FECDD3] text-[#9F1239]'
+                }`}
+              >
+                {isAntro
+                  ? 'PUSTAKA DIGITAL · ANTROPOLOGI X'
+                  : 'PUSTAKA KONSTITUSI · PENDIDIKAN PANCASILA X'}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111827]">
+                Referensi Web — {isAntro ? 'Antropologi X' : 'Pendidikan Pancasila X'}
+              </h2>
+              <p className="text-sm text-[#4B5563]">
+                27 tautan sumber belajar resmi dan terverifikasi dalam tabel berkategori (tanpa file PDF unduhan).
+              </p>
+            </div>
+            <span className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5 text-xs font-semibold text-[#4B5563] tabular-nums">
+              Menampilkan {filteredRefs.length} dari {references.length} referensi
+            </span>
           </div>
-          <span className="rounded-lg border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-semibold text-[#4B5563] tabular-nums">
-            Menampilkan {filteredRefs.length} dari {references.length} referensi
-          </span>
         </header>
 
         {/* Filter Tabs + Search Toolbar */}
