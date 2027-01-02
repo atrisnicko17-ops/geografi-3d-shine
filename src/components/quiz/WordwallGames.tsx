@@ -1143,8 +1143,11 @@ const CrosswordGame: React.FC<WordwallGameProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (submitted || !selectedEntry) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
 
       if (/^[a-zA-Z]$/.test(e.key)) {
         e.preventDefault();
@@ -1940,6 +1943,7 @@ const DiagramDragPinGame: React.FC<WordwallGameProps> = ({
     setRoundIdx((r) => r + 1);
     setPlacements({});
     setSelectedCardId(null);
+    setDraggingCardId(null);
     setRoundChecked(false);
   };
 
@@ -2208,7 +2212,15 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
   const [remainingSec, setRemainingSec] = useState(initialSec);
   const [answers, setAnswers] = useState<Record<string, { pickedIdx: number; isCorrect: boolean }>>({});
   const [finished, setFinished] = useState(false);
+  const finishedRef = useRef(false);
+  const finishTimerRef = useRef<number | null>(null);
   const startedAtRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    return () => {
+      if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
+    };
+  }, []);
 
   const optionsByQid = useMemo(() => {
     const map: Record<string, ShuffledOption[]> = {};
@@ -2220,7 +2232,12 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
 
   const finishGame = useCallback(
     (finalAnswers: Record<string, { pickedIdx: number; isCorrect: boolean }>) => {
-      if (finished) return;
+      if (finishedRef.current) return;
+      finishedRef.current = true;
+      if (finishTimerRef.current !== null) {
+        window.clearTimeout(finishTimerRef.current);
+        finishTimerRef.current = null;
+      }
       setFinished(true);
       let correct = 0;
       let wrong = 0;
@@ -2245,7 +2262,7 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
         answersReview: review,
       });
     },
-    [finished, questions, onComplete]
+    [questions, onComplete]
   );
 
   useEffect(() => {
@@ -2285,7 +2302,11 @@ const LivesVisualQuizGame: React.FC<WordwallGameProps> = ({
 
     const allDone = Object.keys(nextAnswers).length === questions.length;
     if (nextLives === 0 || allDone) {
-      window.setTimeout(() => finishGame(nextAnswers), 750);
+      if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = window.setTimeout(() => {
+        finishTimerRef.current = null;
+        finishGame(nextAnswers);
+      }, 750);
     }
   };
 

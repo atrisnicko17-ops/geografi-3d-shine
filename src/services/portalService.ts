@@ -19,6 +19,50 @@ const API_BASE = import.meta.env.DEV
 
 const STUDENT_TOKEN_KEY = 'antrogeopkn10_student_token';
 const STUDENT_PROFILE_KEY = 'antrogeopkn10_student_profile';
+const ADMIN_TOKEN_KEY = 'atlas_geosfer_cf_admin_token_v1';
+const ADMIN_USER_KEY = 'atlas_geosfer_cf_admin_user_v1';
+const DEFAULT_REQUEST_TIMEOUT_MS = 15000;
+
+export const STUDENT_SESSION_EXPIRED_EVENT = 'agp:student-session-expired';
+export const ADMIN_SESSION_EXPIRED_EVENT = 'agp:admin-session-expired';
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function handleStudentUnauthorized(): void {
+  clearStudentSession();
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(STUDENT_SESSION_EXPIRED_EVENT));
+    }
+  } catch {
+    // ignore event dispatch errors
+  }
+}
+
+function handleAdminUnauthorized(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+      window.localStorage.removeItem(ADMIN_USER_KEY);
+      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+    }
+  } catch {
+    // ignore storage/event errors
+  }
+}
 
 export interface BulkStudentCredential {
   nisn: string;
@@ -129,13 +173,13 @@ export async function loginStudent(payload: {
   turnstileToken?: string;
 }): Promise<{ ok: true; profile: StudentAccountProfile } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}/api/student/login`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/student/login`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as {
+    const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       token?: string;
       profile?: StudentAccountProfile;
@@ -160,10 +204,14 @@ export async function loginStudent(payload: {
 
 export async function logoutStudent(): Promise<void> {
   try {
-    await fetch(`${API_BASE}/api/student/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
+    await fetchWithTimeout(
+      `${API_BASE}/api/student/logout`,
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+      8000
+    );
   } catch {
     // ignore network errors on logout
   }
@@ -177,21 +225,22 @@ export async function fetchStudentMe(): Promise<{
   activityHistory: StudentActivityRow[];
 } | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/student/me`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/student/me`, {
       credentials: 'include',
       headers: studentAuthHeaders(),
     });
     if (res.status === 401 || res.status === 404) {
-      clearStudentSession();
+      handleStudentUnauthorized();
       return null;
     }
     if (!res.ok) return null;
-    const data = (await res.json()) as {
-      profile: StudentAccountProfile;
-      quizHistory: StudentQuizHistoryItem[];
-      examHistory: StudentExamHistoryItem[];
+    const data = (await res.json().catch(() => null)) as {
+      profile?: StudentAccountProfile;
+      quizHistory?: StudentQuizHistoryItem[];
+      examHistory?: StudentExamHistoryItem[];
       activityHistory?: StudentActivityRow[];
-    };
+    } | null;
+    if (!data?.profile) return null;
     saveCachedProfile(data.profile);
     return {
       profile: data.profile,
@@ -209,7 +258,7 @@ export async function updateStudentPin(payload: {
   newPin: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}/api/student/profile`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/student/profile`, {
       method: 'PUT',
       credentials: 'include',
       headers: {
@@ -218,7 +267,10 @@ export async function updateStudentPin(payload: {
       },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as { ok?: boolean; error?: string };
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (res.status === 401 && data.error?.toLowerCase().includes('sesi')) {
+      handleStudentUnauthorized();
+    }
     if (!res.ok) return { ok: false, error: data.error || 'Gagal mengganti PIN.' };
     const cached = getCachedStudentProfile();
     if (cached) saveCachedProfile({ ...cached, mustChangePin: false });
@@ -232,7 +284,7 @@ export async function updateStudentAvatar(
   photoDataUrl: string | null
 ): Promise<{ ok: true; photoDataUrl: string | null } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}/api/student/avatar`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/student/avatar`, {
       method: 'PUT',
       credentials: 'include',
       headers: {
@@ -241,7 +293,11 @@ export async function updateStudentAvatar(
       },
       body: JSON.stringify({ photoDataUrl }),
     });
-    const data = (await res.json()) as {
+    if (res.status === 401) {
+      handleStudentUnauthorized();
+      return { ok: false, error: 'Sesi siswa berakhir. Silakan login kembali.' };
+    }
+    const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       photoDataUrl?: string | null;
       error?: string;
@@ -267,15 +323,22 @@ export async function reportStudentActivity(payload: {
   totalSections?: number;
 }): Promise<void> {
   try {
-    await fetch(`${API_BASE}/api/student/activity`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...studentAuthHeaders(),
+    const res = await fetchWithTimeout(
+      `${API_BASE}/api/student/activity`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...studentAuthHeaders(),
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
+      10000
+    );
+    if (res.status === 401) {
+      handleStudentUnauthorized();
+    }
   } catch {
     // non-blocking telemetry
   }
@@ -287,14 +350,14 @@ export async function fetchPortalOverview(): Promise<{
   personalEvents: CalendarEventItem[];
 }> {
   try {
-    const res = await fetch(`${API_BASE}/api/portal/overview`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/portal/overview`, {
       credentials: 'include',
       headers: studentAuthHeaders(),
     });
     if (!res.ok) {
       return { progress: [], officialEvents: [], personalEvents: [] };
     }
-    const data = (await res.json()) as {
+    const data = (await res.json().catch(() => ({}))) as {
       progress?: LearningProgressItem[];
       officialEvents?: CalendarEventItem[];
       personalEvents?: CalendarEventItem[];
@@ -318,7 +381,7 @@ export async function createStudentCalendarEvent(payload: {
   description?: string;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}/api/student/calendar`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/student/calendar`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -327,7 +390,11 @@ export async function createStudentCalendarEvent(payload: {
       },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as { ok?: boolean; id?: string; error?: string };
+    if (res.status === 401) {
+      handleStudentUnauthorized();
+      return { ok: false, error: 'Sesi siswa berakhir. Silakan login kembali.' };
+    }
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string };
     if (!res.ok || !data.id) return { ok: false, error: data.error || 'Gagal menyimpan catatan.' };
     return { ok: true, id: data.id };
   } catch {
@@ -337,11 +404,15 @@ export async function createStudentCalendarEvent(payload: {
 
 export async function deleteStudentCalendarEvent(id: string): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/api/student/calendar/${encodeURIComponent(id)}`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/student/calendar/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: studentAuthHeaders(),
     });
+    if (res.status === 401) {
+      handleStudentUnauthorized();
+      return false;
+    }
     return res.ok;
   } catch {
     return false;
@@ -356,7 +427,7 @@ export async function adminUpdateProgress(payload: {
   currentNote: string;
 }): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/progress`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/progress`, {
       method: 'PUT',
       credentials: 'include',
       headers: {
@@ -365,6 +436,10 @@ export async function adminUpdateProgress(payload: {
       },
       body: JSON.stringify(payload),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return false;
+    }
     return res.ok;
   } catch {
     return false;
@@ -380,7 +455,7 @@ export async function adminCreateCalendarEvent(payload: {
   description?: string;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/calendar`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/calendar`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -389,7 +464,11 @@ export async function adminCreateCalendarEvent(payload: {
       },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as { ok?: boolean; id?: string; error?: string };
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return { ok: false, error: 'Sesi Guru berakhir. Silakan login kembali.' };
+    }
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string };
     if (!res.ok || !data.id) return { ok: false, error: data.error || 'Gagal menambah jadwal.' };
     return { ok: true, id: data.id };
   } catch {
@@ -399,11 +478,15 @@ export async function adminCreateCalendarEvent(payload: {
 
 export async function adminDeleteCalendarEvent(id: string): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/calendar/${encodeURIComponent(id)}`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/calendar/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: getAdminAuthHeader(),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return false;
+    }
     return res.ok;
   } catch {
     return false;
@@ -412,12 +495,16 @@ export async function adminDeleteCalendarEvent(id: string): Promise<boolean> {
 
 export async function adminListStudents(): Promise<AdminStudentAccountRow[]> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/students`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/students`, {
       credentials: 'include',
       headers: getAdminAuthHeader(),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return [];
+    }
     if (!res.ok) return [];
-    const data = (await res.json()) as { students?: AdminStudentAccountRow[] };
+    const data = (await res.json().catch(() => ({}))) as { students?: AdminStudentAccountRow[] };
     return data.students ?? [];
   } catch {
     return [];
@@ -438,16 +525,24 @@ export async function adminBulkCreateStudents(payload: {
   | { ok: false; error: string }
 > {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/students/bulk`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAdminAuthHeader(),
+    const res = await fetchWithTimeout(
+      `${API_BASE}/api/admin/students/bulk`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAdminAuthHeader(),
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json()) as {
+      30000
+    );
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return { ok: false, error: 'Sesi Guru berakhir. Silakan login kembali.' };
+    }
+    const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       createdCount?: number;
       updatedCount?: number;
@@ -476,7 +571,7 @@ export async function adminResetStudentPin(
   random = false
 ): Promise<{ ok: boolean; generatedPin?: string; error?: string }> {
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}/reset-pin`,
       {
         method: 'POST',
@@ -488,7 +583,15 @@ export async function adminResetStudentPin(
         body: JSON.stringify({ newPin, random }),
       }
     );
-    const data = (await res.json()) as { ok?: boolean; generatedPin?: string; error?: string };
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return { ok: false, error: 'Sesi Guru berakhir. Silakan login kembali.' };
+    }
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      generatedPin?: string;
+      error?: string;
+    };
     if (!res.ok || !data.ok) {
       return { ok: false, error: data.error || 'Gagal mereset PIN siswa.' };
     }
@@ -500,11 +603,15 @@ export async function adminResetStudentPin(
 
 export async function adminDeleteStudent(nisn: string): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/students/${encodeURIComponent(nisn)}`, {
       method: 'DELETE',
       credentials: 'include',
       headers: getAdminAuthHeader(),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return false;
+    }
     return res.ok;
   } catch {
     return false;
@@ -513,12 +620,16 @@ export async function adminDeleteStudent(nisn: string): Promise<boolean> {
 
 export async function adminGetStudentActivity(): Promise<AdminActivitySnapshot | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/activity`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/activity`, {
       credentials: 'include',
       headers: getAdminAuthHeader(),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return null;
+    }
     if (!res.ok) return null;
-    return (await res.json()) as AdminActivitySnapshot;
+    return (await res.json().catch(() => null)) as AdminActivitySnapshot | null;
   } catch {
     return null;
   }
@@ -526,12 +637,16 @@ export async function adminGetStudentActivity(): Promise<AdminActivitySnapshot |
 
 export async function adminGetMonitoring(): Promise<AdminMonitoringSnapshot | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/monitoring`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/monitoring`, {
       credentials: 'include',
       headers: getAdminAuthHeader(),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return null;
+    }
     if (!res.ok) return null;
-    return (await res.json()) as AdminMonitoringSnapshot;
+    return (await res.json().catch(() => null)) as AdminMonitoringSnapshot | null;
   } catch {
     return null;
   }
@@ -539,10 +654,18 @@ export async function adminGetMonitoring(): Promise<AdminMonitoringSnapshot | nu
 
 export async function adminDownloadBackup(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/backup`, {
-      credentials: 'include',
-      headers: getAdminAuthHeader(),
-    });
+    const res = await fetchWithTimeout(
+      `${API_BASE}/api/admin/backup`,
+      {
+        credentials: 'include',
+        headers: getAdminAuthHeader(),
+      },
+      30000
+    );
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return false;
+    }
     if (!res.ok) return false;
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -561,13 +684,19 @@ export async function adminRotateAllAssignmentTokens(): Promise<
   Array<{ id: string; accessToken: string }> | null
 > {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/assignments/rotate-all-tokens`, {
+    const res = await fetchWithTimeout(`${API_BASE}/api/admin/assignments/rotate-all-tokens`, {
       method: 'POST',
       credentials: 'include',
       headers: getAdminAuthHeader(),
     });
+    if (res.status === 401) {
+      handleAdminUnauthorized();
+      return null;
+    }
     if (!res.ok) return null;
-    const data = (await res.json()) as { tokens?: Array<{ id: string; accessToken: string }> };
+    const data = (await res.json().catch(() => ({}))) as {
+      tokens?: Array<{ id: string; accessToken: string }>;
+    };
     return data.tokens ?? [];
   } catch {
     return null;

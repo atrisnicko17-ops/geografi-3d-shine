@@ -777,6 +777,8 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           <img
             src={activeMonthTheme.imageUrl}
             alt={activeMonthTheme.title}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover object-top transition-all duration-500"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25" />
@@ -1342,6 +1344,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 <img
                   src="/assets/school/sma-shine-collage.webp"
                   alt="Kolase kegiatan siswa SMA Shine High School Kota Sorong"
+                  decoding="async"
                   className="h-full w-full object-cover object-top"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
@@ -1763,6 +1766,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                           src={showcase.imageUrl}
                           alt={showcase.imageAlt}
                           loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />

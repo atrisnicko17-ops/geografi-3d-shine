@@ -19,22 +19,25 @@ interface PapuaLocation {
 
 const SUBJECT_STYLE: Record<
   PapuaSubjectCategory,
-  { label: string; color: string; bgSoft: string }
+  { label: string; color: string; inkVar: string; softVar: string }
 > = {
   geografi: {
     label: 'Geografi',
     color: '#0F766E',
-    bgSoft: '#0F766E16',
+    inkVar: 'var(--subject-geografi)',
+    softVar: 'var(--subject-geografi-soft)',
   },
   antropologi: {
     label: 'Antropologi',
     color: '#B45309',
-    bgSoft: '#B4530916',
+    inkVar: 'var(--subject-antropologi)',
+    softVar: 'var(--subject-antropologi-soft)',
   },
   pkn: {
     label: 'PKN',
     color: '#BE123C',
-    bgSoft: '#BE123C16',
+    inkVar: 'var(--subject-pkn)',
+    softVar: 'var(--subject-pkn-soft)',
   },
 };
 
@@ -156,7 +159,7 @@ function createPinIcon(color: string, index: number, isActive: boolean): L.DivIc
       background:${color};
       border:2.5px solid #FFFFFF;
       color:#FFFFFF;
-      font-size:${isActive ? 12 : 11}px;
+      font-size:12px;
       font-weight:700;
       display:flex;
       align-items:center;
@@ -288,7 +291,7 @@ export const ExplorePapuaMap: React.FC = () => {
             type="button"
             onClick={() => setFilter('semua')}
             aria-pressed={filter === 'semua'}
-            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`min-h-[40px] sm:min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
               filter === 'semua'
                 ? 'border-[#111827] bg-[#111827] text-white'
                 : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:text-[#111827]'
@@ -311,14 +314,14 @@ export const ExplorePapuaMap: React.FC = () => {
                     ? { backgroundColor: st.color, borderColor: st.color, color: '#FFFFFF' }
                     : undefined
                 }
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   isActive
                     ? ''
                     : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
                 <span
-                  style={{ backgroundColor: isActive ? '#FFFFFF' : st.color }}
+                  style={{ backgroundColor: isActive ? '#FFFFFF' : st.inkVar }}
                   className="h-2 w-2 rounded-full"
                 />
                 <span>
@@ -331,7 +334,7 @@ export const ExplorePapuaMap: React.FC = () => {
             type="button"
             onClick={handleResetView}
             title="Kembalikan tampilan peta ke Sorong Raya"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
@@ -352,13 +355,13 @@ export const ExplorePapuaMap: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  style={{ color: activeStyle.color, backgroundColor: activeStyle.bgSoft }}
-                  className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                  style={{ color: activeStyle.inkVar, backgroundColor: activeStyle.softVar }}
+                  className="rounded-md px-2 py-0.5 text-xs font-semibold"
                 >
                   {activeStyle.label} · {selectedLocation.tag}
                 </span>
               </div>
-              <span className="font-mono-data text-[11px] text-[#6B7280]">
+              <span className="font-mono-data text-xs text-[#6B7280]">
                 {selectedLocation.lat.toFixed(3)}, {selectedLocation.lng.toFixed(3)}
               </span>
             </div>
@@ -368,7 +371,7 @@ export const ExplorePapuaMap: React.FC = () => {
             <p className="text-xs sm:text-sm leading-relaxed text-[#4B5563]">
               {selectedLocation.summary}
             </p>
-            <p className="text-[11px] font-medium text-[#6B7280] pt-1 border-t border-[#E4E7EC]">
+            <p className="text-xs font-medium text-[#6B7280] pt-1 border-t border-[#E4E7EC]">
               Keterkaitan Materi: <span className="text-[#111827]">{selectedLocation.curriculumLink}</span>
             </p>
           </div>
@@ -387,10 +390,10 @@ export const ExplorePapuaMap: React.FC = () => {
                 aria-current={isActive ? 'true' : undefined}
                 style={
                   isActive
-                    ? { borderColor: st.color, backgroundColor: st.bgSoft }
+                    ? { borderColor: st.inkVar, backgroundColor: st.softVar }
                     : undefined
                 }
-                className={`w-full text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+                className={`w-full min-h-[48px] text-left rounded-xl border p-3 transition-colors cursor-pointer ${
                   isActive
                     ? ''
                     : 'border-[#E4E7EC] bg-white hover:bg-[#F7F8FA]'
@@ -399,16 +402,16 @@ export const ExplorePapuaMap: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <span
                     style={{ backgroundColor: st.color }}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono-data text-[11px] font-bold text-white mt-0.5"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono-data text-xs font-bold text-white mt-0.5"
                   >
                     {idx + 1}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
                       <p className="text-xs font-semibold text-[#111827] truncate">{loc.name}</p>
-                      <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: st.color }} />
+                      <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: st.inkVar }} />
                     </div>
-                    <p className="mt-0.5 text-[11px] text-[#6B7280] truncate">{loc.tag}</p>
+                    <p className="mt-0.5 text-xs text-[#6B7280] truncate">{loc.tag}</p>
                   </div>
                 </div>
               </button>

@@ -78,7 +78,7 @@ export const SorongClimateChart: React.FC = () => {
     >
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F766E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0F766E]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
             <CloudRain className="h-3.5 w-3.5" />
             Klimogram BMKG DEO Sorong · Köppen Af
           </span>
@@ -92,13 +92,13 @@ export const SorongClimateChart: React.FC = () => {
 
         <div className="flex flex-wrap gap-2 shrink-0">
           <div className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5">
-            <p className="text-[10px] text-[#6B7280]">Total Hujan / Tahun</p>
+            <p className="text-xs text-[#6B7280]">Total Hujan / Tahun</p>
             <p className="font-mono-data text-xs font-semibold text-[#0F766E]">
               {totalRain.toLocaleString('id-ID')} mm
             </p>
           </div>
           <div className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5">
-            <p className="text-[10px] text-[#6B7280]">Suhu Rata-rata</p>
+            <p className="text-xs text-[#6B7280]">Suhu Rata-rata</p>
             <p className="font-mono-data text-xs font-semibold text-[#D97706]">{avgTemp} °C</p>
           </div>
         </div>

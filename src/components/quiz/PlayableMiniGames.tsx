@@ -570,6 +570,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
   }, [commitOutcome, current, finished, isAnswered, timeLeft]);
 
   const handleNext = () => {
+    if (finished) return;
     if (index + 1 >= scenarios.length) {
       setFinished(true);
       onComplete({
@@ -612,7 +613,7 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
         avatarId={avatarId}
         elapsedMs={elapsedMs}
         statusLabel={`Soal ${index + 1}/${scenarios.length} · Gelombang ${index + 1}`}
-        progressPct={((index + (isAnswered ? 1 : 0)) / scenarios.length) * 100}
+        progressPct={((index + (isAnswered ? 1 : 0)) / Math.max(1, scenarios.length)) * 100}
         rightBadge={
           <div className="flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 tabular-nums">
@@ -1044,6 +1045,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
   }, [commitStageOutcome, current, finished, isAnswered, timeLeft]);
 
   const handleNext = () => {
+    if (finished) return;
     if (index + 1 >= stages.length) {
       setFinished(true);
       onComplete({
@@ -1085,7 +1087,7 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
         avatarId={avatarId}
         elapsedMs={elapsedMs}
         statusLabel={`Soal ${index + 1}/${stages.length} · ${current.altitudeKm} km`}
-        progressPct={((index + (isAnswered ? 1 : 0)) / stages.length) * 100}
+        progressPct={((index + (isAnswered ? 1 : 0)) / Math.max(1, stages.length)) * 100}
         rightBadge={
           <div className="flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 tabular-nums">
@@ -1542,6 +1544,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
   };
 
   const handleNextQuestion = () => {
+    if (finished) return;
     if (qIndex + 1 >= questions.length) {
       setFinished(true);
       onComplete({

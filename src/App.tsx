@@ -174,7 +174,16 @@ function getDefaultSubId(view: AppViewId, subject: SubjectId): string {
   if (view === 'regulasi') return 'struktur';
   if (view === 'referensi') return 'terpadu';
   if (view === 'kuis') return DEFAULT_QUIZ_SPHERE[subject];
+  if (view === 'tugas') return subject;
   return 'nyata';
+}
+
+function safeDecodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
 }
 
 function inferSubjectForView(view: AppViewId, fallback: SubjectId): SubjectId {
@@ -195,15 +204,16 @@ function inferSubjectForView(view: AppViewId, fallback: SubjectId): SubjectId {
 }
 
 function parseHashRoute(
-  rawHash: string
+  rawHash: string,
+  fallbackSubject: SubjectId = 'geografi'
 ): { view: AppViewId; subject: SubjectId; subId: string } | null {
   const cleaned = rawHash.replace(/^#\/?/, '').trim();
   if (!cleaned) return null;
-  const parts = cleaned.split('/').map((p) => decodeURIComponent(p));
+  const parts = cleaned.split('/').map(safeDecodeSegment);
 
   if (parts.length === 1 && VALID_VIEWS.has(parts[0] as AppViewId)) {
     const view = parts[0] as AppViewId;
-    const subject = inferSubjectForView(view, 'geografi');
+    const subject = inferSubjectForView(view, fallbackSubject);
     return { view, subject, subId: getDefaultSubId(view, subject) };
   }
 
@@ -212,8 +222,8 @@ function parseHashRoute(
     VALID_SUBJECTS.has(parts[0] as SubjectId) &&
     VALID_VIEWS.has(parts[1] as AppViewId)
   ) {
-    const subject = parts[0] as SubjectId;
     const view = parts[1] as AppViewId;
+    const subject = inferSubjectForView(view, parts[0] as SubjectId);
     const subId = parts[2] || getDefaultSubId(view, subject);
     return { view, subject, subId };
   }
@@ -315,6 +325,9 @@ export default function App() {
   });
 
   const materialSentPctRef = useRef<Record<string, number>>({});
+  const lastSyncedHashRef = useRef<string>('');
+  const activeSubjectRef = useRef<SubjectId>(activeSubject);
+  activeSubjectRef.current = activeSubject;
   const isTeacher = adminSession.isAdmin;
 
   // Hydrate both teacher & student sessions from HttpOnly cookie / API
@@ -422,8 +435,10 @@ export default function App() {
   useEffect(() => {
     if (!authChecked || isDeprecatedHost) return;
     if (!isTeacher && !studentProfile) return;
+    if (!isTeacher && studentProfile?.mustChangePin) return;
     const nextHash = buildHashRoute(activeView, activeSubject, activeSubId);
     if (window.location.hash !== nextHash) {
+      lastSyncedHashRef.current = nextHash;
       window.location.hash = nextHash;
     }
   }, [activeView, activeSubject, activeSubId, authChecked, isDeprecatedHost, isTeacher, studentProfile]);
@@ -431,76 +446,67 @@ export default function App() {
   // Listen to browser/mobile Back & Forward hash changes
   useEffect(() => {
     const handleHashChange = () => {
-      const parsed = parseHashRoute(window.location.hash);
+      if (!authChecked || isDeprecatedHost) return;
+      if (!isTeacher && (!studentProfile || studentProfile.mustChangePin)) return;
+      const rawHash = window.location.hash;
+      if (rawHash && rawHash === lastSyncedHashRef.current) {
+        lastSyncedHashRef.current = '';
+        return;
+      }
+      const parsed = parseHashRoute(rawHash, activeSubjectRef.current);
       if (!parsed) {
         setActiveView('beranda');
+        if (window.location.hash !== '#beranda') {
+          lastSyncedHashRef.current = '#beranda';
+          window.history.replaceState(null, '', '#beranda');
+        }
         return;
       }
       if (parsed.view === 'pengaturan' && !isTeacher) {
         setActiveView('beranda');
+        if (window.location.hash !== '#beranda') {
+          lastSyncedHashRef.current = '#beranda';
+          window.history.replaceState(null, '', '#beranda');
+        }
         return;
       }
       if (parsed.view === 'profil' && isTeacher) {
         setActiveView('pengaturan');
+        if (window.location.hash !== '#pengaturan') {
+          lastSyncedHashRef.current = '#pengaturan';
+          window.history.replaceState(null, '', '#pengaturan');
+        }
         return;
       }
-      setActiveSubject(parsed.subject);
+      if (!GLOBAL_VIEWS.has(parsed.view)) {
+        setActiveSubject(parsed.subject);
+      }
       setActiveView(parsed.view);
       setActiveSubId(parsed.subId);
       setMobileMenuOpen(false);
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [isTeacher]);
+  }, [authChecked, isDeprecatedHost, isTeacher, studentProfile]);
 
   const handleSelectRoute = useCallback(
     (view: AppViewId, subId?: string, subject?: SubjectId) => {
       if (view === 'pengaturan' && !isTeacher) return;
-      setActiveView(view);
-
-      if (subject) {
-        setActiveSubject(subject);
-      } else if (view.startsWith('ant-')) {
-        setActiveSubject('antropologi');
-      } else if (view.startsWith('pkn-')) {
-        setActiveSubject('pkn');
-      } else if (
-        view === 'overview' ||
-        view === 'litosfer' ||
-        view === 'atmosfer' ||
-        view === 'hidrosfer' ||
-        view === 'sejarah' ||
-        view === 'regulasi' ||
-        view === 'referensi'
-      ) {
-        setActiveSubject('geografi');
+      if (view === 'profil' && isTeacher) {
+        setActiveView('pengaturan');
+        return;
       }
-
-      const resolvedSubject: SubjectId =
-        subject ??
-        (view.startsWith('ant-')
-          ? 'antropologi'
-          : view.startsWith('pkn-')
-            ? 'pkn'
-            : activeSubject);
+      const resolvedSubject: SubjectId = inferSubjectForView(view, subject ?? activeSubject);
+      setActiveView(view);
+      if (!GLOBAL_VIEWS.has(view) || subject) {
+        setActiveSubject(resolvedSubject);
+      }
 
       if (subId) {
         setActiveSubId(subId);
         return;
       }
-      if (view === 'litosfer' || view === 'atmosfer' || view === 'hidrosfer') {
-        setActiveSubId('nyata');
-      } else if (view === 'video') {
-        setActiveSubId(DEFAULT_VIDEO_ID[resolvedSubject]);
-      } else if (view === 'sejarah') {
-        setActiveSubId('timeline');
-      } else if (view === 'regulasi') {
-        setActiveSubId('struktur');
-      } else if (view === 'referensi') {
-        setActiveSubId('terpadu');
-      } else if (view === 'kuis') {
-        setActiveSubId(DEFAULT_QUIZ_SPHERE[resolvedSubject]);
-      }
+      setActiveSubId(getDefaultSubId(view, resolvedSubject));
     },
     [activeSubject, isTeacher]
   );
@@ -566,6 +572,7 @@ export default function App() {
     } else {
       await logoutStudent();
     }
+    materialSentPctRef.current = {};
     setStudentProfile(null);
     setActiveView('beranda');
   }, [isTeacher]);

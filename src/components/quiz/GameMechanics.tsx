@@ -416,10 +416,17 @@ const PinpointMechanic: React.FC<{
     targetPin: PinpointHotspot;
   } | null>(null);
   const [shakePinId, setShakePinId] = useState<string | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [streak, setStreak] = useState(0);
   const [review, setReview] = useState<AnswerReviewItem[]>([]);
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   const targetPin = pins[idx];
 
@@ -433,7 +440,11 @@ const PinpointMechanic: React.FC<{
 
     if (!isCorrect) {
       setShakePinId(pin.id);
-      window.setTimeout(() => setShakePinId(null), 420);
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => {
+        shakeTimerRef.current = null;
+        setShakePinId(null);
+      }, 420);
     }
 
     const entry: AnswerReviewItem = {
@@ -1105,11 +1116,18 @@ const MatchUpMechanic: React.FC<{
   const [wrongAttemptsMap, setWrongAttemptsMap] = useState<Record<string, number>>({});
   const [firstAttemptRecorded, setFirstAttemptRecorded] = useState<Record<string, boolean>>({});
   const [shakeRightId, setShakeRightId] = useState<string | null>(null);
+  const shakeRightTimerRef = useRef<number | null>(null);
   const [feedback, setFeedback] = useState<{
     status: 'correct' | 'retry' | 'revealed';
     pair: MatchPair;
     strikes?: number;
   } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shakeRightTimerRef.current !== null) window.clearTimeout(shakeRightTimerRef.current);
+    };
+  }, []);
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -1171,7 +1189,11 @@ const MatchUpMechanic: React.FC<{
 
     // Wrong guess — apply 2-strike rule per active left item
     setShakeRightId(rightPair.id);
-    window.setTimeout(() => setShakeRightId(null), 420);
+    if (shakeRightTimerRef.current !== null) window.clearTimeout(shakeRightTimerRef.current);
+    shakeRightTimerRef.current = window.setTimeout(() => {
+      shakeRightTimerRef.current = null;
+      setShakeRightId(null);
+    }, 420);
 
     const nextStrikes = (wrongAttemptsMap[leftPair.id] ?? 0) + 1;
     setWrongAttemptsMap((prev) => ({ ...prev, [leftPair.id]: nextStrikes }));
@@ -1525,7 +1547,7 @@ const ChoiceQuizMechanic: React.FC<{
     );
   }
 
-  const timePct = Math.max(0, Math.min(100, (remainingMs / (limitSec * 1000)) * 100));
+  const timePct = Math.max(0, Math.min(100, (remainingMs / (Math.max(1, limitSec) * 1000)) * 100));
   const timerColor =
     timePct > 50 ? game.accentColor : timePct > 25 ? '#D97706' : '#E11D48';
 

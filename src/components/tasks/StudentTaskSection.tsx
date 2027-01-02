@@ -399,8 +399,27 @@ export function StudentTaskSection({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const saveTimersRef = React.useRef<Record<string, number>>({});
+  const startingSessionRef = React.useRef<boolean>(false);
+  const submittingRef = React.useRef<boolean>(false);
   const sessionStorageKey = (asgId: string) => `atlas_geosfer_exam_session_${asgId}`;
   const backupAnswersKey = (asgId: string) => `atlas_geosfer_exam_answers_${asgId}`;
+
+  const clearAllSaveTimers = useCallback(() => {
+    for (const key of Object.keys(saveTimersRef.current)) {
+      window.clearTimeout(saveTimersRef.current[key]);
+      delete saveTimersRef.current[key];
+    }
+  }, []);
+
+  // Clear pending debounced auto-save timers on unmount
+  useEffect(() => clearAllSaveTimers, [clearAllSaveTimers]);
+
+  // Reset pre-exam consent & transient errors whenever the selected assignment changes
+  useEffect(() => {
+    setRulesAccepted(false);
+    setTokenError(null);
+    setSubmitError(null);
+  }, [selectedAssignmentId]);
 
   const loadPortalSnapshot = useCallback(async () => {
     try {
@@ -721,7 +740,8 @@ export function StudentTaskSection({
 
   const handleStartExamSession = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedAssignment) return;
+    if (!selectedAssignment || startingSessionRef.current || unlockingToken) return;
+    startingSessionRef.current = true;
     setUnlockingToken(true);
     setTokenError(null);
     const asgId = selectedAssignment.id;
@@ -761,24 +781,29 @@ export function StudentTaskSection({
       } catch {
         // ignore storage quota errors
       }
-      // Attempt fullscreen on user gesture (non-blocking for iOS Safari)
-      try {
-        const docEl = document.documentElement as HTMLElement & {
-          webkitRequestFullscreen?: () => Promise<void> | void;
-        };
-        if (typeof docEl.requestFullscreen === 'function') {
-          await docEl.requestFullscreen();
-        } else if (typeof docEl.webkitRequestFullscreen === 'function') {
-          await docEl.webkitRequestFullscreen();
+      // Attempt fullscreen on user gesture (non-blocking; skip iPhone/iPod Safari)
+      const isIosPhone =
+        typeof navigator !== 'undefined' && /iPhone|iPod/i.test(navigator.userAgent);
+      if (!isIosPhone) {
+        try {
+          const docEl = document.documentElement as HTMLElement & {
+            webkitRequestFullscreen?: () => Promise<void> | void;
+          };
+          if (typeof docEl.requestFullscreen === 'function') {
+            await docEl.requestFullscreen();
+          } else if (typeof docEl.webkitRequestFullscreen === 'function') {
+            await docEl.webkitRequestFullscreen();
+          }
+        } catch {
+          // ExamGuard overlay handles fullscreen gate cleanly where supported
         }
-      } catch {
-        // ExamGuard overlay handles fullscreen gate cleanly where supported
       }
     } catch (err) {
       setTokenError(
         formatFriendlyError(err, 'Gagal memulai sesi Blok Tes. Periksa data & token.')
       );
     } finally {
+      startingSessionRef.current = false;
       setUnlockingToken(false);
     }
   };
@@ -1022,7 +1047,12 @@ export function StudentTaskSection({
     if (!selectedAssignment || !isSelectedUnlocked || !activeSession) {
       return;
     }
+    if (submittingRef.current || isSubmitting) {
+      return;
+    }
 
+    clearAllSaveTimers();
+    submittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -1050,6 +1080,7 @@ export function StudentTaskSection({
         formatFriendlyError(err, 'Terjadi kendala saat mengirim jawaban.')
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

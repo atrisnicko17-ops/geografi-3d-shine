@@ -201,10 +201,10 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
               <div className="flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono-data rounded-md bg-[#FEF3C7] border border-[#F59E0B]/30 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#92400E]">
+                    <span className="font-mono-data rounded-md bg-[#FEF3C7] border border-[#F59E0B]/30 px-2.5 py-0.5 text-xs font-bold tracking-wider text-[#92400E]">
                       ARSIP BUDAYA · FASE E · ANTROPOLOGI X
                     </span>
-                    <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+                    <span className="font-mono-data text-xs tracking-wider text-[#6B7280]">
                       PAPUA BARAT DAYA &amp; NUSANTARA
                     </span>
                   </div>
@@ -256,12 +256,12 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
-                            className="font-mono-data inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white"
+                            className="font-mono-data inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold text-white"
                             style={{ backgroundColor: f.accent }}
                           >
                             {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <span className="text-[11px] font-medium text-[#6B7280]">{f.basis}</span>
+                          <span className="text-xs font-medium text-[#6B7280]">{f.basis}</span>
                         </div>
                       </div>
                       <h3 className="text-base font-semibold text-[#111827]">{f.title}</h3>
@@ -297,7 +297,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                           </td>
                           <td className="py-3 pr-3 text-[#374151] align-top">
                             <p>{row.lineage}</p>
-                            <p className="mt-1 text-[11px] text-[#6B7280]">{row.rules}</p>
+                            <p className="mt-1 text-xs text-[#6B7280]">{row.rules}</p>
                           </td>
                           <td className="py-3 text-[#374151] align-top">{row.examples}</td>
                         </tr>
@@ -354,15 +354,17 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       <img
                         src={activeGalleryItem.imageUrl}
                         alt={activeGalleryItem.imageAlt}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                       <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
-                        <span className="inline-flex items-center rounded-full bg-[#B45309] px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
+                        <span className="inline-flex items-center rounded-full bg-[#B45309] px-3 py-1 text-xs font-semibold text-white shadow-sm">
                           {activeGalleryItem.region}
                         </span>
                         {activeGalleryItem.category.includes('Warisan UNESCO') ? (
-                          <span className="inline-flex items-center rounded-full bg-[#111827]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-200 backdrop-blur-xs">
+                          <span className="inline-flex items-center rounded-full bg-[#111827]/85 px-2.5 py-1 text-xs font-semibold text-amber-200 backdrop-blur-xs">
                             Warisan UNESCO
                           </span>
                         ) : null}
@@ -371,7 +373,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         <p className="text-base sm:text-lg font-semibold leading-snug">
                           {activeGalleryItem.title}
                         </p>
-                        <p className="text-[11px] text-white/80 leading-snug">
+                        <p className="text-xs text-white/80 leading-snug">
                           {activeGalleryItem.photoCredit}
                         </p>
                       </figcaption>
@@ -382,7 +384,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         {activeGalleryItem.category.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]"
+                            className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs font-semibold text-[#B45309]"
                           >
                             {tag}
                           </span>
@@ -397,7 +399,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       <div className="rounded-xl border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#374151] leading-relaxed">
                         <strong>Makna &amp; Konteks Sosial:</strong> {activeGalleryItem.socialContext}
                       </div>
-                      <p className="text-[11px] font-medium text-[#6B7280]">
+                      <p className="text-xs font-medium text-[#6B7280]">
                         Sumber: {activeGalleryItem.sourceLabel}
                       </p>
                     </div>
@@ -424,13 +426,14 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                               src={item.imageUrl}
                               alt={item.imageAlt}
                               loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           </div>
                           <div className="p-2.5 space-y-0.5">
                             <p className="text-xs font-semibold truncate">{item.title}</p>
                             <p
-                              className={`text-[10px] truncate ${
+                              className={`text-xs truncate ${
                                 isSel ? 'text-white/75' : 'text-[#6B7280]'
                               }`}
                             >
@@ -457,10 +460,10 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     {ANTROPOLOGI_IDENTITY_PATHOLOGY.map((st) => (
                       <div key={st.step} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-[#B45309] tabular-nums">
+                          <span className="text-xs font-semibold text-[#B45309] tabular-nums">
                             Tahap {st.step}
                           </span>
-                          <span className="text-[10px] text-[#6B7280]">{st.level}</span>
+                          <span className="text-xs text-[#6B7280]">{st.level}</span>
                         </div>
                         <p className="text-xs sm:text-sm font-semibold text-[#111827]">{st.title}</p>
                         <p className="text-xs text-[#4B5563] leading-relaxed">{st.desc}</p>
@@ -472,7 +475,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                 <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                   {ANTROPOLOGI_PERSPECTIVES.map((pv) => (
                     <div key={pv.title} className="rounded-2xl border border-[#FDE68A] bg-white p-4 space-y-1.5">
-                      <span className="text-[11px] font-medium text-[#B45309]">{pv.scholar}</span>
+                      <span className="text-xs font-medium text-[#B45309]">{pv.scholar}</span>
                       <h4 className="text-sm font-semibold text-[#111827]">{pv.title}</h4>
                       <p className="text-xs text-[#4B5563] leading-relaxed">{pv.detail}</p>
                     </div>
@@ -488,7 +491,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   <div className="p-5 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wider text-[#A65310]">
+                      <span className="font-mono-data text-xs font-semibold uppercase tracking-wider text-[#A65310]">
                         Simulator Piramida Stratifikasi Sosial
                       </span>
                       <h3 className="text-base font-semibold text-[#111827] mt-0.5">{sys.title}</h3>
@@ -536,7 +539,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                             <span className="block text-xs sm:text-sm font-semibold">
                               {layer.label}
                             </span>
-                            <span className="block text-[11px] opacity-85 mt-0.5">
+                            <span className="block text-xs opacity-85 mt-0.5">
                               Akses: {layer.accessLevel}
                             </span>
                           </button>
@@ -546,7 +549,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
 
                     {/* Selected Tier Inspector */}
                     <div className="rounded-xl border border-[#111827]/12 bg-[#F7F8FA] p-4 space-y-2.5">
-                      <span className="text-[11px] font-semibold text-[#6B7280]">
+                      <span className="text-xs font-semibold text-[#6B7280]">
                         Detail lapisan terpilih
                       </span>
                       <h4 className="text-base font-semibold text-[#111827]">{activeLayer.label}</h4>
@@ -568,7 +571,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                 <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                   {ANTROPOLOGI_STRAT_CLASSIFICATIONS.map((cl) => (
                     <div key={cl.criteria} className="rounded-2xl border border-[#E4E7EC] bg-white p-4 space-y-1.5">
-                      <span className="text-[11px] font-semibold text-[#B45309]">
+                      <span className="text-xs font-semibold text-[#B45309]">
                         Kriteria {cl.criteria}
                       </span>
                       <h4 className="text-sm font-semibold text-[#111827]">{cl.types}</h4>
@@ -585,8 +588,8 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     {ANTROPOLOGI_STRAT_ERAS.map((er) => (
                       <div key={er.era} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
                         <p className="text-xs font-semibold text-[#111827]">{er.era}</p>
-                        <p className="text-[11px] font-medium text-[#B45309]">{er.pattern}</p>
-                        <p className="text-[11px] text-[#4B5563] leading-relaxed">{er.note}</p>
+                        <p className="text-xs font-medium text-[#B45309]">{er.pattern}</p>
+                        <p className="text-xs text-[#4B5563] leading-relaxed">{er.note}</p>
                       </div>
                     ))}
                   </div>
@@ -599,11 +602,11 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {ANTROPOLOGI_PROJECT_STEPS.map((ps) => (
                       <div key={ps.num} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3 space-y-1">
-                        <span className="text-[11px] font-semibold text-[#B45309] tabular-nums">
+                        <span className="text-xs font-semibold text-[#B45309] tabular-nums">
                           Tahap {ps.num}
                         </span>
                         <p className="text-xs font-semibold text-[#111827]">{ps.title}</p>
-                        <p className="text-[11px] text-[#4B5563] leading-relaxed">{ps.output}</p>
+                        <p className="text-xs text-[#4B5563] leading-relaxed">{ps.output}</p>
                       </div>
                     ))}
                   </div>
@@ -634,7 +637,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       className="w-full min-h-[38px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#111827]"
                     />
                   </div>
-                  <span className="shrink-0 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-2 text-[11px] font-semibold text-[#4B5563] tabular-nums">
+                  <span className="shrink-0 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-2 text-xs font-semibold text-[#4B5563] tabular-nums">
                     {groupedGlossary.totalMatched} / {ANTROPOLOGI_GLOSSARY.length}
                   </span>
                 </div>
@@ -650,7 +653,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   type="button"
                   onClick={() => setGlossaryLetter('ALL')}
                   aria-pressed={glossaryLetter === 'ALL'}
-                  className={`min-h-[30px] rounded-md px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[40px] sm:min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                     glossaryLetter === 'ALL'
                       ? 'bg-[#B45309] text-white shadow-xs'
                       : 'bg-white border border-[#E4E7EC] text-[#374151] hover:border-[#B45309]/40'
@@ -668,7 +671,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       disabled={!hasTerms}
                       onClick={() => setGlossaryLetter(letter)}
                       aria-pressed={isActive}
-                      className={`min-h-[30px] min-w-[28px] rounded-md px-1.5 text-[11px] font-semibold tabular-nums transition-colors ${
+                      className={`min-h-[40px] sm:min-h-[34px] min-w-[36px] sm:min-w-[30px] rounded-md px-1.5 text-xs font-semibold tabular-nums transition-colors ${
                         !hasTerms
                           ? 'text-[#9CA3AF] opacity-40 cursor-not-allowed'
                           : isActive
@@ -723,14 +726,14 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                               <span className="text-xs sm:text-sm font-semibold text-[#111827]">
                                 {g.term}
                               </span>
-                              <span className="rounded bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
+                              <span className="rounded bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 text-xs font-semibold text-[#B45309]">
                                 {g.chapter}
                               </span>
                             </div>
                             <p className="text-xs text-[#374151] leading-relaxed">
                               {g.definition}
                             </p>
-                            <p className="text-[11px] text-[#6B7280]">
+                            <p className="text-xs text-[#6B7280]">
                               <strong>Contoh:</strong> {g.example}
                             </p>
                           </div>
@@ -765,11 +768,11 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         {s.title}
                       </h4>
                     </div>
-                    <p className="text-[11px] text-[#4B5563] leading-relaxed">{s.principle}</p>
-                    <p className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1.5">
+                    <p className="text-xs text-[#4B5563] leading-relaxed">{s.principle}</p>
+                    <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1.5">
                       <strong>Lakukan:</strong> {s.doAction}
                     </p>
-                    <p className="text-[11px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1.5">
+                    <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1.5">
                       <strong>Hindari:</strong> {s.avoidAction}
                     </p>
                   </div>
@@ -801,12 +804,12 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
             <div className="flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-data rounded-md bg-[#FFF1F2] border border-[#FECDD3] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#9F1239]">
+                  <span className="font-mono-data rounded-md bg-[#FFF1F2] border border-[#FECDD3] px-2.5 py-0.5 text-xs font-bold tracking-wider text-[#9F1239]">
                     KONSTITUSI &amp; NKRI · FASE E · PENDIDIKAN PANCASILA X
                   </span>
                   <span
                     style={{ color: accentGold }}
-                    className="font-mono-data text-[10px] font-semibold tracking-wider"
+                    className="font-mono-data text-xs font-semibold tracking-wider"
                   >
                     BHINNEKA TUNGGAL IKA
                   </span>
@@ -859,7 +862,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       Pilih salah satu tradisi di bawah untuk melihat foto nyata, makna budaya, dan contoh penerapannya.
                     </p>
                   </div>
-                  <span className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-semibold text-[#374151] tabular-nums">
+                  <span className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-xs font-semibold text-[#374151] tabular-nums">
                     {activePinIndex + 1} / {PKN_GOTONG_ROYONG_PIN.length} Tradisi
                   </span>
                 </div>
@@ -869,11 +872,13 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     <img
                       src={activePin.imageUrl}
                       alt={activePin.imageAlt}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                     <span
-                      className="absolute left-3.5 top-3.5 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-sm"
+                      className="absolute left-3.5 top-3.5 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold text-white shadow-sm"
                       style={{ backgroundColor: activePin.color }}
                     >
                       {activePin.region}
@@ -882,7 +887,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       <p className="text-base sm:text-lg font-semibold leading-snug">
                         {activePin.name}
                       </p>
-                      <p className="text-[11px] text-white/80 leading-snug">
+                      <p className="text-xs text-white/80 leading-snug">
                         {activePin.photoCredit}
                       </p>
                     </figcaption>
@@ -924,6 +929,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                             src={pin.imageUrl}
                             alt={pin.imageAlt}
                             loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                           <span
@@ -934,7 +940,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         <div className="p-2.5 space-y-0.5">
                           <p className="text-xs font-semibold truncate">{pin.name}</p>
                           <p
-                            className={`text-[10px] truncate ${
+                            className={`text-xs truncate ${
                               isSel ? 'text-white/75' : 'text-[#6B7280]'
                             }`}
                           >
@@ -969,7 +975,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   {PKN_SUTASOMA_ETYMOLOGY.map((et) => (
                     <div key={et.phrase} className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1">
                       <p className="text-xs sm:text-sm font-semibold text-[#BE123C]">{et.phrase}</p>
-                      <p className="text-[11px] font-medium text-[#111827]">Arti: {et.literal}</p>
+                      <p className="text-xs font-medium text-[#111827]">Arti: {et.literal}</p>
                       <p className="text-xs text-[#4B5563] leading-relaxed">{et.meaning}</p>
                     </div>
                   ))}
@@ -998,10 +1004,10 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     <div key={cp.kind} className="rounded-xl border border-[#E4E7EC] bg-[#FFF1F2]/60 p-3.5 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-[#111827]">{cp.kind}</p>
-                        <span className="text-[10px] font-medium text-[#BE123C]">{cp.direction}</span>
+                        <span className="text-xs font-medium text-[#BE123C]">{cp.direction}</span>
                       </div>
                       <p className="text-xs text-[#374151]"><strong>Contoh:</strong> {cp.example}</p>
-                      <p className="text-[11px] text-[#4B5563]">{cp.benefit}</p>
+                      <p className="text-xs text-[#4B5563]">{cp.benefit}</p>
                     </div>
                   ))}
                 </div>
@@ -1063,22 +1069,24 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     <img
                       src={activeBab4Visual.imageUrl}
                       alt={activeBab4Visual.imageAlt}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                    <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-[#BE123C] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+                    <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-[#BE123C] px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm">
                       Lingkungan {activeBab4Visual.environment}
                     </span>
                     <figcaption className="absolute inset-x-0 bottom-0 p-3.5 text-white space-y-0.5">
                       <p className="text-sm sm:text-base font-semibold leading-snug">
                         {activeBab4Visual.title}
                       </p>
-                      <p className="text-[11px] text-white/80">{activeBab4Visual.photoCredit}</p>
+                      <p className="text-xs text-white/80">{activeBab4Visual.photoCredit}</p>
                     </figcaption>
                   </figure>
                   <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-4 flex flex-col justify-between gap-3">
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-semibold text-[#BE123C]">
+                      <span className="text-xs font-semibold text-[#BE123C]">
                         Konteks Nyata · {activeBab4Visual.environment}
                       </span>
                       <h4 className="text-sm sm:text-base font-semibold text-[#111827]">
@@ -1136,7 +1144,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   {PKN_CITIZENSHIP_PRINCIPLES.map((c) => (
                     <div key={c.term} className="rounded-xl border border-[#111827]/10 bg-[#F9F9F6] p-3 space-y-1">
                       <p className="text-xs font-semibold text-[#111827]">{c.term}</p>
-                      <p className="text-[11px] text-[#4B5563] leading-relaxed">{c.meaning}</p>
+                      <p className="text-xs text-[#4B5563] leading-relaxed">{c.meaning}</p>
                     </div>
                   ))}
                 </div>
@@ -1177,14 +1185,14 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-[#BE123C] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                            <span className="rounded-md bg-[#BE123C] px-2 py-0.5 text-xs font-semibold text-white tabular-nums">
                               Kasus {idx + 1}
                             </span>
-                            <span className="rounded-md bg-[#FFF1F2] border border-[#FECDD3] px-2 py-0.5 text-[11px] font-medium text-[#BE123C]">
+                            <span className="rounded-md bg-[#FFF1F2] border border-[#FECDD3] px-2 py-0.5 text-xs font-medium text-[#BE123C]">
                               {kc.level}
                             </span>
                           </div>
-                          <span className="text-[11px] font-medium text-[#6B7280]">
+                          <span className="text-xs font-medium text-[#6B7280]">
                             {kc.pasalRef}
                           </span>
                         </div>
@@ -1283,7 +1291,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   {PKN_SISHANKAMRATA.belaNegaraValues.map((v, i) => (
                     <span
                       key={v}
-                      className="rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-medium text-[#111827] tabular-nums"
+                      className="rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-xs font-medium text-[#111827] tabular-nums"
                     >
                       {i + 1}. {v}
                     </span>
@@ -1346,7 +1354,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
             )}
             <div className="p-5 sm:p-6 space-y-1.5">
               <span
-                className={`font-mono-data inline-flex rounded-md border px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${
+                className={`font-mono-data inline-flex rounded-md border px-2.5 py-0.5 text-xs font-bold tracking-wider ${
                   isAntro
                     ? 'bg-[#FEF3C7] border-[#F59E0B]/30 text-[#92400E]'
                     : 'bg-[#FFF1F2] border-[#FECDD3] text-[#9F1239]'
@@ -1369,13 +1377,13 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
             {timeline.map((tl) => (
               <div key={tl.id} className="rounded-xl border border-[#111827]/10 bg-white p-4 space-y-1.5">
-                <span className="text-[11px] font-semibold" style={{ color: accent }}>
+                <span className="text-xs font-semibold" style={{ color: accent }}>
                   {tl.period}
                 </span>
                 <h3 className="text-xs sm:text-sm font-semibold text-[#111827] leading-snug">
                   {tl.title}
                 </h3>
-                <p className="text-[11px] text-[#4B5563] leading-relaxed">{tl.summary}</p>
+                <p className="text-xs text-[#4B5563] leading-relaxed">{tl.summary}</p>
               </div>
             ))}
           </div>
@@ -1408,7 +1416,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F9F9F6] cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <span className="text-[10px] font-medium text-[#6B7280]">{f.category}</span>
+                      <span className="text-xs font-medium text-[#6B7280]">{f.category}</span>
                       <p className="text-sm font-semibold text-[#111827]">{f.title}</p>
                     </div>
                     {isOpen ? (
@@ -1482,14 +1490,14 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
               >
                 <div className="space-y-2">
                   <span
-                    className="inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold text-white"
+                    className="inline-flex rounded-md px-2 py-0.5 text-xs font-semibold text-white"
                     style={{ backgroundColor: accent }}
                   >
                     {inst.shortName}
                   </span>
                   <h3 className="text-base font-semibold text-[#111827]">{inst.name}</h3>
                   <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">{inst.role}</p>
-                  <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-[11px] text-[#4B5563]">
+                  <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
                     Dasar hukum: {inst.regulation}
                   </p>
                 </div>
@@ -1541,7 +1549,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
           <div className="flex flex-wrap items-end justify-between gap-3 p-5 sm:p-6">
             <div className="space-y-1.5">
               <span
-                className={`font-mono-data inline-flex rounded-md border px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${
+                className={`font-mono-data inline-flex rounded-md border px-2.5 py-0.5 text-xs font-bold tracking-wider ${
                   isAntro
                     ? 'bg-[#FEF3C7] border-[#F59E0B]/30 text-[#92400E]'
                     : 'bg-[#FFF1F2] border-[#FECDD3] text-[#9F1239]'
@@ -1624,7 +1632,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
             <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#E4E7EC] bg-white">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                  <tr className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                     <th className="py-3 pl-4 pr-3">Judul &amp; Deskripsi</th>
                     <th className="py-3 px-3 whitespace-nowrap">Kategori</th>
                     <th className="py-3 px-3 whitespace-nowrap">Penerbit</th>
@@ -1645,7 +1653,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                       </td>
                       <td className="py-3.5 px-3 align-top whitespace-nowrap">
                         <span
-                          className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+                          className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold"
                           style={{
                             borderColor: `${accent}33`,
                             backgroundColor: `${accent}12`,
@@ -1687,7 +1695,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold"
+                      className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold"
                       style={{
                         borderColor: `${accent}33`,
                         backgroundColor: `${accent}12`,
@@ -1696,7 +1704,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     >
                       {getRefCategoryLabel(ref.category)}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6B7280]">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6B7280]">
                       <span>{ref.publisher}</span>
                       <ExternalLink className="h-3 w-3" />
                     </span>

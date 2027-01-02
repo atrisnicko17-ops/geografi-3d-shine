@@ -7,6 +7,25 @@ export const CLOUDFLARE_API_URL = import.meta.env.DEV
 
 const ADMIN_TOKEN_STORAGE_KEY = 'atlas_geosfer_cf_admin_token_v1';
 const ADMIN_USER_STORAGE_KEY = 'atlas_geosfer_cf_admin_user_v1';
+const ADMIN_SESSION_EXPIRED_EVENT = 'agp:admin-session-expired';
+const DEFAULT_REQUEST_TIMEOUT_MS = 15000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer =
+    typeof window !== 'undefined' ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    if (timer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(timer);
+    }
+  }
+}
 
 export type TaskSphereCategory = TaskAssignmentMeta['sphere'];
 export type StudentAnswerMap = Record<string, number | string>;
@@ -159,6 +178,14 @@ const authListeners = new Set<(info: AdminSessionInfo) => void>();
 const portalSyncListeners = new Set<() => void>();
 let portalPollTimer: number | null = null;
 
+if (typeof window !== 'undefined') {
+  window.addEventListener(ADMIN_SESSION_EXPIRED_EVENT, () => {
+    for (const listener of authListeners) {
+      listener({ isAdmin: false, userId: null, email: null });
+    }
+  });
+}
+
 function notifyPortalChanged(): void {
   for (const listener of portalSyncListeners) {
     listener();
@@ -168,7 +195,8 @@ function notifyPortalChanged(): void {
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
-  includeAuth = false
+  includeAuth = false,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -180,11 +208,15 @@ async function apiRequest<T>(
       headers.Authorization = `Bearer ${token}`;
     }
   }
-  const res = await fetch(`${CLOUDFLARE_API_URL}${path}`, {
-    ...options,
-    credentials: 'include',
-    headers,
-  });
+  const res = await fetchWithTimeout(
+    `${CLOUDFLARE_API_URL}${path}`,
+    {
+      ...options,
+      credentials: 'include',
+      headers,
+    },
+    timeoutMs
+  );
   let payload: unknown = null;
   try {
     payload = await res.json();
@@ -198,6 +230,13 @@ async function apiRequest<T>(
         : `Permintaan gagal (${res.status}).`;
     if (res.status === 401 && includeAuth) {
       storeAdminSession(null, { isAdmin: false, userId: null, email: null });
+      try {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+        }
+      } catch {
+        // ignore event dispatch errors
+      }
     }
     throw new Error(msg);
   }
@@ -207,6 +246,9 @@ async function apiRequest<T>(
 export function formatTaskServiceError(error: unknown, fallbackMessage: string): string {
   if (error instanceof Error && error.message.trim().length > 0) {
     const lower = error.message.toLowerCase();
+    if (error.name === 'AbortError' || lower.includes('aborted')) {
+      return 'Permintaan ke server melebihi batas waktu. Periksa koneksi internet Anda lalu coba lagi.';
+    }
     if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
       return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
     }
@@ -614,10 +656,14 @@ export async function signInAdmin(
 
 export async function signOutAdmin(): Promise<void> {
   try {
-    await fetch(`${CLOUDFLARE_API_URL}/api/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
+    await fetchWithTimeout(
+      `${CLOUDFLARE_API_URL}/api/auth/logout`,
+      {
+        method: 'POST',
+        credentials: 'include',
+      },
+      8000
+    );
   } catch {
     // ignore
   }
@@ -922,18 +968,23 @@ export interface ProctorNotificationRecord {
 async function examApiRequest<T>(
   path: string,
   sessionToken: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Exam-Session': sessionToken,
     ...(options.headers as Record<string, string> | undefined),
   };
-  const res = await fetch(`${CLOUDFLARE_API_URL}${path}`, {
-    ...options,
-    credentials: 'include',
-    headers,
-  });
+  const res = await fetchWithTimeout(
+    `${CLOUDFLARE_API_URL}${path}`,
+    {
+      ...options,
+      credentials: 'include',
+      headers,
+    },
+    timeoutMs
+  );
   let payload: unknown = null;
   try {
     payload = await res.json();

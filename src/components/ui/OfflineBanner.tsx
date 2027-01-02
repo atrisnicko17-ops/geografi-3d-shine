@@ -40,10 +40,10 @@ export const OfflineBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className={`no-print flex items-center justify-center gap-2 border-b px-4 py-2 text-xs font-medium ${
+      className={`no-print sticky top-0 z-[60] flex items-center justify-center gap-2 border-b px-4 py-2 text-xs font-medium ${
         isOffline
-          ? 'border-amber-300 bg-amber-50 text-amber-900'
-          : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+          ? 'offline-banner-offline border-amber-300 bg-amber-50 text-amber-900'
+          : 'offline-banner-online border-emerald-300 bg-emerald-50 text-emerald-900'
       }`}
     >
       {isOffline ? (

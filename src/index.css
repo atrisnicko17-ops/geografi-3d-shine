@@ -249,6 +249,8 @@ html .bg-\[\#F1F3F6\],
 html .bg-\[\#ECEFF3\],
 html .bg-\[\#F7F4EE\],
 html .bg-\[\#F7F4EE\]\/70,
+html .bg-\[\#EFECE5\]\/70,
+html .bg-\[\#EAE6DC\],
 html .bg-slate-100,
 html .bg-gray-100 {
   background-color: var(--bg-raised);
@@ -300,6 +302,11 @@ html[data-theme="dark"] textarea {
   border-color: var(--border-strong);
 }
 
+html[data-theme="dark"] input.search-modal-input {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 html[data-theme="dark"] input::placeholder,
 html[data-theme="dark"] textarea::placeholder {
   color: var(--text-muted);
@@ -312,6 +319,7 @@ html .divide-\[\#111827\]\/8 > :not(:first-child) {
 }
 
 html[data-theme="dark"] .bg-\[\#F0FDFA\],
+html[data-theme="dark"] .bg-\[\#E9F7F5\],
 html[data-theme="dark"] .bg-emerald-50,
 html[data-theme="dark"] .bg-emerald-50\/50,
 html[data-theme="dark"] .bg-emerald-50\/60,
@@ -320,6 +328,7 @@ html[data-theme="dark"] .bg-teal-50 {
 }
 
 html[data-theme="dark"] .bg-\[\#FFFBEB\],
+html[data-theme="dark"] .bg-\[\#FEF3C7\],
 html[data-theme="dark"] .bg-amber-50,
 html[data-theme="dark"] .bg-amber-50\/50,
 html[data-theme="dark"] .bg-orange-50 {
@@ -328,11 +337,13 @@ html[data-theme="dark"] .bg-orange-50 {
 
 html[data-theme="dark"] .bg-\[\#FFF1F2\],
 html[data-theme="dark"] .bg-\[\#FFF1F2\]\/60,
+html[data-theme="dark"] .bg-\[\#FDF1EE\],
 html[data-theme="dark"] .bg-rose-50,
 html[data-theme="dark"] .bg-rose-50\/60 {
   background-color: rgba(244, 63, 94, 0.16);
 }
 
+html[data-theme="dark"] .bg-\[\#EAF5FC\],
 html[data-theme="dark"] .bg-sky-50,
 html[data-theme="dark"] .bg-blue-50,
 html[data-theme="dark"] .bg-indigo-50 {
@@ -346,6 +357,7 @@ html[data-theme="dark"] .text-emerald-900,
 html[data-theme="dark"] .text-emerald-950,
 html[data-theme="dark"] .text-emerald-800,
 html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-600,
 html[data-theme="dark"] .text-teal-900,
 html[data-theme="dark"] .text-teal-800,
 html[data-theme="dark"] .text-teal-700 {
@@ -356,9 +368,11 @@ html[data-theme="dark"] .text-amber-900,
 html[data-theme="dark"] .text-amber-950,
 html[data-theme="dark"] .text-amber-800,
 html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-600,
 html[data-theme="dark"] .text-orange-800,
 html[data-theme="dark"] .text-\[\#92400E\],
-html[data-theme="dark"] .text-\[\#B45309\] {
+html[data-theme="dark"] .text-\[\#B45309\],
+html[data-theme="dark"] .text-\[\#A65310\] {
   color: #FCD34D;
 }
 
@@ -366,6 +380,7 @@ html[data-theme="dark"] .text-rose-900,
 html[data-theme="dark"] .text-rose-950,
 html[data-theme="dark"] .text-rose-800,
 html[data-theme="dark"] .text-rose-700,
+html[data-theme="dark"] .text-rose-600,
 html[data-theme="dark"] .text-\[\#9F1239\],
 html[data-theme="dark"] .text-\[\#991B1B\],
 html[data-theme="dark"] .text-\[\#BE123C\] {
@@ -434,6 +449,31 @@ html[data-theme="dark"] .bg-\[\#1F1B16\] {
 
 html[data-theme="dark"] .hover\:bg-\[\#1F2937\]:hover {
   background-color: #394354;
+}
+
+/* Opaque elevated dark surfaces for floating Toasts & OfflineBanner (zero see-through bleed) */
+html[data-theme="dark"] .toast-surface-error {
+  background-color: #2E171E;
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #FECDD3;
+}
+
+html[data-theme="dark"] .toast-surface-success {
+  background-color: #132A23;
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #A7F3D0;
+}
+
+html[data-theme="dark"] .offline-banner-offline {
+  background-color: #2C2213;
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .offline-banner-online {
+  background-color: #132A23;
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #A7F3D0;
 }
 
 /* Lightweight Claymorphism utilities for quiz badges & category icons */
@@ -655,7 +695,7 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
   table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
   }
 
   th,

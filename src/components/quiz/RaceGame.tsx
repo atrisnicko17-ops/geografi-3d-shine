@@ -181,7 +181,8 @@ export const RaceGame: React.FC<RaceGameProps> = ({
 
       const isCorrect = !wasTimeout && chosenOrigIndex === current.correctIndex;
       const stepSize = questions.length > 0 ? 100 / questions.length : 16;
-      const speedRatio = Math.max(0, Math.min(1, remainingMs / (limitSec * 1000)));
+      const safeLimitMs = Math.max(1, limitSec) * 1000;
+      const speedRatio = Math.max(0, Math.min(1, remainingMs / safeLimitMs));
 
       setSelectedOrigIdx(chosenOrigIndex);
       setTimedOut(wasTimeout);
@@ -297,7 +298,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
     );
   }
 
-  const timePct = Math.max(0, Math.min(100, (remainingMs / (limitSec * 1000)) * 100));
+  const timePct = Math.max(0, Math.min(100, (remainingMs / (Math.max(1, limitSec) * 1000)) * 100));
   const timerColor =
     timePct > 50 ? game.accentColor : timePct > 25 ? '#D97706' : '#E11D48';
 

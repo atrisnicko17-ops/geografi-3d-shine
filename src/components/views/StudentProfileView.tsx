@@ -324,6 +324,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
                   alt={studentProfile.fullName}
                   width={68}
                   height={68}
+                  decoding="async"
                   className="h-[68px] w-[68px] rounded-2xl object-cover border border-[#E4E7EC]"
                 />
               ) : (

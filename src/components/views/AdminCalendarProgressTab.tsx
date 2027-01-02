@@ -55,6 +55,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
   const [bulkText, setBulkText] = useState('');
   const [bulkResetExisting, setBulkResetExisting] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [addingEvent, setAddingEvent] = useState(false);
   const [generatedCreds, setGeneratedCreds] = useState<BulkStudentCredential[]>([]);
   const [lastResetNote, setLastResetNote] = useState<{ nisn: string; name: string; pin: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ nisn: string; name: string } | null>(null);
@@ -66,10 +67,12 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       setProgress(ov.progress);
       setEvents(ov.officialEvents);
       setStudents(stu);
+    } catch {
+      onToast('Gagal memuat data kalender, progres, dan akun siswa.', 'error');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onToast]);
 
   useEffect(() => {
     void loadAll();
@@ -83,45 +86,62 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
   };
 
   const handleSaveProgress = async (item: LearningProgressItem) => {
-    const ok = await adminUpdateProgress({
-      id: item.id,
-      status: item.status,
-      progressPct: item.progress_pct,
-      currentNote: item.current_note,
-    });
-    if (ok) {
-      onToast(`Progres ${item.chapter_code} ${item.chapter_title} tersimpan.`, 'success');
-    } else {
+    try {
+      const ok = await adminUpdateProgress({
+        id: item.id,
+        status: item.status,
+        progressPct: item.progress_pct,
+        currentNote: item.current_note,
+      });
+      if (ok) {
+        onToast(`Progres ${item.chapter_code} ${item.chapter_title} tersimpan.`, 'success');
+      } else {
+        onToast('Gagal menyimpan progres bab.', 'error');
+      }
+    } catch {
       onToast('Gagal menyimpan progres bab.', 'error');
     }
   };
 
   const handleAddEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!evTitle.trim()) return;
-    const res = await adminCreateCalendarEvent({
-      subjectId: evSubject,
-      title: evTitle.trim(),
-      category: evCat,
-      eventDate: evDate,
-      eventTime: evTime,
-      description: evDesc.trim(),
-    });
-    if (!res.ok) {
-      onToast(res.error, 'error');
-      return;
+    if (!evTitle.trim() || addingEvent) return;
+    setAddingEvent(true);
+    try {
+      const res = await adminCreateCalendarEvent({
+        subjectId: evSubject,
+        title: evTitle.trim(),
+        category: evCat,
+        eventDate: evDate,
+        eventTime: evTime,
+        description: evDesc.trim(),
+      });
+      if (!res.ok) {
+        onToast(res.error, 'error');
+        return;
+      }
+      setEvTitle('');
+      setEvDesc('');
+      onToast('Jadwal resmi berhasil dipublikasikan ke seluruh siswa.', 'success');
+      void loadAll();
+    } catch {
+      onToast('Gagal menambahkan jadwal resmi.', 'error');
+    } finally {
+      setAddingEvent(false);
     }
-    setEvTitle('');
-    setEvDesc('');
-    onToast('Jadwal resmi berhasil dipublikasikan ke seluruh siswa.', 'success');
-    void loadAll();
   };
 
   const handleDeleteEvent = async (id: string) => {
-    const ok = await adminDeleteCalendarEvent(id);
-    if (ok) {
-      setEvents((prev) => prev.filter((e) => e.id !== id));
-      onToast('Jadwal resmi dihapus.', 'info');
+    try {
+      const ok = await adminDeleteCalendarEvent(id);
+      if (ok) {
+        setEvents((prev) => prev.filter((e) => e.id !== id));
+        onToast('Jadwal resmi dihapus.', 'info');
+      } else {
+        onToast('Gagal menghapus jadwal resmi.', 'error');
+      }
+    } catch {
+      onToast('Gagal menghapus jadwal resmi.', 'error');
     }
   };
 
@@ -133,6 +153,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
 
   const handleBulkImport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (bulkBusy) return;
     const lines = bulkText
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -168,6 +189,8 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
         'success'
       );
       void loadAll();
+    } catch {
+      onToast('Gagal mengimpor akun siswa. Periksa koneksi lalu coba lagi.', 'error');
     } finally {
       setBulkBusy(false);
     }
@@ -187,7 +210,9 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
     const a = document.createElement('a');
     a.href = url;
     a.download = `kredensial-siswa-antrogeopkn10-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
@@ -197,14 +222,18 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
       onToast('Isi 4–10 digit PIN atau klik tombol Acak.', 'error');
       return;
     }
-    const res = await adminResetStudentPin(nisn, random ? undefined : manualPin, random);
-    if (res.ok) {
-      const shownPin = res.generatedPin ?? manualPin;
-      setLastResetNote({ nisn, name, pin: shownPin });
-      onToast(`PIN baru untuk ${name}: ${shownPin}`, 'success');
-      setPinDraft((p) => ({ ...p, [nisn]: '' }));
-    } else {
-      onToast(res.error || 'Gagal mereset PIN siswa.', 'error');
+    try {
+      const res = await adminResetStudentPin(nisn, random ? undefined : manualPin, random);
+      if (res.ok) {
+        const shownPin = res.generatedPin ?? manualPin;
+        setLastResetNote({ nisn, name, pin: shownPin });
+        onToast(`PIN baru untuk ${name}: ${shownPin}`, 'success');
+        setPinDraft((p) => ({ ...p, [nisn]: '' }));
+      } else {
+        onToast(res.error || 'Gagal mereset PIN siswa.', 'error');
+      }
+    } catch {
+      onToast('Gagal mereset PIN siswa.', 'error');
     }
   };
 
@@ -216,11 +245,15 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
     if (!deleteTarget) return;
     const { nisn, name } = deleteTarget;
     setDeleteTarget(null);
-    const ok = await adminDeleteStudent(nisn);
-    if (ok) {
-      setStudents((prev) => prev.filter((s) => s.nisn !== nisn));
-      onToast(`Akun ${name} dihapus.`, 'info');
-    } else {
+    try {
+      const ok = await adminDeleteStudent(nisn);
+      if (ok) {
+        setStudents((prev) => prev.filter((s) => s.nisn !== nisn));
+        onToast(`Akun ${name} dihapus.`, 'info');
+      } else {
+        onToast('Gagal menghapus akun siswa.', 'error');
+      }
+    } catch {
       onToast('Gagal menghapus akun siswa.', 'error');
     }
   };
@@ -397,10 +430,11 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
           />
           <button
             type="submit"
-            className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-[#111827] px-3 text-xs font-semibold text-white cursor-pointer"
+            disabled={addingEvent}
+            className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-[#111827] px-3 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
-            Publikasikan
+            {addingEvent ? 'Menyimpan...' : 'Publikasikan'}
           </button>
         </form>
 

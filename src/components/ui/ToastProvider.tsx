@@ -98,15 +98,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }): JSX.
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="no-print pointer-events-none fixed bottom-4 right-4 z-[90] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
+        className="no-print pointer-events-none fixed bottom-4 right-4 z-[95] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
       >
         {toasts.map((toast) => {
           const isError = toast.variant === 'error';
           const isSuccess = toast.variant === 'success';
           const variantClasses = isError
-            ? 'border-rose-300 bg-rose-50 text-rose-900'
+            ? 'toast-surface-error border-rose-300 bg-rose-50 text-rose-900'
             : isSuccess
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              ? 'toast-surface-success border-emerald-300 bg-emerald-50 text-emerald-900'
               : 'border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)]';
 
           return (
@@ -131,7 +131,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }): JSX.
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Tutup notifikasi"
-                className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg opacity-75 hover:opacity-100 cursor-pointer"
+                className="-mr-2 -my-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg opacity-75 hover:opacity-100 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

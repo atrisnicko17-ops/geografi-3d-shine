@@ -125,7 +125,10 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
 
   if (files.length === 0) return null;
 
-  const meta = SUBJECT_META[files[0].subjectId];
+  const subjectId = files[0].subjectId;
+  const meta = SUBJECT_META[subjectId];
+  const accentVar = `var(--subject-${subjectId}, ${meta.accent})`;
+  const softBgVar = `var(--subject-${subjectId}-soft, ${meta.softBg})`;
 
   const renderPreviewBody = (file: TeachingFileItem, inModal: boolean) => {
     if (file.format === 'PDF') {
@@ -133,11 +136,11 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
         <div className="rounded-2xl border border-[#E4E7EC] bg-white overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] bg-[#F7F8FA] px-3.5 py-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <FileText className="h-4 w-4 shrink-0" style={{ color: meta.accent }} />
+              <FileText className="h-4 w-4 shrink-0" style={{ color: accentVar }} />
               <p className="truncate text-xs sm:text-sm font-semibold text-[#111827]">
                 {file.title}
               </p>
-              <span className="hidden sm:inline text-[11px] text-[#6B7280] tabular-nums">
+              <span className="hidden sm:inline text-xs text-[#6B7280] tabular-nums">
                 ({file.countLabel} · {file.sizeLabel})
               </span>
             </div>
@@ -146,23 +149,23 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                 href={file.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
               >
-                <ExternalLink className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+                <ExternalLink className="h-3.5 w-3.5" style={{ color: accentVar }} />
                 <span>Buka Tab Baru</span>
               </a>
               <a
                 href={file.url}
                 download
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
               >
-                <Download className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+                <Download className="h-3.5 w-3.5" style={{ color: accentVar }} />
                 <span>Unduh PDF</span>
               </a>
               <button
                 type="button"
                 onClick={closePreview}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#4B5563] hover:bg-[#ECEFF3] hover:text-[#111827] transition-colors"
+                className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#4B5563] hover:bg-[#ECEFF3] hover:text-[#111827] transition-colors"
                 aria-label="Tutup Pratinjau"
               >
                 <X className="h-3.5 w-3.5" />
@@ -199,13 +202,13 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] bg-[#F7F8FA] px-3.5 py-2.5 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Presentation className="h-4 w-4 shrink-0" style={{ color: meta.accent }} />
+            <Presentation className="h-4 w-4 shrink-0" style={{ color: accentVar }} />
             <p className="truncate text-xs sm:text-sm font-semibold text-[#111827]">
               {file.title}
             </p>
             <span
-              className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums shrink-0"
-              style={{ backgroundColor: meta.softBg, color: meta.ink }}
+              className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums shrink-0"
+              style={{ backgroundColor: softBgVar, color: accentVar }}
             >
               Slide {slideIdx + 1} / {count}
             </span>
@@ -214,14 +217,14 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
             <button
               type="button"
               onClick={() => setIsFullscreen((prev) => !prev)}
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+              className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
               aria-label={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
               title={isFullscreen ? 'Keluar Layar Penuh (Esc)' : 'Layar Penuh'}
             >
               {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+                <Minimize2 className="h-3.5 w-3.5" style={{ color: accentVar }} />
               ) : (
-                <Maximize2 className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+                <Maximize2 className="h-3.5 w-3.5" style={{ color: accentVar }} />
               )}
               <span className="hidden sm:inline">
                 {isFullscreen ? 'Kecilkan' : 'Layar Penuh'}
@@ -232,15 +235,15 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
               target={file.isExternal ? '_blank' : undefined}
               rel={file.isExternal ? 'noopener noreferrer' : undefined}
               download={file.isExternal ? undefined : true}
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+              className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
             >
-              <Download className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+              <Download className="h-3.5 w-3.5" style={{ color: accentVar }} />
               <span>Unduh PPTX Asli</span>
             </a>
             <button
               type="button"
               onClick={closePreview}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#4B5563] hover:bg-[#ECEFF3] hover:text-[#111827] transition-colors"
+              className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#4B5563] hover:bg-[#ECEFF3] hover:text-[#111827] transition-colors"
               aria-label="Tutup Pratinjau"
             >
               <X className="h-3.5 w-3.5" />
@@ -274,7 +277,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
               onClick={goPrev}
               disabled={slideIdx === 0}
               aria-label="Slide sebelumnya"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#E4E7EC] bg-white/95 text-[#111827] shadow-sm disabled:opacity-35 disabled:cursor-not-allowed hover:bg-white transition-colors"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E4E7EC] bg-white/95 text-[#111827] shadow-sm disabled:opacity-35 disabled:cursor-not-allowed hover:bg-white transition-colors"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -285,7 +288,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
               onClick={goNext}
               disabled={slideIdx >= count - 1}
               aria-label="Slide berikutnya"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#E4E7EC] bg-white/95 text-[#111827] shadow-sm disabled:opacity-35 disabled:cursor-not-allowed hover:bg-white transition-colors"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E4E7EC] bg-white/95 text-[#111827] shadow-sm disabled:opacity-35 disabled:cursor-not-allowed hover:bg-white transition-colors"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -297,19 +300,19 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
               type="button"
               onClick={goPrev}
               disabled={slideIdx === 0}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-2.5 font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#ECEFF3] transition-colors"
+              className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-3 font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#ECEFF3] transition-colors"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Sebelumnya</span>
             </button>
-            <span className="text-[11px] text-[#6B7280] tabular-nums">
-              Slide {slideIdx + 1} / {count} · Gunakan tombol ← / →
+            <span className="text-xs text-[#6B7280] tabular-nums text-center">
+              Slide {slideIdx + 1} / {count} <span className="hidden sm:inline">· Gunakan tombol ← / →</span>
             </span>
             <button
               type="button"
               onClick={goNext}
               disabled={slideIdx >= count - 1}
-              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-2.5 font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#ECEFF3] transition-colors"
+              className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-white px-3 font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#ECEFF3] transition-colors"
             >
               <span>Berikutnya</span>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -339,7 +342,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                   onClick={() => setSlideIdx(idx)}
                   style={
                     isActive
-                      ? { borderColor: meta.accent, boxShadow: `0 0 0 1px ${meta.accent}` }
+                      ? { borderColor: accentVar, boxShadow: `0 0 0 1px ${accentVar}` }
                       : undefined
                   }
                   className={`group relative shrink-0 w-20 sm:w-24 rounded-lg border overflow-hidden bg-[#F7F8FA] transition-all ${
@@ -358,10 +361,10 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                     />
                   </div>
                   <span
-                    className="block py-0.5 text-center text-[10px] font-semibold tabular-nums"
+                    className="block py-0.5 text-center text-xs font-semibold tabular-nums"
                     style={
                       isActive
-                        ? { backgroundColor: meta.softBg, color: meta.ink }
+                        ? { backgroundColor: softBgVar, color: accentVar }
                         : undefined
                     }
                   >
@@ -383,7 +386,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
     return (
       <>
         <div className="rounded-xl border border-[#E4E7EC] bg-white p-3 space-y-2">
-          <p className="text-[11px] font-semibold text-[#4B5563]">
+          <p className="text-xs font-semibold text-[#4B5563]">
             Materi Resmi ({files[0].chapterLabel})
           </p>
           <div className="space-y-1.5">
@@ -392,38 +395,38 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
               return (
                 <div
                   key={f.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1.5"
+                  className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-2"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     {f.format === 'PDF' ? (
                       <FileText
                         className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: meta.accent }}
+                        style={{ color: accentVar }}
                       />
                     ) : (
                       <Presentation
                         className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: meta.accent }}
+                        style={{ color: accentVar }}
                       />
                     )}
                     <span className="text-xs font-medium text-[#111827]">{f.format}</span>
-                    <span className="truncate text-[10px] text-[#6B7280] tabular-nums">
+                    <span className="truncate text-xs text-[#6B7280] tabular-nums">
                       {f.countLabel} · {f.sizeLabel}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => openPreview(f)}
                       style={
                         isOpen
-                          ? { backgroundColor: meta.softBg, color: meta.ink, borderColor: meta.accent }
+                          ? { backgroundColor: softBgVar, color: accentVar, borderColor: accentVar }
                           : undefined
                       }
-                      className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2 text-[11px] font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                      className="inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
                       title={`Pratinjau ${f.format}`}
                     >
-                      <Eye className="h-3 w-3" style={{ color: meta.accent }} />
+                      <Eye className="h-3.5 w-3.5" style={{ color: accentVar }} />
                       <span>Pratinjau</span>
                     </button>
                     <a
@@ -431,10 +434,10 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                       download={f.isExternal ? undefined : true}
                       target={f.isExternal ? '_blank' : undefined}
                       rel={f.isExternal ? 'noopener noreferrer' : undefined}
-                      className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2 text-[11px] font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                      className="inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1 rounded-md border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
                       title={`Unduh ${f.format}`}
                     >
-                      <Download className="h-3 w-3" style={{ color: meta.accent }} />
+                      <Download className="h-3.5 w-3.5" style={{ color: accentVar }} />
                       <span className="sr-only sm:not-sr-only">Unduh</span>
                     </a>
                   </div>
@@ -446,7 +449,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
 
         {showModalOverlay && activeFile && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-3 sm:p-5 backdrop-blur-[2px]"
             role="dialog"
             aria-modal="true"
             aria-label={`Pratinjau ${activeFile.title}`}
@@ -471,14 +474,13 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
 
   return (
     <section
-      style={{ borderColor: meta.border }}
-      className="rounded-2xl border bg-white p-4 space-y-3"
+      className="rounded-2xl border border-[#E4E7EC] bg-white p-4 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-[#111827]">
           Materi Resmi Guru · {files[0].chapterLabel}
         </p>
-        <span className="text-[11px] text-[#6B7280]">
+        <span className="text-xs text-[#6B7280]">
           Pratinjau Langsung atau Unduh (PDF &amp; PPTX)
         </span>
       </div>
@@ -489,13 +491,13 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
           return (
             <div
               key={f.id}
-              style={isOpen ? { borderColor: meta.accent } : undefined}
+              style={isOpen ? { borderColor: accentVar } : undefined}
               className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3.5 py-2.5 transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                  style={{ backgroundColor: meta.softBg, color: meta.ink }}
+                  style={{ backgroundColor: softBgVar, color: accentVar }}
                 >
                   {f.format === 'PDF' ? (
                     <FileText className="h-4 w-4" />
@@ -507,7 +509,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                   <p className="truncate text-xs sm:text-sm font-medium text-[#111827]">
                     {f.title}
                   </p>
-                  <p className="text-[11px] text-[#6B7280] tabular-nums">
+                  <p className="text-xs text-[#6B7280] tabular-nums">
                     {f.format} · {f.countLabel} · {f.sizeLabel}
                   </p>
                 </div>
@@ -520,15 +522,15 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                   style={
                     isOpen
                       ? {
-                          backgroundColor: meta.softBg,
-                          color: meta.ink,
-                          borderColor: meta.accent,
+                          backgroundColor: softBgVar,
+                          color: accentVar,
+                          borderColor: accentVar,
                         }
                       : undefined
                   }
-                  className="inline-flex flex-1 min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                  className="inline-flex flex-1 min-h-[42px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
                 >
-                  <Eye className="h-3.5 w-3.5 shrink-0" style={{ color: meta.accent }} />
+                  <Eye className="h-3.5 w-3.5 shrink-0" style={{ color: accentVar }} />
                   <span>{isOpen ? 'Tutup Pratinjau' : 'Pratinjau'}</span>
                 </button>
                 <a
@@ -536,9 +538,9 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
                   download={f.isExternal ? undefined : true}
                   target={f.isExternal ? '_blank' : undefined}
                   rel={f.isExternal ? 'noopener noreferrer' : undefined}
-                  className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                  className="inline-flex min-h-[42px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors"
                 >
-                  <Download className="h-3.5 w-3.5 shrink-0" style={{ color: meta.accent }} />
+                  <Download className="h-3.5 w-3.5 shrink-0" style={{ color: accentVar }} />
                   <span>Unduh</span>
                 </a>
               </div>
@@ -555,7 +557,7 @@ export const TeachingFilesStrip: React.FC<TeachingFilesStripProps> = ({
       {/* Fullscreen Overlay (Standard Mode) */}
       {showModalOverlay && activeFile && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-5 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-black/70 p-3 sm:p-5 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label={`Layar Penuh ${activeFile.title}`}

@@ -77,7 +77,7 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
             href={activeVideo.videoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] transition-colors"
+            className="inline-flex min-h-[42px] sm:min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] transition-colors"
           >
             <span>Buka video</span>
             <ExternalLink className="h-3.5 w-3.5" />
@@ -114,7 +114,7 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowTextSummary((v) => !v)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                className="inline-flex min-h-[42px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
               >
                 <FileText className="h-3.5 w-3.5" style={{ color: meta.accent }} />
                 <span>Rangkuman Teks Hemat Kuota (1 Halaman)</span>
@@ -129,7 +129,7 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
             {showTextSummary ? (
               <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
                 <div className="border-b border-[#F1F3F6] pb-3">
-                  <p className="text-[11px] font-semibold" style={{ color: meta.ink }}>
+                  <p className="text-xs font-semibold" style={{ color: `var(--subject-${activeVideo.subjectId}, ${meta.ink})` }}>
                     Mode Hemat Kuota · {activeVideo.babLabel} {activeVideo.title}
                   </p>
                   <p className="mt-1 text-xs text-[#4B5563] leading-relaxed">
@@ -169,8 +169,11 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
               {activeVideo.keyTopics.map((topic, i) => (
                 <li key={topic} className="flex items-start gap-2.5 text-xs text-[#374151]">
                   <span
-                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-medium tabular-nums"
-                    style={{ backgroundColor: meta.softBg, color: meta.ink }}
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-xs font-medium tabular-nums"
+                    style={{
+                      backgroundColor: `var(--subject-${activeVideo.subjectId}-soft, ${meta.softBg})`,
+                      color: `var(--subject-${activeVideo.subjectId}, ${meta.ink})`,
+                    }}
                   >
                     {i + 1}
                   </span>
@@ -212,13 +215,16 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
                     decoding="async"
                     className="h-full w-full object-cover"
                   />
-                  <span className="absolute right-2 bottom-2 rounded bg-[#111827]/80 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">
+                  <span className="absolute right-2 bottom-2 rounded bg-[#111827]/80 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">
                     {vid.duration}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 p-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium" style={{ color: vMeta.ink }}>
+                    <p
+                      className="text-xs font-medium"
+                      style={{ color: `var(--subject-${vid.subjectId}, ${vMeta.ink})` }}
+                    >
                       {vid.babLabel}
                     </p>
                     <p className="truncate text-xs sm:text-sm font-medium text-[#111827]">

@@ -37,12 +37,16 @@ const GRACE_PERIOD_MS = 2000;
 
 function supportsFullscreenApi(): boolean {
   if (typeof document === 'undefined') return false;
+  if (typeof navigator !== 'undefined' && /iPhone|iPod/i.test(navigator.userAgent)) {
+    return false;
+  }
+  const doc = document as Document & { webkitFullscreenEnabled?: boolean };
   const el = document.documentElement as HTMLElement & {
     webkitRequestFullscreen?: () => Promise<void> | void;
   };
   return Boolean(
-    (document.fullscreenEnabled && typeof el.requestFullscreen === 'function') ||
-      typeof el.webkitRequestFullscreen === 'function'
+    (doc.fullscreenEnabled && typeof el.requestFullscreen === 'function') ||
+      (doc.webkitFullscreenEnabled !== false && typeof el.webkitRequestFullscreen === 'function')
   );
 }
 
@@ -96,12 +100,35 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
   const leftAtRef = useRef<number | null>(null);
   const graceTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const milestoneTimerRef = useRef<number | null>(null);
+  const privacyTimerRef = useRef<number | null>(null);
   const reportedCurrentAwayRef = useRef<boolean>(false);
   const enteredFullscreenOnceRef = useRef<boolean>(false);
   const splitReportedRef = useRef<boolean>(false);
   const announcedMilestonesRef = useRef<Set<number>>(new Set());
   const onViolationRef = useRef(onReportViolation);
   const onFsChangeRef = useRef(onFullscreenChange);
+
+  // Reset per-session refs & clear stray timers when guard deactivates or unmounts
+  useEffect(() => {
+    if (!active) {
+      announcedMilestonesRef.current.clear();
+      enteredFullscreenOnceRef.current = false;
+      splitReportedRef.current = false;
+      leftAtRef.current = null;
+      reportedCurrentAwayRef.current = false;
+      setIsSplitScreen(false);
+      setPrivacyShield(false);
+      setGuardToast(null);
+      setTimerMilestoneMsg(null);
+    }
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (milestoneTimerRef.current !== null) window.clearTimeout(milestoneTimerRef.current);
+      if (privacyTimerRef.current !== null) window.clearTimeout(privacyTimerRef.current);
+    };
+  }, [active]);
 
   // Announce timer milestones at 10 min, 5 min, and 1 min via aria-live="polite"
   useEffect(() => {
@@ -115,7 +142,11 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
       if (remainingSeconds <= m.sec && remainingSeconds > m.sec - 15 && !announcedMilestonesRef.current.has(m.sec)) {
         announcedMilestonesRef.current.add(m.sec);
         setTimerMilestoneMsg(m.label);
-        window.setTimeout(() => {
+        if (milestoneTimerRef.current !== null) {
+          window.clearTimeout(milestoneTimerRef.current);
+        }
+        milestoneTimerRef.current = window.setTimeout(() => {
+          milestoneTimerRef.current = null;
           setTimerMilestoneMsg((prev) => (prev === m.label ? null : prev));
         }, 7000);
         break;
@@ -133,7 +164,11 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
   const showToast = (msg: string) => {
     setGuardToast(msg);
-    window.setTimeout(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
       setGuardToast((prev) => (prev === msg ? null : prev));
     }, 3600);
   };
@@ -288,7 +323,13 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
       if (e.key === 'PrintScreen') {
         e.preventDefault();
         setPrivacyShield(true);
-        window.setTimeout(() => setPrivacyShield(false), 1200);
+        if (privacyTimerRef.current !== null) {
+          window.clearTimeout(privacyTimerRef.current);
+        }
+        privacyTimerRef.current = window.setTimeout(() => {
+          privacyTimerRef.current = null;
+          setPrivacyShield(false);
+        }, 1200);
         showToast('Tangkapan layar terdeteksi dan dicatat ke log pengawas.');
         onViolationRef.current({
           eventType: 'SHORTCUT_BLOCKED',

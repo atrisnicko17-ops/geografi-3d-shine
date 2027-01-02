@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Eye, EyeOff, KeyRound, LogOut } from 'lucide-react';
 import { updateStudentPin } from '../../services/portalService';
 import type { StudentAccountProfile } from '../../types/portal';
@@ -34,10 +34,12 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || busy) return;
     setErrorMsg(null);
     const cur = currentPin.replace(/\D/g, '').trim();
     const next = newPin.replace(/\D/g, '').trim();
@@ -58,6 +60,7 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
       setErrorMsg('Konfirmasi PIN baru tidak cocok.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       const res = await updateStudentPin({ currentPin: cur, newPin: next });
@@ -69,6 +72,7 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
     } catch (err) {
       setErrorMsg(mapFriendlyNetworkError(err, 'Gagal memperbarui PIN.'));
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   };

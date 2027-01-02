@@ -90,6 +90,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 }) => {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SearchCategory>('semua');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -329,6 +330,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const activeEl = itemRefs.current[activeIndex];
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex, open]);
+
+  useEffect(() => {
+    if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -375,7 +384,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
   return (
     <div
-      className="no-print fixed inset-0 z-[85] flex items-start justify-center p-3 pt-12 sm:p-6 sm:pt-16"
+      className="no-print fixed inset-0 z-[75] flex items-start justify-center p-3 pt-12 sm:p-6 sm:pt-16"
       onKeyDown={handleKeyDown}
     >
       <div
@@ -403,7 +412,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari bab, istilah glosarium, kuis, video, atau referensi..."
             aria-label="Kata kunci pencarian"
-            className="min-h-[44px] flex-1 bg-transparent text-sm text-[var(--ui-text)] placeholder:text-[var(--ui-text-muted)] focus:outline-none border-0"
+            aria-activedescendant={filtered[activeIndex] ? `search-opt-${filtered[activeIndex].id}` : undefined}
+            className="search-modal-input min-h-[44px] flex-1 bg-transparent text-sm text-[var(--ui-text)] placeholder:text-[var(--ui-text-muted)] focus:outline-none border-0"
           />
           {query && (
             <button
@@ -413,7 +423,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 inputRef.current?.focus();
               }}
               aria-label="Hapus kata kunci"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)] cursor-pointer"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -422,7 +432,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup pencarian"
-            className="flex min-h-[36px] shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] px-2.5 text-xs font-medium text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)] cursor-pointer"
+            className="flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] px-3 sm:px-2.5 text-xs font-medium text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)] cursor-pointer"
           >
             Esc
           </button>
@@ -443,7 +453,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setCategory(tab.id)}
-                className={`min-h-[34px] shrink-0 rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[36px] shrink-0 rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer ${
                   selected
                     ? 'bg-[#111827] text-white'
                     : 'border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-[var(--ui-text)] hover:opacity-90'
@@ -473,8 +483,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 const subjectMeta = SUBJECT_META[entry.subjectId];
                 const isSelected = idx === activeIndex;
                 return (
-                  <li key={entry.id} role="option" aria-selected={isSelected}>
+                  <li key={entry.id} id={`search-opt-${entry.id}`} role="option" aria-selected={isSelected}>
                     <button
+                      ref={(el) => {
+                        itemRefs.current[idx] = el;
+                      }}
                       type="button"
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => selectEntry(entry)}
@@ -498,8 +511,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                           <span
                             className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium"
                             style={{
-                              backgroundColor: subjectMeta.softBg,
-                              color: subjectMeta.ink,
+                              backgroundColor: `var(--subject-${entry.subjectId}-soft)`,
+                              color: `var(--subject-${entry.subjectId})`,
                             }}
                           >
                             {subjectMeta.shortName}

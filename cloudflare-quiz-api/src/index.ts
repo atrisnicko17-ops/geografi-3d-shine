@@ -6,13 +6,13 @@ export interface Env {
   MEDIA_BUCKET?: R2Bucket;
 }
 
-const ALLOWED_ORIGINS = new Set([
-  'https://antrogeopkn10.vercel.app',
-  'https://mrant.vercel.app',
-  'https://mr-ant.vercel.app',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-]);
+const PRODUCTION_ORIGIN = 'https://antrogeopkn10.vercel.app';
+const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function isAllowedOrigin(origin: string): boolean {
+  return origin === PRODUCTION_ORIGIN || LOCAL_DEV_ORIGIN_RE.test(origin);
+}
 
 const STUDENT_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7d
 const VALID_SUBJECTS = new Set(['geografi', 'antropologi', 'pkn']);
@@ -34,11 +34,11 @@ const decoder = new TextDecoder();
 
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
-  const isAllowed = ALLOWED_ORIGINS.has(origin);
-  const allowOrigin = isAllowed ? origin : 'https://antrogeopkn10.vercel.app';
+  const isAllowed = isAllowedOrigin(origin);
+  const allowOrigin = isAllowed ? origin : PRODUCTION_ORIGIN;
   const headers: Record<string, string> = {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Exam-Session, X-Student-Token',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -49,20 +49,79 @@ function corsHeaders(request: Request): Record<string, string> {
   return headers;
 }
 
+function shouldDisableCache(request: Request): boolean {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return true;
+  try {
+    const pathname = new URL(request.url).pathname;
+    return (
+      pathname.startsWith('/api/auth/') ||
+      pathname.startsWith('/api/student/') ||
+      pathname.startsWith('/api/exam/') ||
+      pathname.startsWith('/api/admin/') ||
+      pathname === '/api/portal/submit' ||
+      pathname.endsWith('/unlock')
+    );
+  } catch {
+    return true;
+  }
+}
+
 function jsonResponse(
   request: Request,
   body: unknown,
   status = 200,
   extraHeaders?: Record<string, string>
 ): Response {
+  const securityHeaders: Record<string, string> = {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  };
+  if (shouldDisableCache(request)) {
+    securityHeaders['Cache-Control'] = 'no-store';
+  }
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      ...securityHeaders,
       ...corsHeaders(request),
       ...(extraHeaders ?? {}),
     },
   });
+}
+
+async function safeReadJson<T extends Record<string, unknown>>(
+  request: Request,
+  maxBytes = 256 * 1024
+): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
+  const contentLengthHeader = request.headers.get('Content-Length');
+  if (contentLengthHeader) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      return { ok: false, status: 413, error: 'Ukuran payload melebihi batas yang diizinkan.' };
+    }
+  }
+  let rawText = '';
+  try {
+    rawText = await request.text();
+  } catch {
+    return { ok: false, status: 400, error: 'Gagal membaca isi permintaan.' };
+  }
+  if (encoder.encode(rawText).byteLength > maxBytes) {
+    return { ok: false, status: 413, error: 'Ukuran payload melebihi batas yang diizinkan.' };
+  }
+  if (!rawText.trim()) {
+    return { ok: true, data: {} as T };
+  }
+  try {
+    const parsed: unknown = JSON.parse(rawText);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'Format JSON tidak valid.' };
+    }
+    return { ok: true, data: parsed as T };
+  } catch {
+    return { ok: false, status: 400, error: 'Format JSON tidak valid.' };
+  }
 }
 
 function parseCookies(request: Request): Record<string, string> {
@@ -1018,6 +1077,14 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
+    // Strict Origin enforcement on all mutating routes (OWASP CSRF / Origin defense)
+    if (MUTATING_METHODS.has(request.method)) {
+      const origin = request.headers.get('Origin') ?? '';
+      if (!origin || !isAllowedOrigin(origin)) {
+        return jsonResponse(request, { error: 'Origin tidak diizinkan.' }, 403);
+      }
+    }
+
     const url = new URL(request.url);
     const path = url.pathname;
 
@@ -1041,6 +1108,7 @@ export default {
           if (obj) {
             const headers = new Headers(corsHeaders(request));
             headers.set('Content-Type', obj.httpMetadata?.contentType || 'video/mp4');
+            headers.set('X-Content-Type-Options', 'nosniff');
             headers.set('Cache-Control', 'public, max-age=86400');
             headers.set('Accept-Ranges', 'bytes');
             if (request.method === 'HEAD') {
@@ -1091,7 +1159,7 @@ export default {
         }
         const nisn = (body.nisn ?? '').replace(/\D/g, '').trim();
         const pin = (body.pin ?? '').replace(/\D/g, '').trim();
-        if (nisn.length < 4 || pin.length < 4 || pin.length > 10) {
+        if (nisn.length < 4 || nisn.length > 15 || pin.length < 4 || pin.length > 10) {
           return jsonResponse(request, { error: 'NISN atau PIN tidak valid (PIN 4–10 digit).' }, 400);
         }
         const ip = getClientIp(request);
@@ -1187,7 +1255,7 @@ export default {
             `SELECT id, game_id, game_title, subject_id, sphere, correct_count, wrong_count,
                     total_questions, score_percent, elapsed_ms, created_at
              FROM quiz_attempts
-             WHERE student_nisn = ?1 OR lower(trim(student_name)) = lower(trim(?2))
+             WHERE student_nisn = ?1 OR (student_nisn IS NULL AND lower(trim(student_name)) = lower(trim(?2)))
              ORDER BY created_at DESC LIMIT 200`
           )
             .bind(nisn, profile.full_name)
@@ -1532,10 +1600,14 @@ export default {
         if (!auth.ok) {
           return jsonResponse(request, { error: 'Akses ditolak. Silakan login sebagai Guru.' }, 401);
         }
-        const body = (await request.json()) as {
+        const parsedBody = await safeReadJson<{
           currentPassword?: string;
           newPassword?: string;
-        };
+        }>(request, 16 * 1024);
+        if (!parsedBody.ok) {
+          return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+        }
+        const body = parsedBody.data;
         const currentPassword = body.currentPassword ?? '';
         const newPassword = body.newPassword ?? '';
         if (!currentPassword || newPassword.length < 8) {
@@ -1649,17 +1721,16 @@ export default {
               return jsonResponse(
                 request,
                 {
-                  error:
-                    'Token salah 2 kali! Akses dianggap spam dan diblokir sementara 15 menit.',
+                  error: `Token salah ${MAX_STRIKES} kali! Akses dianggap spam dan diblokir sementara 15 menit.`,
                 },
                 429
               );
             }
+            const left = MAX_STRIKES - strike.failCount;
             return jsonResponse(
               request,
               {
-                error:
-                  'Token Blok Tes tidak sesuai. Sisa 1 percobaan sebelum diblokir 15 menit.',
+                error: `Token Blok Tes tidak sesuai. Sisa ${left} percobaan sebelum diblokir 15 menit.`,
               },
               403
             );
@@ -1675,19 +1746,32 @@ export default {
           .bind(assignmentId)
           .all<Record<string, unknown>>();
 
-        const questions = (qs.results ?? []).map((row) => ({
-          id: row.id,
-          assignment_id: row.assignment_id,
-          order_num: row.order_num,
-          question_type: row.question_type,
-          prompt: row.prompt,
-          context_data: row.context_data,
-          options:
-            typeof row.options_json === 'string' && row.options_json
-              ? JSON.parse(row.options_json)
-              : undefined,
-          points: row.points,
-        }));
+        const questions = (qs.results ?? []).map((row) => {
+          const base: Record<string, unknown> = {
+            id: row.id,
+            assignment_id: row.assignment_id,
+            order_num: row.order_num,
+            question_type: row.question_type,
+            prompt: row.prompt,
+            context_data: row.context_data,
+            points: row.points,
+          };
+          if (row.question_type === 'matching') {
+            const { lefts, rights } = parseMatchingPairs(
+              typeof row.options_json === 'string' ? row.options_json : null,
+              null
+            );
+            base.matching_lefts = lefts;
+            base.matching_rights = seededShuffle(rights, `${assignmentId}:${String(row.id)}:R`);
+          } else if (typeof row.options_json === 'string' && row.options_json) {
+            try {
+              base.options = JSON.parse(row.options_json);
+            } catch {
+              base.options = undefined;
+            }
+          }
+          return base;
+        });
 
         const examToken = env.JWT_SECRET ? await signExamToken(assignmentId, env.JWT_SECRET) : '';
         return jsonResponse(request, { ok: true, examToken, questions });
@@ -1722,24 +1806,37 @@ export default {
           .bind(assignmentId)
           .all<Record<string, unknown>>();
 
-        const questions = (qs.results ?? []).map((row) => ({
-          id: row.id,
-          assignment_id: row.assignment_id,
-          order_num: row.order_num,
-          question_type: row.question_type,
-          prompt: row.prompt,
-          context_data: row.context_data,
-          options:
-            typeof row.options_json === 'string' && row.options_json
-              ? JSON.parse(row.options_json)
-              : undefined,
-          points: row.points,
-        }));
+        const questions = (qs.results ?? []).map((row) => {
+          const base: Record<string, unknown> = {
+            id: row.id,
+            assignment_id: row.assignment_id,
+            order_num: row.order_num,
+            question_type: row.question_type,
+            prompt: row.prompt,
+            context_data: row.context_data,
+            points: row.points,
+          };
+          if (row.question_type === 'matching') {
+            const { lefts, rights } = parseMatchingPairs(
+              typeof row.options_json === 'string' ? row.options_json : null,
+              null
+            );
+            base.matching_lefts = lefts;
+            base.matching_rights = seededShuffle(rights, `${assignmentId}:${String(row.id)}:R`);
+          } else if (typeof row.options_json === 'string' && row.options_json) {
+            try {
+              base.options = JSON.parse(row.options_json);
+            } catch {
+              base.options = undefined;
+            }
+          }
+          return base;
+        });
         return jsonResponse(request, { questions });
       }
 
       if (path === '/api/portal/submit' && request.method === 'POST') {
-        const body = (await request.json()) as {
+        const parsedBody = await safeReadJson<{
           assignmentId?: string;
           studentName?: string;
           studentClass?: string;
@@ -1749,7 +1846,11 @@ export default {
           violationLog?: string[];
           examToken?: string;
           answers?: Record<string, number | string>;
-        };
+        }>(request, 256 * 1024);
+        if (!parsedBody.ok) {
+          return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+        }
+        const body = parsedBody.data;
         const assignmentId = (body.assignmentId ?? '').trim();
         const studentName = (body.studentName ?? '').trim();
         const studentClass = (body.studentClass ?? '').trim();
@@ -1757,13 +1858,23 @@ export default {
         const examDate = (body.examDate ?? '').trim().slice(0, 20) || new Date().toISOString().slice(0, 10);
         const cheatViolations = Math.min(Math.max(Math.round(Number(body.cheatViolations ?? 0)), 0), 50);
         const violationLogJson = JSON.stringify(
-          Array.isArray(body.violationLog) ? body.violationLog.slice(0, 20).map(String) : []
+          Array.isArray(body.violationLog) ? body.violationLog.slice(0, 20).map((s) => String(s).slice(0, 200)) : []
         );
         const examToken = (body.examToken ?? '').trim();
-        const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
+        const answers =
+          body.answers && typeof body.answers === 'object' && !Array.isArray(body.answers)
+            ? body.answers
+            : {};
 
-        if (studentName.length < 2 || studentClass.length < 2 || !/^\d{4,15}$/.test(studentNisn)) {
-          return jsonResponse(request, { error: 'Data identitas siswa tidak valid.' }, 400);
+        if (
+          studentName.length < 2 ||
+          studentName.length > 80 ||
+          studentClass.length < 2 ||
+          studentClass.length > 24 ||
+          !/^\d{4,15}$/.test(studentNisn) ||
+          JSON.stringify(answers).length > 100_000
+        ) {
+          return jsonResponse(request, { error: 'Data identitas siswa atau jawaban tidak valid.' }, 400);
         }
 
         const [setting, assignment] = await Promise.all([
@@ -1980,7 +2091,7 @@ export default {
       }
 
       if (path === '/api/attempts' && request.method === 'POST') {
-        const body = (await request.json()) as {
+        const parsedBody = await safeReadJson<{
           id?: string;
           gameId?: string;
           gameTitle?: string;
@@ -1996,7 +2107,11 @@ export default {
           scorePercent?: number;
           elapsedMs?: number;
           answersReview?: unknown[];
-        };
+        }>(request, 128 * 1024);
+        if (!parsedBody.ok) {
+          return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+        }
+        const body = parsedBody.data;
         const studentName = (body.studentName ?? '').trim();
         const sphere = body.sphere ?? '';
         const subjectId =
@@ -2304,16 +2419,16 @@ export default {
               return jsonResponse(
                 request,
                 {
-                  error:
-                    'Token salah 2 kali! Akses dianggap spam dan diblokir sementara 15 menit.',
+                  error: `Token salah ${MAX_STRIKES} kali! Akses dianggap spam dan diblokir sementara 15 menit.`,
                 },
                 429
               );
             }
+            const left = MAX_STRIKES - strike.failCount;
             return jsonResponse(
               request,
               {
-                error: 'Token Blok Tes tidak sesuai. Sisa 1 percobaan sebelum diblokir 15 menit.',
+                error: `Token Blok Tes tidak sesuai. Sisa ${left} percobaan sebelum diblokir 15 menit.`,
               },
               403
             );
@@ -2481,20 +2596,27 @@ export default {
           return jsonResponse(request, { error: 'Waktu ujian telah habis.' }, 403);
         }
 
-        const body = (await request.json().catch(() => ({}))) as {
+        const parsedBody = await safeReadJson<{
           questionId?: string;
           answerValue?: number | string;
           currentQuestionNo?: number;
-        };
-        const questionId = (body.questionId ?? '').trim();
+        }>(request, 64 * 1024);
+        if (!parsedBody.ok) {
+          return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+        }
+        const body = parsedBody.data;
+        const questionId = (body.questionId ?? '').trim().slice(0, 64);
         if (!questionId) {
           return jsonResponse(request, { error: 'questionId wajib diisi.' }, 400);
         }
         const nowIso = new Date().toISOString();
-        const serializedVal =
-          typeof body.answerValue === 'number' || typeof body.answerValue === 'string'
-            ? JSON.stringify(body.answerValue)
-            : '""';
+        const safeVal =
+          typeof body.answerValue === 'number'
+            ? body.answerValue
+            : typeof body.answerValue === 'string'
+              ? body.answerValue.slice(0, 10000)
+              : '';
+        const serializedVal = JSON.stringify(safeVal);
 
         await env.DB.prepare(
           `INSERT INTO exam_answers (session_id, question_id, answer_value, updated_at)
@@ -2635,19 +2757,27 @@ export default {
         }
 
         if (path === '/api/admin/portal/global' && request.method === 'POST') {
-          const body = (await request.json()) as { isOpen?: boolean; note?: string | null };
+          const parsedBody = await safeReadJson<{ isOpen?: boolean; note?: string | null }>(
+            request,
+            16 * 1024
+          );
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
           const isOpen = Boolean(body.isOpen);
+          const safeNote = typeof body.note === 'string' ? body.note.trim().slice(0, 500) || null : null;
           const now = new Date().toISOString();
           await env.DB.prepare(
             `INSERT INTO portal_settings (key, bool_value, note, updated_at)
              VALUES ('global_portal_open', ?1, ?2, ?3)
              ON CONFLICT(key) DO UPDATE SET bool_value = excluded.bool_value, note = excluded.note, updated_at = excluded.updated_at`
           )
-            .bind(isOpen ? 1 : 0, body.note ?? null, now)
+            .bind(isOpen ? 1 : 0, safeNote, now)
             .run();
           await writeAudit(env, auth.user.sub, 'toggle_global_portal', 'global_portal_open', {
             isOpen,
-            note: body.note ?? null,
+            note: safeNote,
           });
           return jsonResponse(request, { ok: true, globalPortalOpen: isOpen, updatedAt: now });
         }
@@ -2728,16 +2858,22 @@ export default {
         const settingsMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/settings$/);
         if (settingsMatch && request.method === 'PUT') {
           const assignmentId = decodeURIComponent(settingsMatch[1]);
-          const body = (await request.json()) as {
+          const parsedBody = await safeReadJson<{
             estimatedMinutes?: number;
             teacherNote?: string | null;
-          };
+          }>(request, 16 * 1024);
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
           const mins = Math.min(Math.max(Math.round(Number(body.estimatedMinutes ?? 35)), 5), 180);
+          const safeTeacherNote =
+            typeof body.teacherNote === 'string' ? body.teacherNote.trim().slice(0, 1000) || null : null;
           const now = new Date().toISOString();
           await env.DB.prepare(
             `UPDATE assignments SET estimated_minutes = ?1, teacher_note = ?2, updated_at = ?3 WHERE id = ?4`
           )
-            .bind(mins, body.teacherNote ?? null, now, assignmentId)
+            .bind(mins, safeTeacherNote, now, assignmentId)
             .run();
           await writeAudit(env, auth.user.sub, 'update_assignment_timer', assignmentId, {
             estimatedMinutes: mins,
@@ -2779,7 +2915,7 @@ export default {
 
         if (adminQsMatch && request.method === 'POST') {
           const assignmentId = decodeURIComponent(adminQsMatch[1]);
-          const body = (await request.json()) as {
+          const parsedBody = await safeReadJson<{
             questionType?: 'multiple_choice' | 'true_false' | 'matching' | 'short_analysis' | 'essay';
             prompt?: string;
             contextData?: string;
@@ -2787,7 +2923,11 @@ export default {
             points?: number;
             correctIndex?: number;
             modelAnswer?: string;
-          };
+          }>(request, 64 * 1024);
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
           const prompt = (body.prompt ?? '').trim();
           if (!prompt) {
             return jsonResponse(request, { error: 'Pertanyaan wajib diisi.' }, 400);
@@ -2856,7 +2996,7 @@ export default {
         if (adminQItemMatch && request.method === 'PUT') {
           const assignmentId = decodeURIComponent(adminQItemMatch[1]);
           const qid = decodeURIComponent(adminQItemMatch[2]);
-          const body = (await request.json()) as {
+          const parsedBody = await safeReadJson<{
             questionType?: 'multiple_choice' | 'true_false' | 'matching' | 'short_analysis' | 'essay';
             prompt?: string;
             contextData?: string;
@@ -2864,7 +3004,11 @@ export default {
             points?: number;
             correctIndex?: number;
             modelAnswer?: string;
-          };
+          }>(request, 64 * 1024);
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
           const validTypes = new Set(['multiple_choice', 'true_false', 'matching', 'short_analysis', 'essay']);
           const qType = validTypes.has(String(body.questionType)) ? String(body.questionType) : 'multiple_choice';
           if (qType === 'multiple_choice') {
@@ -2937,8 +3081,16 @@ export default {
         const toggleMatch = path.match(/^\/api\/admin\/assignments\/([^/]+)\/toggle$/);
         if (toggleMatch && request.method === 'POST') {
           const assignmentId = decodeURIComponent(toggleMatch[1]);
-          const body = (await request.json()) as { isOpen?: boolean; note?: string | null };
+          const parsedBody = await safeReadJson<{ isOpen?: boolean; note?: string | null }>(
+            request,
+            16 * 1024
+          );
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
           const isOpen = Boolean(body.isOpen);
+          const safeNote = typeof body.note === 'string' ? body.note.trim().slice(0, 1000) || null : null;
           const now = new Date().toISOString();
           await env.DB.prepare(
             `UPDATE assignments
@@ -2948,7 +3100,7 @@ export default {
                  updated_at = ?3
              WHERE id = ?4`
           )
-            .bind(isOpen ? 1 : 0, body.note ?? null, now, assignmentId)
+            .bind(isOpen ? 1 : 0, safeNote, now, assignmentId)
             .run();
           await writeAudit(env, auth.user.sub, 'toggle_assignment', assignmentId, { isOpen });
           return jsonResponse(request, { ok: true, assignmentId, isOpen, updatedAt: now });
@@ -2974,24 +3126,29 @@ export default {
         const gradeMatch = path.match(/^\/api\/admin\/submissions\/([^/]+)\/grade$/);
         if (gradeMatch && request.method === 'PUT') {
           const submissionId = decodeURIComponent(gradeMatch[1]);
-          const body = (await request.json()) as {
+          const parsedBody = await safeReadJson<{
             teacherScore?: number;
             teacherFeedback?: string;
             studentName?: string;
-          };
-          const score = Number(body.teacherScore);
-          if (!Number.isFinite(score) || score < 0) {
-            return jsonResponse(request, { error: 'Skor Guru tidak valid.' }, 400);
+          }>(request, 32 * 1024);
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
           }
+          const body = parsedBody.data;
+          const score = Number(body.teacherScore);
+          if (!Number.isFinite(score) || score < 0 || score > 1000) {
+            return jsonResponse(request, { error: 'Skor Guru tidak valid (0–1000).' }, 400);
+          }
+          const feedback = (body.teacherFeedback ?? '').trim().slice(0, 2000);
           await env.DB.prepare(
             `UPDATE student_submissions
              SET teacher_score = ?1, teacher_feedback = ?2, status = 'dinilai'
              WHERE id = ?3`
           )
-            .bind(score, (body.teacherFeedback ?? '').trim(), submissionId)
+            .bind(score, feedback, submissionId)
             .run();
           await writeAudit(env, auth.user.sub, 'grade_submission', submissionId, {
-            studentName: body.studentName ?? '',
+            studentName: (body.studentName ?? '').slice(0, 80),
             teacherScore: score,
           });
           return jsonResponse(request, { ok: true, submissionId });
@@ -3302,12 +3459,20 @@ export default {
         if (deleteMatch && request.method === 'DELETE') {
           const id = decodeURIComponent(deleteMatch[1]);
           await env.DB.prepare('DELETE FROM quiz_attempts WHERE id = ?1').bind(id).run();
+          await writeAudit(env, auth.user.sub, 'delete_quiz_attempt', id, {});
           return jsonResponse(request, { ok: true, deletedId: id });
         }
 
         if (path === '/api/admin/locks' && request.method === 'PUT') {
-          const body = (await request.json()) as { locks?: Record<string, boolean> };
-          if (!body.locks || typeof body.locks !== 'object') {
+          const parsedBody = await safeReadJson<{ locks?: Record<string, boolean> }>(
+            request,
+            64 * 1024
+          );
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
+          if (!body.locks || typeof body.locks !== 'object' || Array.isArray(body.locks)) {
             return jsonResponse(request, { error: 'locks object diperlukan.' }, 400);
           }
           const now = new Date().toISOString();
@@ -3328,7 +3493,11 @@ export default {
         const overrideMatch = path.match(/^\/api\/admin\/overrides\/([^/]+)$/);
         if (overrideMatch && request.method === 'PUT') {
           const gameId = decodeURIComponent(overrideMatch[1]).slice(0, 64);
-          const body = (await request.json()) as { override?: unknown };
+          const parsedBody = await safeReadJson<{ override?: unknown }>(request, 512 * 1024);
+          if (!parsedBody.ok) {
+            return jsonResponse(request, { error: parsedBody.error }, parsedBody.status);
+          }
+          const body = parsedBody.data;
           const now = new Date().toISOString();
           await env.DB.prepare(
             `INSERT INTO quiz_overrides (game_id, overrides_json, updated_at)
@@ -3698,6 +3867,9 @@ export default {
             headers: {
               'Content-Type': 'application/json; charset=utf-8',
               'Content-Disposition': `attachment; filename="antrogeopkn10-backup-${day}.json"`,
+              'X-Content-Type-Options': 'nosniff',
+              'Cache-Control': 'no-store',
+              'Referrer-Policy': 'no-referrer',
               ...corsHeaders(request),
             },
           });

@@ -16,15 +16,23 @@ function fmtDuration(sec: number): string {
 export const AdminStudentActivityTab: React.FC = () => {
   const [snapshot, setSnapshot] = useState<AdminActivitySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
   const [selectedNisn, setSelectedNisn] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await adminGetStudentActivity();
+      if (!data) {
+        setLoadError('Gagal memuat data aktivitas siswa. Coba muat ulang.');
+      }
       setSnapshot(data);
+    } catch {
+      setLoadError('Tidak dapat terhubung ke server untuk memuat aktivitas siswa.');
+      setSnapshot(null);
     } finally {
       setLoading(false);
     }
@@ -124,6 +132,23 @@ export const AdminStudentActivityTab: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {loadError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-center justify-between gap-2"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="shrink-0 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-800 cursor-pointer"
+          >
+            Coba lagi
+          </button>
+        </div>
+      ) : null}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5 no-print">

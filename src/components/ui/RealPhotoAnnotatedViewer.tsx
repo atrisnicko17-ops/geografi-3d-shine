@@ -96,7 +96,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
     <div className="overflow-hidden rounded-xl border border-[#1F1B16]/12 bg-[#FFFFFF]">
       {/* Compact photo toolbar */}
       <div className="flex items-center justify-between gap-2 border-b border-[#1F1B16]/10 bg-[#EFECE5]/70 px-3 py-1.5">
-        <span className="text-[11px] font-medium text-[#5A5248] truncate">
+        <span className="text-xs font-medium text-[#5A5248] truncate">
           Foto nyata · <span className="font-mono-data">{zoom.toFixed(1)}×</span>
         </span>
         <div className="flex items-center gap-1">
@@ -105,7 +105,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
             onClick={() => handleZoom(-ZOOM_STEP)}
             disabled={zoom <= MIN_ZOOM}
             aria-label="Perkecil foto"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
+            className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
@@ -114,7 +114,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
             onClick={() => handleZoom(ZOOM_STEP)}
             disabled={zoom >= MAX_ZOOM}
             aria-label="Perbesar foto"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
+            className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] disabled:opacity-35 cursor-pointer"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
@@ -122,7 +122,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
             type="button"
             onClick={handleReset}
             aria-label="Reset zoom foto"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
+            className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-[#1F1B16]/10 bg-[#FFFFFF] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -131,13 +131,13 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
             onClick={() => setShowPins((prev) => !prev)}
             aria-pressed={showPins}
             aria-label={showPins ? 'Sembunyikan pin' : 'Tampilkan pin'}
-            className={`flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer ${
+            className={`flex h-10 sm:h-8 items-center gap-1 rounded-md border px-2.5 sm:px-2 text-xs font-medium cursor-pointer ${
               showPins
                 ? 'border-[#1F1B16] bg-[#1F1B16] text-[#F7F4EE]'
                 : 'border-[#1F1B16]/10 bg-[#FFFFFF] text-[#5A5248]'
             }`}
           >
-            {showPins ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            {showPins ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
             <span>Pin</span>
           </button>
         </div>
@@ -175,7 +175,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
               width={960}
               height={600}
               decoding="async"
-              loading="eager"
+              loading={priority ? 'eager' : 'lazy'}
               ref={(el) => {
                 if (el) el.setAttribute('fetchpriority', priority ? 'high' : 'low');
               }}
@@ -208,7 +208,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
                     backgroundColor: isSelected ? accentColor : '#1C1A18',
                     borderColor: '#FFFFFF',
                   }}
-                  className={`absolute flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-semibold text-white shadow-md transition-transform cursor-pointer ${
+                  className={`absolute flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-semibold text-white shadow-md transition-transform cursor-pointer ${
                     isSelected ? 'z-30 scale-110' : 'z-20 opacity-90 hover:opacity-100'
                   }`}
                 >
@@ -235,7 +235,7 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
                       ? { backgroundColor: accentColor, borderColor: accentColor, color: '#FFFFFF' }
                       : undefined
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
                       ? ''
                       : 'border-[#1F1B16]/12 bg-[#F7F4EE] text-[#5A5248] hover:text-[#1F1B16]'
@@ -256,9 +256,9 @@ export const RealPhotoAnnotatedViewer: React.FC<RealPhotoAnnotatedViewerProps> =
           </p>
         )}
 
-        <div className="text-[11px] text-[#6E655A] leading-relaxed">
+        <div className="text-xs text-[#6E655A] leading-relaxed">
           <p>{visual.caption}</p>
-          <p className="mt-0.5 font-mono-data text-[10px]">Sumber: {visual.credit}</p>
+          <p className="mt-0.5 font-mono-data text-xs">Sumber: {visual.credit}</p>
         </div>
       </div>
     </div>

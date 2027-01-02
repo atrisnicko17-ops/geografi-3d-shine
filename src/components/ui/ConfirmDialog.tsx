@@ -85,7 +85,7 @@ export function ConfirmDialog({
   if (!open) return null;
 
   return (
-    <div className="no-print fixed inset-0 z-[80] flex items-center justify-center p-4">
+    <div className="no-print fixed inset-0 z-[85] flex items-center justify-center p-4">
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
         aria-hidden="true"

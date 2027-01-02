@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -81,6 +81,8 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
 
   // Audit Drawer
   const [drawerSession, setDrawerSession] = useState<ProctorSessionRow | null>(null);
+  const drawerSessionIdRef = useRef<string | null>(null);
+  drawerSessionIdRef.current = drawerSession?.id ?? null;
   const [drawerLogs, setDrawerLogs] = useState<ExamSecurityLogItem[]>([]);
   const [drawerNotifs, setDrawerNotifs] = useState<ProctorNotificationRecord[]>([]);
   const [drawerLoading, setDrawerLoading] = useState<boolean>(false);
@@ -122,8 +124,8 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
             second: '2-digit',
           })
         );
-        if (drawerSession) {
-          const fresh = sessRes.sessions.find((s) => s.id === drawerSession.id);
+        if (drawerSessionIdRef.current) {
+          const fresh = sessRes.sessions.find((s) => s.id === drawerSessionIdRef.current);
           if (fresh) setDrawerSession(fresh);
         }
       } catch (err) {
@@ -134,7 +136,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
         if (!silent) setLoading(false);
       }
     },
-    [selectedAsgId, drawerSession, onToast]
+    [selectedAsgId, onToast]
   );
 
   useEffect(() => {
@@ -217,7 +219,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
   };
 
   const executeSendNotification = async () => {
-    if (!selectedAsgId || !notifMessage.trim()) return;
+    if (!selectedAsgId || !notifMessage.trim() || notifSending) return;
     setConfirmBroadcastOpen(false);
     setNotifSending(true);
     try {

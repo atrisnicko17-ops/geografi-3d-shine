@@ -633,6 +633,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                   alt={studentProfile.fullName}
                   width={28}
                   height={28}
+                  decoding="async"
                   className="h-7 w-7 shrink-0 rounded-md object-cover border border-[#E4E7EC]"
                 />
               ) : (

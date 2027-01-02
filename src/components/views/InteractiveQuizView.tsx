@@ -112,6 +112,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
   const [latestAttempt, setLatestAttempt] = useState<QuizAttemptRecord | null>(null);
   const [isSavingAttempt, setIsSavingAttempt] = useState<boolean>(false);
+  const savingAttemptRef = useRef<boolean>(false);
   const [cloudSyncTick, setCloudSyncTick] = useState<number>(0);
 
   useEffect(() => {
@@ -216,7 +217,8 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
 
   const handleCompleteGame = useCallback(
     async (payload: QuizCompletionPayload) => {
-      if (!activeGame) return;
+      if (!activeGame || savingAttemptRef.current) return;
+      savingAttemptRef.current = true;
       setIsSavingAttempt(true);
       try {
         const result = await submitQuizAttempt({
@@ -247,6 +249,7 @@ export const InteractiveQuizView: React.FC<InteractiveQuizViewProps> = ({
           'error'
         );
       } finally {
+        savingAttemptRef.current = false;
         setIsSavingAttempt(false);
       }
     },

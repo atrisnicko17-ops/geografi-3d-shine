@@ -93,6 +93,7 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
   }, [loadMonitoring]);
 
   const handleDownload = async () => {
+    if (downloading) return;
     setDownloading(true);
     try {
       const ok = await adminDownloadBackup();
@@ -108,6 +109,8 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
       } else {
         onToast('err', 'Gagal membuat backup.');
       }
+    } catch (err) {
+      onToast('err', formatFriendlyError(err, 'Gagal membuat backup database.'));
     } finally {
       setDownloading(false);
     }

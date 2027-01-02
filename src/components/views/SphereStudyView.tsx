@@ -98,11 +98,11 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                   <BookOpen className="h-3.5 w-3.5" />
                   {module.babLabel} · Teori &amp; Proses
                 </span>
-                <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#4B5563]">
+                <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-xs font-semibold tracking-wider text-[#4B5563]">
                   FASE E · KELAS H-X · GEOGRAFI
                 </span>
               </div>
-              <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+              <span className="font-mono-data text-xs tracking-wider text-[#6B7280]">
                 0°52&apos;S 131°15&apos;E · OBSERVATORIUM GEOSFER
               </span>
             </div>
@@ -173,7 +173,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                     />
                     {layer.realWorldAppearance && (
                       <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2.5">
-                        <p className="text-[11px] font-semibold text-[#111827] mb-0.5">
+                        <p className="text-xs font-semibold text-[#111827] mb-0.5">
                           Kenampakan Nyata di Lapangan
                         </p>
                         <p className="text-xs leading-relaxed text-[#4B5563]">
@@ -206,11 +206,11 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                   <MapPin className="h-3.5 w-3.5" />
                   {module.babLabel} · Data Fisis &amp; Observasi
                 </span>
-                <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#4B5563]">
+                <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-xs font-semibold tracking-wider text-[#4B5563]">
                   FASE E · KELAS H-X · GEOGRAFI
                 </span>
               </div>
-              <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+              <span className="font-mono-data text-xs tracking-wider text-[#6B7280]">
                 PAPUA BARAT DAYA · NUSANTARA
               </span>
             </div>
@@ -285,13 +285,13 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                   visual={layer.realVisual}
                   accentColor={accent}
                   layerName={layer.name}
-                  priority
+                  priority={idx < 2}
                 />
 
                 <div className="grid grid-cols-2 gap-2">
                   {layer.metrics.map((m, i) => (
                     <div key={i} className="rounded-lg border border-[#111827]/8 bg-[#F7F8FA] p-2.5">
-                      <p className="text-[11px] text-[#6B7280]">{m.label}</p>
+                      <p className="text-xs text-[#6B7280]">{m.label}</p>
                       <p className="font-mono-data text-xs font-semibold text-[#111827] mt-0.5">
                         {m.value}
                       </p>
@@ -335,11 +335,11 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                 <BookOpen className="h-3.5 w-3.5" />
                 {module.babLabel} · Pendalaman &amp; Glosarium
               </span>
-              <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#4B5563]">
+              <span className="font-mono-data rounded-md border border-[#E4E7EC] bg-[#F7F8FA] px-2 py-0.5 text-xs font-semibold tracking-wider text-[#4B5563]">
                 FASE E · KELAS H-X · GEOGRAFI
               </span>
             </div>
-            <span className="font-mono-data text-[10px] tracking-wider text-[#6B7280]">
+            <span className="font-mono-data text-xs tracking-wider text-[#6B7280]">
               MODE BACAAN PENUH · KURIKULUM MERDEKA
             </span>
           </div>
@@ -421,7 +421,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                       <div className="flex items-center justify-between gap-2">
                         <span
                           style={isActive ? { color: accent } : undefined}
-                          className={`text-[11px] font-semibold ${
+                          className={`text-xs font-semibold ${
                             isActive ? '' : 'text-[#6B7280]'
                           }`}
                         >
@@ -685,7 +685,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                     >
                       {group.letter}
                     </span>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {group.items.length} istilah
                     </span>
                   </div>

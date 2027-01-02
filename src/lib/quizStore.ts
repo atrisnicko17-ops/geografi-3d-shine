@@ -240,6 +240,38 @@ export const CLOUDFLARE_QUIZ_API_URL = import.meta.env.DEV
     'https://geosfer-quiz-api.shinehighschool.workers.dev'
   : '';
 
+const QUIZ_REQUEST_TIMEOUT_MS = 15000;
+const ADMIN_SESSION_EXPIRED_EVENT = 'agp:admin-session-expired';
+
+async function fetchQuizWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = QUIZ_REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer =
+    typeof window !== 'undefined' ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    if (timer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(timer);
+    }
+  }
+}
+
+function notifyAdminSessionExpired(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('atlas_geosfer_cf_admin_token_v1');
+      window.localStorage.removeItem('atlas_geosfer_cf_admin_user_v1');
+      window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+    }
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Menyimpan hasil kuis secara lokal terlebih dahulu (instan & offline-safe),
  * lalu mengirim ke Cloudflare D1 (`geosfer-quiz-api`) agar terekap lintas-HP siswa.
@@ -253,7 +285,7 @@ export async function submitQuizAttempt(
   // Utama: kirim ke Cloudflare D1 Worker API (Free-Tier, tanpa batas proyek Supabase)
   try {
     const stuToken =
-      typeof window !== 'undefined'
+      import.meta.env.DEV && typeof window !== 'undefined'
         ? window.localStorage.getItem('antrogeopkn10_student_token') || ''
         : '';
     let stuNisn: string | null = null;
@@ -273,7 +305,7 @@ export async function submitQuizAttempt(
       ? 'pkn'
       : 'geografi';
 
-    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/attempts`, {
+    const res = await fetchQuizWithTimeout(`${CLOUDFLARE_QUIZ_API_URL}/api/attempts`, {
       method: 'POST',
       credentials: 'include',
       headers,
@@ -299,7 +331,7 @@ export async function submitQuizAttempt(
       return { record, syncedRemote: true };
     }
   } catch {
-    // Fallback ke Supabase bila Worker API sedang tidak terjangkau
+    // Tetap aman secara offline — data sudah tersimpan di localStorage
   }
 
   return { record, syncedRemote: false };
@@ -315,9 +347,11 @@ export async function fetchCloudLeaderboard(
   try {
     const params = new URLSearchParams({ limit: String(limit) });
     if (gameId) params.set('gameId', gameId);
-    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/leaderboard?${params.toString()}`);
+    const res = await fetchQuizWithTimeout(
+      `${CLOUDFLARE_QUIZ_API_URL}/api/leaderboard?${params.toString()}`
+    );
     if (!res.ok) return null;
-    const data = (await res.json()) as {
+    const data = (await res.json().catch(() => ({}))) as {
       attempts?: Array<{
         id: string;
         game_id: string;
@@ -362,9 +396,9 @@ export async function fetchCloudLeaderboard(
 export async function syncQuizConfigFromCloud(): Promise<boolean> {
   if (!canUseStorage()) return false;
   try {
-    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/config`);
+    const res = await fetchQuizWithTimeout(`${CLOUDFLARE_QUIZ_API_URL}/api/config`);
     if (!res.ok) return false;
-    const data = (await res.json()) as {
+    const data = (await res.json().catch(() => ({}))) as {
       locks?: Record<string, boolean>;
       overrides?: Record<string, unknown>;
     };
@@ -385,10 +419,10 @@ export async function syncQuizConfigFromCloud(): Promise<boolean> {
 }
 
 /**
- * Mengambil seluruh rekap nilai siswa (khusus Guru terverifikasi via token Supabase).
+ * Mengambil seluruh rekap nilai siswa (khusus Guru terverifikasi via HttpOnly cookie / token dev).
  */
 export async function fetchAdminAttemptsFromCloud(
-  accessToken: string,
+  accessToken: string | null,
   gameId?: string,
   sphere?: SphereQuizCategory
 ): Promise<QuizAttemptRecord[] | null> {
@@ -396,14 +430,21 @@ export async function fetchAdminAttemptsFromCloud(
     const params = new URLSearchParams();
     if (gameId) params.set('gameId', gameId);
     if (sphere) params.set('sphere', sphere);
-    const res = await fetch(
+    const headers: Record<string, string> = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetchQuizWithTimeout(
       `${CLOUDFLARE_QUIZ_API_URL}/api/admin/attempts?${params.toString()}`,
       {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        credentials: 'include',
+        headers,
       }
     );
+    if (res.status === 401) {
+      notifyAdminSessionExpired();
+      return null;
+    }
     if (!res.ok) return null;
-    const data = (await res.json()) as {
+    const data = (await res.json().catch(() => ({}))) as {
       attempts?: Array<{
         id: string;
         game_id: string;
@@ -1060,20 +1101,23 @@ export function getEditableQuestionsForGame(baseGame: QuizGameItem): EditableQui
 
 /**
  * Push seluruh status kunci kuis ke Cloudflare D1 agar sinkron di semua HP siswa.
+ * Menggunakan HttpOnly cookie (`credentials: 'include'`) di produksi dan optional Bearer token di dev.
  */
 export async function pushQuizLocksToCloud(accessToken: string | null): Promise<boolean> {
-  if (!accessToken) return false;
   try {
     const locks = getQuizLocks();
-    const res = await fetch(`${CLOUDFLARE_QUIZ_API_URL}/api/admin/locks`, {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetchQuizWithTimeout(`${CLOUDFLARE_QUIZ_API_URL}/api/admin/locks`, {
       method: 'PUT',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers,
       body: JSON.stringify({ locks }),
     });
+    if (res.status === 401) {
+      notifyAdminSessionExpired();
+      return false;
+    }
     return res.ok;
   } catch {
     return false;
@@ -1087,21 +1131,23 @@ export async function pushQuizOverrideToCloud(
   gameId: string,
   accessToken: string | null
 ): Promise<boolean> {
-  if (!accessToken) return false;
   try {
     const allOverrides = loadQuizOverrides();
-    const res = await fetch(
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetchQuizWithTimeout(
       `${CLOUDFLARE_QUIZ_API_URL}/api/admin/overrides/${encodeURIComponent(gameId)}`,
       {
         method: 'PUT',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers,
         body: JSON.stringify({ override: allOverrides[gameId] ?? {} }),
       }
     );
+    if (res.status === 401) {
+      notifyAdminSessionExpired();
+      return false;
+    }
     return res.ok;
   } catch {
     return false;

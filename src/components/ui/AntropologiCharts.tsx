@@ -34,7 +34,7 @@ const IkubTooltip: React.FC<{ active?: boolean; payload?: CustomTooltipPayload[]
     <div className="max-w-[240px] rounded-xl border border-[#E4E7EC] bg-white px-3 py-2 text-xs shadow-md">
       <p className="font-semibold text-[#111827]">{item.label}</p>
       <p className="mt-0.5 font-bold text-[#B45309] tabular-nums">Skor: {item.score}</p>
-      {item.note ? <p className="mt-1 text-[11px] text-[#4B5563] leading-snug">{item.note}</p> : null}
+      {item.note ? <p className="mt-1 text-xs text-[#4B5563] leading-snug">{item.note}</p> : null}
     </div>
   );
 };
@@ -52,7 +52,7 @@ const SakernasTooltip: React.FC<{ active?: boolean; payload?: CustomTooltipPaylo
         Proporsi: {item.percentage?.toFixed(2)}%
       </p>
       {item.detail ? (
-        <p className="mt-1 text-[11px] text-[#4B5563] leading-snug">{item.detail}</p>
+        <p className="mt-1 text-xs text-[#4B5563] leading-snug">{item.detail}</p>
       ) : null}
     </div>
   );
@@ -70,7 +70,7 @@ export const AntropologiCharts: React.FC = () => {
       {/* Chart 1: IKUB 2025 */}
       <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
         <div>
-          <span className="text-[11px] font-semibold text-[#B45309]">
+          <span className="text-xs font-semibold text-[#B45309]">
             Data Kerukunan Nasional
           </span>
           <h3 className="text-sm sm:text-base font-semibold text-[#111827] mt-0.5">
@@ -114,7 +114,7 @@ export const AntropologiCharts: React.FC = () => {
           </ResponsiveContainer>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3.5 py-2.5 text-[11px] text-[#4B5563] leading-relaxed">
+        <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3.5 py-2.5 text-xs text-[#4B5563] leading-relaxed">
           <strong>Sorotan kunci:</strong> Selisih antara dimensi <em>Toleransi</em> (88,82) dan{' '}
           <em>Kebersamaan</em> (65,49) melampaui 23 poin — mendorong kolaborasi lintas umat yang
           lebih aktif.
@@ -125,7 +125,7 @@ export const AntropologiCharts: React.FC = () => {
       <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span className="text-[11px] font-semibold text-[#B45309]">
+            <span className="text-xs font-semibold text-[#B45309]">
               Diferensiasi Profesi · {ANTROPOLOGI_SAKERNAS_2026.totalWorkersLabel}
             </span>
             <h3 className="text-sm sm:text-base font-semibold text-[#111827] mt-0.5">
@@ -139,7 +139,7 @@ export const AntropologiCharts: React.FC = () => {
             <button
               type="button"
               onClick={() => setSakernasTab('status')}
-              className={`min-h-[30px] rounded-md px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[38px] sm:min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                 sakernasTab === 'status'
                   ? 'bg-white text-[#111827] shadow-xs'
                   : 'text-[#4B5563]'
@@ -150,7 +150,7 @@ export const AntropologiCharts: React.FC = () => {
             <button
               type="button"
               onClick={() => setSakernasTab('sektor')}
-              className={`min-h-[30px] rounded-md px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[38px] sm:min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                 sakernasTab === 'sektor'
                   ? 'bg-white text-[#111827] shadow-xs'
                   : 'text-[#4B5563]'
@@ -195,7 +195,7 @@ export const AntropologiCharts: React.FC = () => {
           {sakernasData.map((seg) => (
             <span
               key={seg.label}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-medium text-[#374151] tabular-nums"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-xs font-medium text-[#374151] tabular-nums"
             >
               <span
                 className="h-2 w-2 rounded-full shrink-0"

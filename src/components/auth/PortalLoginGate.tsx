@@ -79,6 +79,7 @@ export const PortalLoginGate: React.FC<PortalLoginGateProps> = ({
   const guruTabRef = useRef<HTMLButtonElement | null>(null);
 
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Load Cloudflare Turnstile script lazily on login gate with loading/error fallback
@@ -148,8 +149,8 @@ export const PortalLoginGate: React.FC<PortalLoginGateProps> = ({
         s.async = true;
         s.defer = true;
         s.dataset.turnstile = 'true';
-        s.onload = renderWidget;
-        s.onerror = handleScriptError;
+        s.addEventListener('load', renderWidget);
+        s.addEventListener('error', handleScriptError);
         document.head.appendChild(s);
         attachedScript = s;
       } else {
@@ -213,6 +214,7 @@ export const PortalLoginGate: React.FC<PortalLoginGateProps> = ({
 
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || busy) return;
     setErrorMsg(null);
     const cleanNisn = nisn.replace(/\D/g, '').trim();
     const cleanPin = pin.replace(/\D/g, '').trim();
@@ -228,6 +230,7 @@ export const PortalLoginGate: React.FC<PortalLoginGateProps> = ({
       setErrorMsg('Selesaikan verifikasi keamanan terlebih dahulu.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       const res = await loginStudent({ nisn: cleanNisn, pin: cleanPin, turnstileToken });
@@ -241,17 +244,20 @@ export const PortalLoginGate: React.FC<PortalLoginGateProps> = ({
       setErrorMsg(mapFriendlyNetworkError(err, 'Gagal masuk ke portal siswa.'));
       resetWidget();
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   };
 
   const handleTeacherSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || busy) return;
     setErrorMsg(null);
     if (!turnstileToken) {
       setErrorMsg('Selesaikan verifikasi keamanan terlebih dahulu.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       const session = await signInAdmin(email.trim(), password, turnstileToken);
@@ -262,6 +268,7 @@ export const PortalLoginGate: React.FC<PortalLoginGateProps> = ({
       setErrorMsg(mapFriendlyNetworkError(formatted, 'Email atau kata sandi Guru tidak sesuai.'));
       resetWidget();
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   };

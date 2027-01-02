@@ -212,6 +212,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   const [blockQuestions, setBlockQuestions] = useState<AdminBlockTestQuestion[]>([]);
   const [btEditQ, setBtEditQ] = useState<Omit<AdminBlockTestQuestion, 'assignmentId' | 'orderNum'> | null>(null);
   const [btIsNew, setBtIsNew] = useState(false);
+  const [btSaving, setBtSaving] = useState(false);
 
   // Submissions grading
   const [subFilter, setSubFilter] = useState<string>('all');
@@ -292,6 +293,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loginBusy) return;
     setLoginBusy(true);
     setLoginError(null);
     try {
@@ -404,7 +406,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   };
 
   const handleSaveBlockQuestion = async () => {
-    if (!editingBlockTestId || !btEditQ || !btEditQ.prompt.trim()) return;
+    if (!editingBlockTestId || !btEditQ || !btEditQ.prompt.trim() || btSaving) return;
+    setBtSaving(true);
     try {
       if (btIsNew) {
         await addAdminBlockTestQuestion(editingBlockTestId, {
@@ -433,6 +436,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
       showToast('ok', 'Soal Blok Tes disimpan.');
     } catch (err) {
       showToast('err', formatTaskServiceError(err, 'Gagal menyimpan soal Blok Tes.'));
+    } finally {
+      setBtSaving(false);
     }
   };
 
@@ -474,8 +479,13 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   };
 
   const handleSaveGrade = async (sub: StudentSubmissionRecord) => {
-    const num = Number(gradeScore);
+    const trimmed = gradeScore.trim();
+    const num = Number(trimmed);
     const maxPts = assignments.find((a) => a.id === sub.assignmentId)?.totalPoints ?? 100;
+    if (!trimmed || !Number.isFinite(num) || num < 0 || num > maxPts) {
+      showToast('err', `Nilai harus berupa angka antara 0 dan ${maxPts}.`);
+      return;
+    }
     try {
       await gradeStudentSubmission({
         submissionId: sub.id,
@@ -501,6 +511,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pwdBusy) return;
     if (newPwd !== confirmPwd) {
       showToast('err', 'Konfirmasi kata sandi baru tidak cocok.');
       return;
@@ -1269,10 +1280,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                               <div className="flex gap-2">
                                 <button
                                   type="button"
+                                  disabled={btSaving}
                                   onClick={() => void handleSaveBlockQuestion()}
-                                  className="rounded bg-[#111827] px-3 py-1 text-xs font-medium text-white cursor-pointer"
+                                  className="rounded bg-[#111827] px-3 py-1 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                                 >
-                                  Simpan
+                                  {btSaving ? 'Menyimpan...' : 'Simpan'}
                                 </button>
                                 <button
                                   type="button"
@@ -2093,7 +2105,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                     <tbody className="divide-y divide-[#111827]/8">
                       {quizRecapList.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-4 py-8 text-center text-[#6B7280]">
+                          <td colSpan={6} className="px-4 py-8 text-center text-[#6B7280]">
                             Belum ada percobaan kuis yang tersimpan.
                           </td>
                         </tr>

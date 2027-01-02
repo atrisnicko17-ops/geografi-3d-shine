@@ -235,6 +235,12 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
     ]);
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
       if (activeStationIdRef.current) {
         if (e.key === 'Escape') {
           const cur = activeStationIdRef.current;
