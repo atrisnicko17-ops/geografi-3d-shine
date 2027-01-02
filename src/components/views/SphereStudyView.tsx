@@ -31,7 +31,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
     return (
       <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div key={`${module.id}-teori`} className="animate-panel-in mx-auto max-w-[1160px] space-y-6 pb-8">
-          <div className="border-b border-[#111827]/10 pb-4">
+          <div className="border-b border-[#E4E7EC] pb-4">
             <span
               style={{ color: accent, backgroundColor: `${accent}16` }}
               className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
@@ -51,43 +51,68 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
             {module.layers.map((layer, idx) => (
               <article
                 key={layer.id}
-                className="rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-5 space-y-3"
+                className="rounded-2xl border border-[#E4E7EC] bg-white p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      style={{ backgroundColor: accent }}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg font-mono-data text-xs font-semibold text-white"
-                    >
-                      {idx + 1}
-                    </span>
-                    <h3 className="text-base sm:text-lg font-semibold text-[#111827]">
-                      {layer.name}
-                    </h3>
-                  </div>
-                  <span className="font-mono-data text-xs text-[#6B7280] bg-[#F1F3F6] rounded-md px-2.5 py-1">
-                    {layer.rangeLabel}
-                  </span>
-                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px] gap-5 items-start">
+                  {/* Left column: theory explanation */}
+                  <div className="min-w-0 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          style={{ backgroundColor: accent }}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono-data text-xs font-semibold text-white"
+                        >
+                          {idx + 1}
+                        </span>
+                        <h3 className="text-base sm:text-lg font-semibold text-[#111827]">
+                          {layer.name}
+                        </h3>
+                      </div>
+                      <span className="font-mono-data text-xs text-[#6B7280] bg-[#F1F3F6] rounded-md px-2.5 py-1">
+                        {layer.rangeLabel}
+                      </span>
+                    </div>
 
-                <p className="text-sm font-medium text-[#111827]">{layer.summary}</p>
-                <div className="space-y-2">
-                  {layer.theoryDetail.map((p, i) => (
-                    <p key={i} className="text-sm leading-relaxed text-[#4B5563]">
-                      {p}
-                    </p>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-[#111827]/8 flex flex-wrap gap-1.5">
-                  {layer.keyProcesses.map((proc, i) => (
-                    <span
-                      key={i}
-                      style={{ color: accent, backgroundColor: `${accent}12` }}
-                      className="rounded-md px-2.5 py-1 text-xs font-medium"
-                    >
-                      {proc}
-                    </span>
-                  ))}
+                    <p className="text-sm font-medium text-[#111827]">{layer.summary}</p>
+                    <div className="space-y-2">
+                      {layer.theoryDetail.map((p, i) => (
+                        <p key={i} className="text-sm leading-relaxed text-[#4B5563]">
+                          {p}
+                        </p>
+                      ))}
+                    </div>
+                    <div className="pt-2 border-t border-[#E4E7EC] flex flex-wrap gap-1.5">
+                      {layer.keyProcesses.map((proc, i) => (
+                        <span
+                          key={i}
+                          style={{ color: accent, backgroundColor: `${accent}12` }}
+                          className="rounded-md px-2.5 py-1 text-xs font-medium"
+                        >
+                          {proc}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right column: real photograph & field appearance caption */}
+                  <div className="min-w-0 space-y-2.5">
+                    <RealPhotoAnnotatedViewer
+                      visual={layer.realVisual}
+                      accentColor={accent}
+                      layerName={layer.name}
+                      priority={idx < 2}
+                    />
+                    {layer.realWorldAppearance && (
+                      <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2.5">
+                        <p className="text-[11px] font-semibold text-[#111827] mb-0.5">
+                          Kenampakan Nyata di Lapangan
+                        </p>
+                        <p className="text-xs leading-relaxed text-[#4B5563]">
+                          {layer.realWorldAppearance}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

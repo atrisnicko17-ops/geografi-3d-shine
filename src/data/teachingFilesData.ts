@@ -20,6 +20,8 @@ export interface TeachingFileItem {
   countLabel: string;
   url: string;
   isExternal?: boolean;
+  slideCount?: number;
+  slideFolder?: string;
 }
 
 const PPTX_BASE =
@@ -49,6 +51,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '27 slide',
     url: `${PPTX_BASE}/geografi-bab4-litosfer.pptx`,
     isExternal: true,
+    slideCount: 27,
+    slideFolder: '/assets/slides/litosfer',
   },
   {
     id: 'geo-b5-pdf',
@@ -72,6 +76,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '24 slide',
     url: `${PPTX_BASE}/geografi-bab5-atmosfer.pptx`,
     isExternal: true,
+    slideCount: 24,
+    slideFolder: '/assets/slides/atmosfer',
   },
   {
     id: 'geo-b6-pdf',
@@ -95,6 +101,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '24 slide',
     url: `${PPTX_BASE}/geografi-bab6-hidrosfer.pptx`,
     isExternal: true,
+    slideCount: 24,
+    slideFolder: '/assets/slides/hidrosfer',
   },
 
   // ── ANTROPOLOGI H-X (Bab 2–3) ──────────────────────────────────────────────
@@ -120,6 +128,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '13 slide',
     url: `${PPTX_BASE}/antropologi-bab2-ppt.pptx`,
     isExternal: true,
+    slideCount: 13,
+    slideFolder: '/assets/slides/ant-bab2',
   },
   {
     id: 'ant-b3-pdf',
@@ -143,6 +153,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '12 slide',
     url: `${PPTX_BASE}/antropologi-bab3-ppt.pptx`,
     isExternal: true,
+    slideCount: 12,
+    slideFolder: '/assets/slides/ant-bab3',
   },
 
   // ── PENDIDIKAN PANCASILA (PKN) H-X (Bab 3–4) ───────────────────────────────
@@ -168,6 +180,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '15 slide',
     url: `${PPTX_BASE}/pkn-bab3-ppt.pptx`,
     isExternal: true,
+    slideCount: 15,
+    slideFolder: '/assets/slides/pkn-bab3',
   },
   {
     id: 'pkn-b4-pdf',
@@ -191,6 +205,8 @@ export const TEACHING_FILES: TeachingFileItem[] = [
     countLabel: '12 slide',
     url: `${PPTX_BASE}/pkn-bab4-ppt.pptx`,
     isExternal: true,
+    slideCount: 12,
+    slideFolder: '/assets/slides/pkn-bab4',
   },
 ];
 

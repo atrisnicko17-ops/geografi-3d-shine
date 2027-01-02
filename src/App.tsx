@@ -76,6 +76,11 @@ const ReferencesView = lazy(() =>
 const InstitutionsView = lazy(() =>
   import('./components/views/InstitutionsView').then((m) => ({ default: m.InstitutionsView }))
 );
+const SocialInstitutionsView = lazy(() =>
+  import('./components/views/SocialInstitutionsView').then((m) => ({
+    default: m.SocialInstitutionsView,
+  }))
+);
 const VideoLearningView = lazy(() =>
   import('./components/views/VideoLearningView').then((m) => ({ default: m.VideoLearningView }))
 );
@@ -746,7 +751,7 @@ export default function App() {
               <SubjectExplorerView subjectId="antropologi" section="sejarah" />
             )}
             {activeView === 'ant-regulasi' && (
-              <SubjectExplorerView subjectId="antropologi" section="regulasi" />
+              <SocialInstitutionsView subjectId="antropologi" />
             )}
             {activeView === 'ant-referensi' && (
               <SubjectExplorerView subjectId="antropologi" section="referensi" />
@@ -759,7 +764,7 @@ export default function App() {
               <SubjectExplorerView subjectId="pkn" section="sejarah" />
             )}
             {activeView === 'pkn-regulasi' && (
-              <SubjectExplorerView subjectId="pkn" section="regulasi" />
+              <SocialInstitutionsView subjectId="pkn" />
             )}
             {activeView === 'pkn-referensi' && (
               <SubjectExplorerView subjectId="pkn" section="referensi" />

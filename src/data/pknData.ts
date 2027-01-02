@@ -14,6 +14,18 @@ export interface GotongRoyongTradition {
   meaning: string;
   example: string;
   color: string;
+  imageUrl: string;
+  imageAlt: string;
+  photoCredit: string;
+}
+
+export interface PknBab4Visual {
+  environment: 'Sekolah' | 'Masyarakat' | 'Negara';
+  title: string;
+  caption: string;
+  imageUrl: string;
+  imageAlt: string;
+  photoCredit: string;
 }
 
 export interface CitizenshipCase {
@@ -35,6 +47,9 @@ export const PKN_GOTONG_ROYONG_PIN: GotongRoyongTradition[] = [
     meaning: 'Bekerja sama bergiliran secara sukarela tanpa upah pada lahan pertanian atau hajatan.',
     example: 'Warga satu kampung bersama-sama menanam atau memanen padi di ladang tetangga.',
     color: '#B91C1C',
+    imageUrl: '/assets/pkn/marsiadapari-batak.webp',
+    imageAlt: 'Hamparan sawah padi masyarakat Batak di Ronggur Ni Huta, Pulau Samosir, Sumatra Utara',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Sawah Padi Ronggur Ni Huta, Samosir)',
   },
   {
     id: 'gr-sambatan',
@@ -45,6 +60,9 @@ export const PKN_GOTONG_ROYONG_PIN: GotongRoyongTradition[] = [
     meaning: 'Tradisi saling membantu membangun atau memperbaiki rumah tetangga dengan ikhlas.',
     example: 'Tetangga berkumpul menaikkan atap rumah atau membersihkan saluran air desa.',
     color: '#9A6B16',
+    imageUrl: '/assets/pkn/sambatan-jawa.webp',
+    imageAlt: 'Warga bergotong royong memindahkan dan membangun rumah bersama dalam tradisi Sambatan',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Gotong Royong Pindah Rumah)',
   },
   {
     id: 'gr-subak',
@@ -55,6 +73,9 @@ export const PKN_GOTONG_ROYONG_PIN: GotongRoyongTradition[] = [
     meaning: 'Organisasi pengairan sawah berbasis asas harmoni Tri Hita Karana (diakui UNESCO).',
     example: 'Pembagian air irigasi secara adil melalui musyawarah seluruh petani subak.',
     color: '#0D7A6F',
+    imageUrl: '/assets/pkn/subak-bali.webp',
+    imageAlt: 'Sawah terasering Subak Jatiluwih di Tabanan, Bali yang diakui sebagai Warisan Dunia UNESCO',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Subak Jatiluwih, Bali)',
   },
   {
     id: 'gr-mapalus',
@@ -65,6 +86,9 @@ export const PKN_GOTONG_ROYONG_PIN: GotongRoyongTradition[] = [
     meaning: 'Sistem tolong-menolong timbal balik untuk tujuan bersama dan kesejahteraan komunitas.',
     example: 'Kelompok warga bersama membuka kebun, membangun jembatan, atau menjaga duka.',
     color: '#0B6FA4',
+    imageUrl: '/assets/pkn/mapalus-minahasa.webp',
+    imageAlt: 'Lanskap dataran tinggi dan pemukiman agraris Minahasa di Tomohon, Sulawesi Utara',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Dataran Tinggi Minahasa, Tomohon)',
   },
   {
     id: 'gr-bakar-batu',
@@ -75,8 +99,41 @@ export const PKN_GOTONG_ROYONG_PIN: GotongRoyongTradition[] = [
     meaning: 'Tradisi memasak dan berbagi makanan bersama sebagai lambang syukur, perdamaian, dan persatuan.',
     example: 'Seluruh warga membawa hasil kebun, menyusun batu panas, dan makan bersama tanpa sekat.',
     color: '#5C7A4A',
+    imageUrl: '/assets/pkn/bakar-batu-papua.webp',
+    imageAlt: 'Tradisi Bakar Batu (Barapen) masyarakat Papua sebagai simbol syukur dan kebersamaan',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Tradisi Bakar Batu Papua)',
   },
 ];
+
+export const PKN_BAB4_VISUALS: Record<'Sekolah' | 'Masyarakat' | 'Negara', PknBab4Visual> = {
+  Sekolah: {
+    environment: 'Sekolah',
+    title: 'Upacara Bendera & Disiplin Pelajar',
+    caption:
+      'Pelajar mewujudkan kesadaran bela negara melalui upacara bendera, tertib belajar, OSIS, dan saling menghormati di sekolah.',
+    imageUrl: '/assets/pkn/bela-negara-nkri.webp',
+    imageAlt: 'Pelaksanaan upacara bendera Hari Senin di lingkungan sekolah Indonesia',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Upacara Bendera Hari Senin)',
+  },
+  Masyarakat: {
+    environment: 'Masyarakat',
+    title: 'Gotong Royong & Kerukunan Warga',
+    caption:
+      'Partisipasi warga dalam kerja bakti, siskamling, dan saling membantu tetangga memperkokoh ketahanan sosial NKRI.',
+    imageUrl: '/assets/pkn/sambatan-jawa.webp',
+    imageAlt: 'Kebersamaan warga masyarakat Indonesia bergotong royong membantu sesama',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Gotong Royong Masyarakat)',
+  },
+  Negara: {
+    environment: 'Negara',
+    title: 'Kedaulatan Rakyat & Konstitusi NKRI',
+    caption:
+      'Kompleks Gedung MPR/DPR RI melambangkan sistem demokrasi konstitusional berdasarkan Pancasila dan UUD NRI Tahun 1945.',
+    imageUrl: '/assets/pkn/garuda-pancasila.webp',
+    imageAlt: 'Kompleks Gedung MPR dan DPR Republik Indonesia di Jakarta',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 3.0 (Kompleks Gedung MPR/DPR RI)',
+  },
+};
 
 export const PKN_KOENTJARANINGRAT_4_TYPES = [
   { num: 1, title: 'Kegiatan Pertanian', desc: 'Tolong-menolong mengolah sawah, menanam, hingga panen raya secara bergiliran.' },

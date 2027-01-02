@@ -26,6 +26,7 @@ import {
   ANTROPOLOGI_STRATIFICATION_SYSTEMS,
 } from '../../data/antropologiData';
 import {
+  PKN_BAB4_VISUALS,
   PKN_CITIZENSHIP_ENVIRONMENTS,
   PKN_CITIZENSHIP_PRINCIPLES,
   PKN_CONSTITUTION_CASES,
@@ -499,9 +500,11 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
     // PKN EKSPLORASI
     const activePin =
       PKN_GOTONG_ROYONG_PIN.find((p) => p.id === selectedPinId) ?? PKN_GOTONG_ROYONG_PIN[0];
+    const activePinIndex = PKN_GOTONG_ROYONG_PIN.findIndex((p) => p.id === activePin.id);
     const activeEnv =
       PKN_CITIZENSHIP_ENVIRONMENTS.find((e) => e.environment === selectedEnv) ??
       PKN_CITIZENSHIP_ENVIRONMENTS[0];
+    const activeBab4Visual = PKN_BAB4_VISUALS[selectedEnv];
 
     return (
       <div className="h-full overflow-y-auto bg-[#F7F8FA] px-4 sm:px-6 lg:px-8 py-6 pb-24">
@@ -540,24 +543,63 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
           {pknTab === 'bab3' ? (
             <div className="space-y-6">
               <TeachingFilesStrip chapterKey="pkn-bab3" />
-              {/* Interactive Nusantara Gotong Royong Map */}
-              <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
-                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#111827]/12 bg-[#EAF2F6] p-2">
-                  <svg viewBox="0 0 800 450" className="w-full h-full block" role="img" aria-label="Peta tradisi gotong royong Nusantara">
-                    <rect width="800" height="450" fill="#E6F1F5" />
-                    {/* Stylized islands */}
-                    <g fill="#B7CEB9" stroke="#5C7A4A" strokeWidth="2">
-                      <polygon points="72,110 175,180 198,255 155,268 58,155" />
-                      <polygon points="205,280 398,292 405,332 208,320" />
-                      <polygon points="260,108 380,102 402,208 282,216" />
-                      <polygon points="462,122 528,128 538,242 472,250" />
-                      <polygon points="410,305 560,312 560,342 410,335" />
-                      <polygon points="622,185 758,215 765,305 660,295 612,240" />
-                    </g>
-                    <text x="20" y="34" fontSize="15" fontWeight="600" fill="#111827">
-                      Ketuk pin untuk melihat tradisi gotong royong Nusantara
-                    </text>
-                  </svg>
+              {/* Galeri Foto Nyata Gotong Royong Nusantara */}
+              <section className="rounded-2xl border border-[#111827]/10 bg-white p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-semibold text-[#111827]">
+                      Galeri Foto Nyata Gotong Royong Nusantara
+                    </h3>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
+                      Pilih salah satu tradisi di bawah untuk melihat foto nyata, makna budaya, dan contoh penerapannya.
+                    </p>
+                  </div>
+                  <span className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-semibold text-[#374151] tabular-nums">
+                    {activePinIndex + 1} / {PKN_GOTONG_ROYONG_PIN.length} Tradisi
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-5 items-start">
+                  <figure className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#111827]/12 bg-[#111827]">
+                    <img
+                      src={activePin.imageUrl}
+                      alt={activePin.imageAlt}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                    <span
+                      className="absolute left-3.5 top-3.5 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-sm"
+                      style={{ backgroundColor: activePin.color }}
+                    >
+                      {activePin.region}
+                    </span>
+                    <figcaption className="absolute inset-x-0 bottom-0 p-4 text-white space-y-1">
+                      <p className="text-base sm:text-lg font-semibold leading-snug">
+                        {activePin.name}
+                      </p>
+                      <p className="text-[11px] text-white/80 leading-snug">
+                        {activePin.photoCredit}
+                      </p>
+                    </figcaption>
+                  </figure>
+
+                  <div className="rounded-2xl border border-[#E4E7EC] bg-[#F7F8FA] p-5 space-y-3">
+                    <span
+                      className="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold text-white"
+                      style={{ backgroundColor: activePin.color }}
+                    >
+                      {activePin.region}
+                    </span>
+                    <h4 className="text-lg font-semibold text-[#111827]">{activePin.name}</h4>
+                    <p className="text-sm text-[#374151] leading-relaxed">{activePin.meaning}</p>
+                    <p className="rounded-xl border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#374151] leading-relaxed">
+                      <strong>Contoh nyata:</strong> {activePin.example}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 5 Interactive Real-Photo Thumbnail Selector Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                   {PKN_GOTONG_ROYONG_PIN.map((pin) => {
                     const isSel = pin.id === activePin.id;
                     return (
@@ -565,35 +607,40 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         key={pin.id}
                         type="button"
                         onClick={() => setSelectedPinId(pin.id)}
-                        className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white px-2.5 py-1 text-[11px] font-semibold text-white shadow cursor-pointer transition-transform ${
-                          isSel ? 'scale-110 ring-2 ring-[#111827]' : 'hover:scale-105'
+                        aria-pressed={isSel}
+                        className={`group overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                          isSel
+                            ? 'border-[#111827] bg-[#111827] text-white shadow-sm ring-2 ring-[#111827]/20'
+                            : 'border-[#E4E7EC] bg-white text-[#111827] hover:border-[#111827]/35'
                         }`}
-                        style={{
-                          left: `${pin.xPercent}%`,
-                          top: `${pin.yPercent}%`,
-                          backgroundColor: pin.color,
-                        }}
                       >
-                        {pin.name}
+                        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#E4E7EC]">
+                          <img
+                            src={pin.imageUrl}
+                            alt={pin.imageAlt}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <span
+                            className="absolute left-2 top-2 h-2 w-2 rounded-full ring-2 ring-white"
+                            style={{ backgroundColor: pin.color }}
+                          />
+                        </div>
+                        <div className="p-2.5 space-y-0.5">
+                          <p className="text-xs font-semibold truncate">{pin.name}</p>
+                          <p
+                            className={`text-[10px] truncate ${
+                              isSel ? 'text-white/75' : 'text-[#6B7280]'
+                            }`}
+                          >
+                            {pin.region}
+                          </p>
+                        </div>
                       </button>
                     );
                   })}
                 </div>
-
-                <div className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-3">
-                  <span
-                    className="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold text-white"
-                    style={{ backgroundColor: activePin.color }}
-                  >
-                    {activePin.region}
-                  </span>
-                  <h3 className="text-lg font-semibold text-[#111827]">{activePin.name}</h3>
-                  <p className="text-sm text-[#374151] leading-relaxed">{activePin.meaning}</p>
-                  <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
-                    <strong>Contoh nyata:</strong> {activePin.example}
-                  </p>
-                </div>
-              </div>
+              </section>
 
               {/* 4 Types Koentjaraningrat */}
               <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -702,6 +749,43 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                         {env}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Real Photo Visual Banner for Selected Bab 4 Environment */}
+                <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-4 items-stretch">
+                  <figure className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-[#111827]/12 bg-[#111827]">
+                    <img
+                      src={activeBab4Visual.imageUrl}
+                      alt={activeBab4Visual.imageAlt}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                    <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-[#BE123C] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+                      Lingkungan {activeBab4Visual.environment}
+                    </span>
+                    <figcaption className="absolute inset-x-0 bottom-0 p-3.5 text-white space-y-0.5">
+                      <p className="text-sm sm:text-base font-semibold leading-snug">
+                        {activeBab4Visual.title}
+                      </p>
+                      <p className="text-[11px] text-white/80">{activeBab4Visual.photoCredit}</p>
+                    </figcaption>
+                  </figure>
+                  <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-4 flex flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold text-[#BE123C]">
+                        Konteks Nyata · {activeBab4Visual.environment}
+                      </span>
+                      <h4 className="text-sm sm:text-base font-semibold text-[#111827]">
+                        {activeBab4Visual.title}
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
+                        {activeBab4Visual.caption}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#E4E7EC] bg-white px-3 py-2 text-xs text-[#374151]">
+                      <strong>Dasar konstitusi:</strong> {activeEnv.constitutionRef}
+                    </div>
                   </div>
                 </div>
 
@@ -978,9 +1062,9 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
             />
           </div>
 
-          {/* Accordion Facts */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {filteredFacts.map((f) => {
+          {/* Accordion Facts — independent vertical columns on md+ to prevent sibling stretch */}
+          {(() => {
+            const renderFactCard = (f: (typeof filteredFacts)[number]) => {
               const isOpen = Boolean(openFactIds[f.id]);
               return (
                 <div
@@ -990,6 +1074,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => toggleFact(f.id)}
+                    aria-expanded={isOpen}
                     className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F9F9F6] cursor-pointer"
                   >
                     <div className="min-w-0">
@@ -1019,8 +1104,27 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   ) : null}
                 </div>
               );
-            })}
-          </div>
+            };
+
+            const leftColumn = filteredFacts.filter((_, idx) => idx % 2 === 0);
+            const rightColumn = filteredFacts.filter((_, idx) => idx % 2 === 1);
+
+            return (
+              <>
+                <div className="flex flex-col gap-3 md:hidden">
+                  {filteredFacts.map(renderFactCard)}
+                </div>
+                <div className="hidden md:grid md:grid-cols-2 gap-3 items-start">
+                  <div className="flex flex-col gap-3">
+                    {leftColumn.map(renderFactCard)}
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    {rightColumn.map(renderFactCard)}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
     );
