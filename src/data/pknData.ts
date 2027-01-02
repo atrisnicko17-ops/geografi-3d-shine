@@ -110,10 +110,10 @@ export const PKN_BAB4_VISUALS: Record<'Sekolah' | 'Masyarakat' | 'Negara', PknBa
     environment: 'Sekolah',
     title: 'Upacara Bendera & Disiplin Pelajar',
     caption:
-      'Pelajar mewujudkan kesadaran bela negara melalui upacara bendera, tertib belajar, OSIS, dan saling menghormati di sekolah.',
-    imageUrl: '/assets/pkn/bela-negara-nkri.webp',
-    imageAlt: 'Pelaksanaan upacara bendera Hari Senin di lingkungan sekolah Indonesia',
-    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Upacara Bendera Hari Senin)',
+      'Pelajar SMA Shine High School mewujudkan kesadaran bela negara melalui upacara bendera, tertib belajar, OSIS, dan saling menghormati di sekolah.',
+    imageUrl: '/assets/school/upacara-shine.webp',
+    imageAlt: 'Pelaksanaan upacara bendera siswa SMA Shine High School di lapangan sekolah',
+    photoCredit: 'Dokumentasi SMA Shine High School',
   },
   Masyarakat: {
     environment: 'Masyarakat',
