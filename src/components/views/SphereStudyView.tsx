@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -11,6 +11,9 @@ import {
 import type { SphereCurriculumModule } from '../../types/geosfer';
 import { RealPhotoAnnotatedViewer } from '../ui/RealPhotoAnnotatedViewer';
 import { TeachingFilesStrip } from '../ui/TeachingFilesStrip';
+
+const ExplorePapuaMap = lazy(() => import('./ExplorePapuaMap'));
+const SorongClimateChart = lazy(() => import('../ui/SorongClimateChart'));
 
 export interface SphereStudyViewProps {
   module: SphereCurriculumModule;
@@ -201,6 +204,28 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                   : 'DAS Sungai Remu di Kota Sorong memperlihatkan hubungan langsung hulu–hilir antara tutupan vegetasi perbukitan, drainase kota, dan genangan banjir. Di wilayah pesisir, Selat Sele–Raja Ampat menjadi kawasan mangrove dan zona neritik strategis ALKI III.'}
             </p>
           </section>
+
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-6 text-center text-xs text-[#6B7280]">
+                Memuat peta interaktif Papua Barat Daya...
+              </div>
+            }
+          >
+            <ExplorePapuaMap />
+          </Suspense>
+
+          {module.id === 'atmosfer' && (
+            <Suspense
+              fallback={
+                <div className="rounded-2xl border border-[#E4E7EC] bg-white p-6 text-center text-xs text-[#6B7280]">
+                  Memuat klimogram iklim Kota Sorong...
+                </div>
+              }
+            >
+              <SorongClimateChart />
+            </Suspense>
+          )}
 
           <TeachingFilesStrip chapterKey={module.id} />
 

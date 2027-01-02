@@ -1,11 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   Calendar as CalendarIcon,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Gamepad2,
   Lock,
+  PlayCircle,
   Plus,
   ShieldCheck,
   Trash2,
@@ -16,9 +20,20 @@ import {
   type CalendarEventItem,
   type LearningProgressItem,
   type StudentAccountProfile,
+  type StudentActivityRow,
+  type StudentQuizHistoryItem,
   type SubjectId,
 } from '../../types/portal';
 import { CLASS_X_NAME, CLASS_X_TIMETABLE } from '../../data/classScheduleData';
+import { fetchStudentMe } from '../../services/portalService';
+import {
+  getAllQuizGames,
+  getSubjectFromSphereCategory,
+  SPHERE_QUIZ_META,
+  type QuizGameItem,
+  type SphereQuizCategory,
+} from '../../data/quizGamesData';
+import type { AppViewId } from '../layout/ObservatorySidebar';
 
 export interface PortalHomeViewProps {
   mode?: 'beranda' | 'jadwal' | 'kalender';
@@ -28,6 +43,8 @@ export interface PortalHomeViewProps {
   studentProfile: StudentAccountProfile | null;
   onOpenSubject: (subjectId: SubjectId) => void;
   onOpenProfile: () => void;
+  onJumpToRoute?: (view: AppViewId, subId?: string, subject?: SubjectId) => void;
+  onOpenQuiz?: (subjectId: SubjectId, sphere?: SphereQuizCategory) => void;
   onAddPersonalEvent: (payload: {
     subjectId: 'all' | SubjectId;
     title: string;
@@ -104,9 +121,94 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
   studentProfile,
   onOpenSubject,
   onOpenProfile,
+  onJumpToRoute,
+  onOpenQuiz,
   onAddPersonalEvent,
   onDeletePersonalEvent,
 }) => {
+  const [activityHistory, setActivityHistory] = useState<StudentActivityRow[]>([]);
+  const [quizHistory, setQuizHistory] = useState<StudentQuizHistoryItem[]>([]);
+  const [studentDashLoading, setStudentDashLoading] = useState<boolean>(false);
+
+  // Fetch student activity & quiz history once when student is logged in on beranda
+  useEffect(() => {
+    if (!studentProfile || mode !== 'beranda') return;
+    let active = true;
+    setStudentDashLoading(true);
+    void fetchStudentMe()
+      .then((res) => {
+        if (!active || !res) return;
+        setActivityHistory(res.activityHistory ?? []);
+        setQuizHistory(res.quizHistory ?? []);
+      })
+      .finally(() => {
+        if (active) setStudentDashLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [studentProfile?.nisn, mode]);
+
+  const latestActivity = useMemo<StudentActivityRow | null>(() => {
+    if (activityHistory.length === 0) return null;
+    return [...activityHistory].sort((a, b) =>
+      (b.last_seen_at || '').localeCompare(a.last_seen_at || '')
+    )[0] ?? null;
+  }, [activityHistory]);
+
+  const unplayedQuizzes = useMemo<Array<{ game: QuizGameItem; subjectId: SubjectId }>>(() => {
+    const playedIds = new Set(quizHistory.map((q) => q.game_id));
+    const allUnplayed = getAllQuizGames()
+      .filter((g) => !playedIds.has(g.id))
+      .map((game) => ({ game, subjectId: getSubjectFromSphereCategory(game.sphere) }));
+
+    // Balance up to 3 unplayed quizzes across Geografi, Antropologi, PKN first
+    const picked: Array<{ game: QuizGameItem; subjectId: SubjectId }> = [];
+    const pickedIds = new Set<string>();
+    const subjectOrder: SubjectId[] = ['geografi', 'antropologi', 'pkn'];
+
+    for (const sid of subjectOrder) {
+      const match = allUnplayed.find((item) => item.subjectId === sid && !pickedIds.has(item.game.id));
+      if (match) {
+        picked.push(match);
+        pickedIds.add(match.game.id);
+      }
+    }
+    for (const item of allUnplayed) {
+      if (picked.length >= 3) break;
+      if (!pickedIds.has(item.game.id)) {
+        picked.push(item);
+        pickedIds.add(item.game.id);
+      }
+    }
+    return picked.slice(0, 3);
+  }, [quizHistory]);
+
+  const handleResumeActivity = (row: StudentActivityRow) => {
+    if (!onJumpToRoute) {
+      onOpenSubject(row.subject_id);
+      return;
+    }
+    if (row.activity_type === 'video') {
+      onJumpToRoute('video', row.item_id, row.subject_id);
+      return;
+    }
+    const validMaterialViews = new Set<AppViewId>([
+      'litosfer',
+      'atmosfer',
+      'hidrosfer',
+      'sejarah',
+      'ant-eksplorasi',
+      'ant-sejarah',
+      'pkn-eksplorasi',
+      'pkn-sejarah',
+    ]);
+    if (validMaterialViews.has(row.item_id as AppViewId)) {
+      onJumpToRoute(row.item_id as AppViewId, undefined, row.subject_id);
+    } else {
+      onOpenSubject(row.subject_id);
+    }
+  };
   const [calCursor, setCalCursor] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -644,6 +746,203 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               </p>
             </div>
           </div>
+
+          {/* Interactive Student Dashboard (Paket A1: Resume Last Opened + Unplayed Quizzes) */}
+          {studentProfile && (
+            <section
+              aria-label="Dasbor belajar pribadi"
+              className="grid grid-cols-1 lg:grid-cols-[1fr_1.35fr] gap-4 items-stretch"
+            >
+              {/* Lanjutkan Terakhir Dibuka */}
+              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-[#111827]">
+                      Lanjutkan Terakhir Dibuka
+                    </h2>
+                    {latestActivity ? (
+                      <span
+                        className="inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
+                        style={{
+                          backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
+                          color: SUBJECT_META[latestActivity.subject_id].ink,
+                        }}
+                      >
+                        {SUBJECT_META[latestActivity.subject_id].shortName}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {studentDashLoading ? (
+                    <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 text-xs text-[#6B7280]">
+                      Memuat aktivitas terakhir...
+                    </div>
+                  ) : latestActivity ? (
+                    <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-3">
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                          style={{
+                            backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
+                            color: SUBJECT_META[latestActivity.subject_id].ink,
+                          }}
+                        >
+                          {latestActivity.activity_type === 'video' ? (
+                            <PlayCircle className="h-4 w-4" />
+                          ) : (
+                            <BookOpen className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-[#6B7280]">
+                            {latestActivity.activity_type === 'video'
+                              ? 'Video Pembelajaran'
+                              : 'Materi Ajar'}
+                          </p>
+                          <p className="text-sm font-semibold text-[#111827] leading-snug">
+                            {latestActivity.item_title}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#4B5563]">Progres baca/tonton</span>
+                          <span
+                            className="font-semibold tabular-nums"
+                            style={{ color: SUBJECT_META[latestActivity.subject_id].ink }}
+                          >
+                            {Math.min(100, Math.max(0, Math.round(latestActivity.progress_pct)))}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
+                          <div
+                            className="h-full rounded-full transition-[width] duration-300"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, Math.round(latestActivity.progress_pct)))}%`,
+                              backgroundColor: SUBJECT_META[latestActivity.subject_id].accent,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-2.5">
+                      <p className="text-xs leading-relaxed text-[#4B5563]">
+                        Belum ada materi atau video yang dibuka. Pilih salah satu mata pelajaran untuk memulai catatan progresmu:
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(['geografi', 'antropologi', 'pkn'] as SubjectId[]).map((sid) => {
+                          const sm = SUBJECT_META[sid];
+                          return (
+                            <button
+                              key={sid}
+                              type="button"
+                              onClick={() => onOpenSubject(sid)}
+                              style={{
+                                borderColor: sm.border,
+                                backgroundColor: sm.softBg,
+                                color: sm.ink,
+                              }}
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                            >
+                              <span>{sm.shortName}</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {latestActivity ? (
+                  <button
+                    type="button"
+                    onClick={() => handleResumeActivity(latestActivity)}
+                    style={{ backgroundColor: SUBJECT_META[latestActivity.subject_id].accent }}
+                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    <span>Lanjutkan Sekarang</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+
+              {/* Kuis yang Belum Dikerjakan */}
+              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Gamepad2 className="h-4 w-4 text-[#4B5563]" />
+                    <h2 className="text-sm font-semibold text-[#111827]">
+                      Kuis yang Belum Dikerjakan
+                    </h2>
+                  </div>
+                  <span className="text-[11px] text-[#6B7280] tabular-nums">
+                    {quizHistory.length} selesai
+                  </span>
+                </div>
+
+                {studentDashLoading ? (
+                  <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 text-xs text-[#6B7280]">
+                    Menyiapkan rekomendasi kuis...
+                  </div>
+                ) : unplayedQuizzes.length === 0 ? (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-4 text-xs text-[#166534]">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>Semua kuis interaktif pada 3 mata pelajaran sudah kamu selesaikan!</span>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {unplayedQuizzes.map(({ game, subjectId }) => {
+                      const sm = SUBJECT_META[subjectId];
+                      const sphereMeta = SPHERE_QUIZ_META[game.sphere];
+                      return (
+                        <div
+                          key={game.id}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2.5"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold"
+                                style={{ backgroundColor: sm.softBg, color: sm.ink }}
+                              >
+                                {sm.shortName}
+                              </span>
+                              <span className="text-[10.5px] text-[#6B7280]">
+                                {sphereMeta.label} · {game.questionCount} soal · ~{game.estimatedMinutes} mnt
+                              </span>
+                            </div>
+                            <p className="truncate text-xs sm:text-sm font-semibold text-[#111827]">
+                              {game.title}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onOpenQuiz) {
+                                onOpenQuiz(subjectId, game.sphere);
+                              } else if (onJumpToRoute) {
+                                onJumpToRoute('kuis', game.sphere, subjectId);
+                              } else {
+                                onOpenSubject(subjectId);
+                              }
+                            }}
+                            style={{ borderColor: sm.border, color: sm.ink }}
+                            className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-3 text-xs font-semibold hover:bg-[#ECEFF3] transition-colors cursor-pointer"
+                          >
+                            <span>Mulai Kuis</span>
+                            <ArrowRight className="h-3.5 w-3.5" style={{ color: sm.accent }} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Compact Weekly Schedule Strip (H-X.xlsx: 3 subjects only) */}
           <section className="space-y-2.5">

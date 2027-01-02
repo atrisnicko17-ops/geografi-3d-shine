@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -9,13 +9,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  ANTROPOLOGI_CULTURAL_GALLERY,
   ANTROPOLOGI_DIFF_FORMS,
   ANTROPOLOGI_ETHICS_GUIDE,
   ANTROPOLOGI_FACTS,
   ANTROPOLOGI_GLOSSARY,
   ANTROPOLOGI_HISTORY_TIMELINE,
   ANTROPOLOGI_IDENTITY_PATHOLOGY,
-  ANTROPOLOGI_IKUB_2025,
   ANTROPOLOGI_INSTITUTIONS,
   ANTROPOLOGI_KINSHIP_TABLE,
   ANTROPOLOGI_PERSPECTIVES,
@@ -24,6 +24,7 @@ import {
   ANTROPOLOGI_STRAT_CLASSIFICATIONS,
   ANTROPOLOGI_STRAT_ERAS,
   ANTROPOLOGI_STRATIFICATION_SYSTEMS,
+  type CulturalGalleryCategory,
 } from '../../data/antropologiData';
 import {
   PKN_BAB4_VISUALS,
@@ -46,6 +47,8 @@ import {
 } from '../../data/pknData';
 import { TeachingFilesStrip } from '../ui/TeachingFilesStrip';
 import type { SubjectId } from '../../types/portal';
+
+const AntropologiCharts = React.lazy(() => import('../ui/AntropologiCharts'));
 
 export type SubjectSubSection = 'eksplorasi' | 'sejarah' | 'regulasi' | 'referensi';
 
@@ -75,6 +78,10 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
   const [openFactIds, setOpenFactIds] = useState<Record<string, boolean>>({});
   const [refFilter, setRefFilter] = useState<'all' | 'c1' | 'c2' | 'lintas'>('all');
   const [refSearch, setRefSearch] = useState('');
+  const [galleryFilter, setGalleryFilter] = useState<'Semua' | CulturalGalleryCategory>('Semua');
+  const [selectedGalleryId, setSelectedGalleryId] = useState<string>(
+    ANTROPOLOGI_CULTURAL_GALLERY[0].id
+  );
 
   const facts = isAntro ? ANTROPOLOGI_FACTS : PKN_FACTS;
   const timeline = isAntro ? ANTROPOLOGI_HISTORY_TIMELINE : PKN_HISTORY_TIMELINE;
@@ -159,6 +166,16 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
     };
   }, [glossaryQuery, glossaryLetter]);
 
+  const filteredGallery = useMemo(() => {
+    if (galleryFilter === 'Semua') return ANTROPOLOGI_CULTURAL_GALLERY;
+    return ANTROPOLOGI_CULTURAL_GALLERY.filter((item) => item.category.includes(galleryFilter));
+  }, [galleryFilter]);
+
+  const activeGalleryItem =
+    filteredGallery.find((item) => item.id === selectedGalleryId) ??
+    filteredGallery[0] ??
+    ANTROPOLOGI_CULTURAL_GALLERY[0];
+
   const toggleFact = (id: string) => {
     setOpenFactIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
@@ -232,67 +249,172 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                   ))}
                 </div>
 
-                {/* Kinship Matrix + IKUB 2025 Chart */}
-                <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5">
-                  <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-3 overflow-x-auto">
-                    <h3 className="text-sm font-semibold text-[#111827]">
-                      Perbandingan 3 Sistem Kekerabatan Setara
-                    </h3>
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#111827]/10 text-[#6B7280]">
-                          <th className="py-2 pr-3 font-medium">Sistem</th>
-                          <th className="py-2 pr-3 font-medium">Garis</th>
-                          <th className="py-2 font-medium">Contoh di Indonesia</th>
+                {/* Kinship Matrix */}
+                <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-3 overflow-x-auto">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
+                    Perbandingan 3 Sistem Kekerabatan Setara
+                  </h3>
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#111827]/10 text-[#6B7280]">
+                        <th className="py-2 pr-3 font-medium">Sistem</th>
+                        <th className="py-2 pr-3 font-medium">Garis</th>
+                        <th className="py-2 font-medium">Contoh di Indonesia</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#111827]/8">
+                      {ANTROPOLOGI_KINSHIP_TABLE.map((row) => (
+                        <tr key={row.system}>
+                          <td className="py-3 pr-3 font-semibold text-[#111827] align-top">
+                            {row.system}
+                          </td>
+                          <td className="py-3 pr-3 text-[#374151] align-top">
+                            <p>{row.lineage}</p>
+                            <p className="mt-1 text-[11px] text-[#6B7280]">{row.rules}</p>
+                          </td>
+                          <td className="py-3 text-[#374151] align-top">{row.examples}</td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#111827]/8">
-                        {ANTROPOLOGI_KINSHIP_TABLE.map((row) => (
-                          <tr key={row.system}>
-                            <td className="py-3 pr-3 font-semibold text-[#111827] align-top">
-                              {row.system}
-                            </td>
-                            <td className="py-3 pr-3 text-[#374151] align-top">
-                              <p>{row.lineage}</p>
-                              <p className="mt-1 text-[11px] text-[#6B7280]">{row.rules}</p>
-                            </td>
-                            <td className="py-3 text-[#374151] align-top">{row.examples}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </section>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
 
-                  <section className="rounded-2xl border border-[#111827]/10 bg-white p-5 space-y-4">
+                {/* Interactive Recharts: IKUB 2025 & Sakernas BPS 2026 */}
+                <Suspense
+                  fallback={
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                      <div className="h-[320px] rounded-2xl border border-[#E4E7EC] bg-white animate-pulse" />
+                      <div className="h-[320px] rounded-2xl border border-[#E4E7EC] bg-white animate-pulse" />
+                    </div>
+                  }
+                >
+                  <AntropologiCharts />
+                </Suspense>
+
+                {/* Galeri Budaya Digital Papua & Nusantara */}
+                <section className="rounded-2xl border border-[#FDE68A] bg-white p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#111827]">
-                        Indeks Kerukunan Umat Beragama (IKUB) 2025
+                      <h3 className="text-base font-semibold text-[#111827]">
+                        Galeri Budaya Digital Papua &amp; Nusantara
                       </h3>
                       <p className="text-xs text-[#6B7280] mt-0.5">
-                        Sumber: Kementerian Agama RI — selisih Toleransi vs Kebersamaan mencapai &gt;23 poin.
+                        Eksplorasi foto nyata warisan budaya takbenda, arsitektur adat, dan konteks sosial-kekerabatannya.
                       </p>
                     </div>
-                    <div className="space-y-3">
-                      {ANTROPOLOGI_IKUB_2025.map((bar) => (
-                        <div key={bar.label} className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-[#111827]">{bar.label}</span>
-                            <span className="font-semibold tabular-nums" style={{ color: bar.color }}>
-                              {bar.score}
-                            </span>
-                          </div>
-                          <div className="h-2.5 w-full rounded-full bg-[#F1F3F6] overflow-hidden">
-                            <div
-                              className="h-full rounded-full"
-                              style={{ width: `${bar.score}%`, backgroundColor: bar.color }}
-                            />
-                          </div>
-                          <p className="text-[11px] text-[#6B7280]">{bar.note}</p>
-                        </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(['Semua', 'Papua', 'Nusantara', 'Warisan UNESCO'] as const).map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setGalleryFilter(cat)}
+                          aria-pressed={galleryFilter === cat}
+                          className={`min-h-[34px] rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                            galleryFilter === cat
+                              ? 'border-[#B45309] bg-[#B45309] text-white'
+                              : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:border-[#B45309]/40'
+                          }`}
+                        >
+                          {cat}
+                        </button>
                       ))}
                     </div>
-                  </section>
-                </div>
+                  </div>
+
+                  {/* Active Cultural Showcase */}
+                  <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
+                    <figure className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#111827]/12 bg-[#111827]">
+                      <img
+                        src={activeGalleryItem.imageUrl}
+                        alt={activeGalleryItem.imageAlt}
+                        className="h-full w-full object-cover"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                      <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
+                        <span className="inline-flex items-center rounded-full bg-[#B45309] px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
+                          {activeGalleryItem.region}
+                        </span>
+                        {activeGalleryItem.category.includes('Warisan UNESCO') ? (
+                          <span className="inline-flex items-center rounded-full bg-[#111827]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-200 backdrop-blur-xs">
+                            Warisan UNESCO
+                          </span>
+                        ) : null}
+                      </div>
+                      <figcaption className="absolute inset-x-0 bottom-0 p-4 text-white space-y-1">
+                        <p className="text-base sm:text-lg font-semibold leading-snug">
+                          {activeGalleryItem.title}
+                        </p>
+                        <p className="text-[11px] text-white/80 leading-snug">
+                          {activeGalleryItem.photoCredit}
+                        </p>
+                      </figcaption>
+                    </figure>
+
+                    <div className="rounded-2xl border border-[#E4E7EC] bg-[#F7F8FA] p-5 space-y-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {activeGalleryItem.category.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      <h4 className="text-lg font-semibold text-[#111827]">
+                        {activeGalleryItem.title}
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#374151] leading-relaxed">
+                        {activeGalleryItem.summary}
+                      </p>
+                      <div className="rounded-xl border border-[#E4E7EC] bg-white px-3.5 py-2.5 text-xs sm:text-sm text-[#374151] leading-relaxed">
+                        <strong>Makna &amp; Konteks Sosial:</strong> {activeGalleryItem.socialContext}
+                      </div>
+                      <p className="text-[11px] font-medium text-[#6B7280]">
+                        Sumber: {activeGalleryItem.sourceLabel}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Interactive Real-Photo Selector Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {filteredGallery.map((item) => {
+                      const isSel = item.id === activeGalleryItem.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedGalleryId(item.id)}
+                          aria-pressed={isSel}
+                          className={`group overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                            isSel
+                              ? 'border-[#B45309] bg-[#111827] text-white shadow-sm ring-2 ring-[#B45309]/25'
+                              : 'border-[#E4E7EC] bg-white text-[#111827] hover:border-[#B45309]/45'
+                          }`}
+                        >
+                          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#E4E7EC]">
+                            <img
+                              src={item.imageUrl}
+                              alt={item.imageAlt}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </div>
+                          <div className="p-2.5 space-y-0.5">
+                            <p className="text-xs font-semibold truncate">{item.title}</p>
+                            <p
+                              className={`text-[10px] truncate ${
+                                isSel ? 'text-white/75' : 'text-[#6B7280]'
+                              }`}
+                            >
+                              {item.region}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
 
                 {/* Rantai Patologi Identitas & Perspektif Antropologis (Materi Ajar Bab 2 PDF) */}
                 <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">

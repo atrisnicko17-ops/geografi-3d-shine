@@ -670,6 +670,10 @@ export default function App() {
                 studentProfile={studentProfile}
                 onOpenSubject={handleOpenSubjectMaterial}
                 onOpenProfile={() => handleSelectRoute(isTeacher ? 'pengaturan' : 'profil')}
+                onJumpToRoute={handleSelectRoute}
+                onOpenQuiz={(subjectId, sphere) =>
+                  handleSelectRoute('kuis', sphere ?? DEFAULT_QUIZ_SPHERE[subjectId], subjectId)
+                }
                 onAddPersonalEvent={handleAddPersonalEvent}
                 onDeletePersonalEvent={handleDeletePersonalEvent}
               />

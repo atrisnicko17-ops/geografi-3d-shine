@@ -427,3 +427,162 @@ export const ANTROPOLOGI_ETHICS_GUIDE: AntropologiEthicsStep[] = [
     avoidAction: 'Mengubah isi ucapan narasumber demi mendukung hipotesis tugas pribadi.',
   },
 ];
+
+export type CulturalGalleryCategory = 'Papua' | 'Nusantara' | 'Warisan UNESCO';
+
+export interface CulturalGalleryItem {
+  id: string;
+  title: string;
+  region: string;
+  category: CulturalGalleryCategory[];
+  imageUrl: string;
+  imageAlt: string;
+  photoCredit: string;
+  summary: string;
+  socialContext: string;
+  sourceLabel: string;
+}
+
+export const ANTROPOLOGI_CULTURAL_GALLERY: CulturalGalleryItem[] = [
+  {
+    id: 'cg-noken',
+    title: 'Noken Papua',
+    region: 'Papua & Papua Barat Daya',
+    category: ['Papua', 'Warisan UNESCO'],
+    imageUrl: '/assets/budaya/noken-papua.webp',
+    imageAlt: 'Tas anyaman tradisional Noken Papua dari serat kulit kayu alami',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 3.0 (Noken Papua)',
+    summary:
+      'Tas rajut tradisional berbahan serat kulit kayu yang disandang di kepala oleh masyarakat Papua; ditetapkan sebagai Warisan Budaya Takbenda UNESCO sejak 2012.',
+    socialContext:
+      'Melambangkan kesuburan, kedewasaan sosial, serta peran sentral mama-mama Papua dalam ekonomi keluarga dan solidaritas komunitas di Pasar Remu Sorong hingga pegunungan.',
+    sourceLabel: 'UNESCO Intangible Cultural Heritage (2012)',
+  },
+  {
+    id: 'cg-honai',
+    title: 'Rumah Adat Honai',
+    region: 'Pegunungan Tengah Papua',
+    category: ['Papua'],
+    imageUrl: '/assets/budaya/rumah-honai-papua.webp',
+    imageAlt: 'Rumah adat Honai beratap jerami berbentuk bundar di pegunungan Papua',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Honai House Papua)',
+    summary:
+      'Arsitektur bundar berdinding kayu dan beratap ilalang tebal yang dirancang menjaga kehangatan suhu di dataran tinggi Papua.',
+    socialContext:
+      'Ruang transmisi nilai adat, musyawarah klan, dan pembagian peran sosial yang terstruktur antara rumah laki-laki (Honai) dan rumah perempuan (Ebeai).',
+    sourceLabel: 'Kemendikbudristek · Warisan Budaya Takbenda RI',
+  },
+  {
+    id: 'cg-rumah-gadang',
+    title: 'Rumah Gadang Minangkabau',
+    region: 'Sumatra Barat',
+    category: ['Nusantara'],
+    imageUrl: '/assets/budaya/rumah-gadang-minang.webp',
+    imageAlt: 'Rumah Gadang Minangkabau beratap gonjong melengkung khas Sumatra Barat',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 3.0 (Rumah Gadang)',
+    summary:
+      'Rumah adat beratap gonjong yang menjadi pusat kehidupan keluarga besar matrilineal masyarakat Minangkabau.',
+    socialContext:
+      'Contoh nyata diferensiasi sistem kekerabatan setara di Indonesia: garis keturunan dan pewarisan harta pusaka tinggi (termasuk Rumah Gadang) diturunkan melalui pihak ibu (Bundo Kanduang).',
+    sourceLabel: 'Kementerian Kebudayaan RI · Sistem Kekerabatan Matrilineal',
+  },
+  {
+    id: 'cg-batik',
+    title: 'Batik Nusantara',
+    region: 'Jawa & Nusantara',
+    category: ['Nusantara', 'Warisan UNESCO'],
+    imageUrl: '/assets/budaya/batik-nusantara.webp',
+    imageAlt: 'Perajin batik menulis motif dengan canting malam di Trusmi, Cirebon',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Batik Artisan Trusmi Cirebon)',
+    summary:
+      'Karya seni tekstil perintang warna menggunakan canting dan malam yang diakui UNESCO sebagai Masterpiece of Oral and Intangible Heritage of Humanity sejak 2009.',
+    socialContext:
+      'Motif batik merekam sejarah lokal, akulturasi budaya pesisir–pedalaman, serta peran perajin lintas generasi dalam industri kreatif dan identitas kebangsaan.',
+    sourceLabel: 'UNESCO Intangible Cultural Heritage (2009)',
+  },
+  {
+    id: 'cg-wayang',
+    title: 'Wayang Kulit Nusantara',
+    region: 'Jawa & Bali',
+    category: ['Nusantara', 'Warisan UNESCO'],
+    imageUrl: '/assets/budaya/wayang-kulit.webp',
+    imageAlt: 'Pertunjukan Wayang Kulit dengan dalang dan layar kelir tradisional',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Pertunjukan Wayang Kulit)',
+    summary:
+      'Seni pertunjukan bayangan yang memadukan sastra lisan, filsafat moral, gamelan, dan kriya kulit; diakui UNESCO sejak 2003.',
+    socialContext:
+      'Berfungsi sebagai media pendidikan nilai sosial, kritik konstruktif masyarakat, dan perekat kebersamaan warga lintas lapisan sosial saat pementasan semalam suntuk.',
+    sourceLabel: 'UNESCO Intangible Cultural Heritage (2003)',
+  },
+  {
+    id: 'cg-tari-papua',
+    title: 'Tari & Festival Budaya Papua',
+    region: 'Lembah Baliem & Tanah Papua',
+    category: ['Papua'],
+    imageUrl: '/assets/budaya/tari-tradisional-papua.webp',
+    imageAlt: 'Masyarakat Papua menampilkan tari dan tradisi budaya di Festival Lembah Baliem',
+    photoCredit: 'Wikimedia Commons · CC BY-SA 4.0 (Festival Lembah Baliem Papua)',
+    summary:
+      'Ekspresi seni gerak, nyanyian, dan busana adat yang menampilkan kekayaan etnis dan solidaritas antar-suku di Tanah Papua.',
+    socialContext:
+      'Memperlihatkan keberagaman suku dan bahasa Papua (428 bahasa daerah) sebagai ruang diplomasi budaya, perdamaian, dan penguatan jembatan sosial (bridging social capital).',
+    sourceLabel: 'Direktorat Jenderal Kebudayaan RI',
+  },
+];
+
+export interface SakernasSegment {
+  label: string;
+  percentage: number;
+  detail: string;
+  color: string;
+}
+
+export const ANTROPOLOGI_SAKERNAS_2026: {
+  source: string;
+  totalWorkersLabel: string;
+  statusKerja: SakernasSegment[];
+  lapanganUsaha: SakernasSegment[];
+} = {
+  source: 'Sakernas BPS Agustus 2026 (147,99 juta penduduk bekerja)',
+  totalWorkersLabel: '147,99 Juta Pekerja',
+  statusKerja: [
+    {
+      label: 'Sektor Formal',
+      percentage: 42.07,
+      detail: '62,25 juta pekerja (buruh/karyawan/pegawai & berusaha dibantu buruh tetap)',
+      color: '#0D7A6F',
+    },
+    {
+      label: 'Sektor Informal',
+      percentage: 57.93,
+      detail: '85,73 juta pekerja (berusaha sendiri, pekerja bebas, & pekerja keluarga)',
+      color: '#B45309',
+    },
+  ],
+  lapanganUsaha: [
+    {
+      label: 'Pertanian',
+      percentage: 28.2,
+      detail: 'Pertanian, kehutanan, dan perikanan — penyerap tenaga kerja terbesar',
+      color: '#5C7A4A',
+    },
+    {
+      label: 'Perdagangan',
+      percentage: 17.86,
+      detail: 'Perdagangan besar, eceran, dan pasar rakyat',
+      color: '#B45309',
+    },
+    {
+      label: 'Industri',
+      percentage: 13.75,
+      detail: 'Industri pengolahan dan manufaktur',
+      color: '#0B6FA4',
+    },
+    {
+      label: 'Lainnya',
+      percentage: 40.19,
+      detail: 'Jasa pendidikan, kesehatan, transportasi, konstruksi, & ekonomi gig',
+      color: '#64748B',
+    },
+  ],
+};
