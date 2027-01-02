@@ -4,7 +4,6 @@ import {
   BookOpen,
   Calendar,
   Clock,
-  Feather,
   Globe2,
   Home,
   Lock,
@@ -180,14 +179,6 @@ export default function App() {
       return 'light';
     }
   });
-  const [hornbillEnabled, setHornbillEnabled] = useState<boolean>(() => {
-    try {
-      const saved = window.localStorage.getItem('antrogeopkn10_hornbill');
-      return saved === 'false' ? false : true;
-    } catch {
-      return true;
-    }
-  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', themeMode);
@@ -197,14 +188,6 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [themeMode]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('antrogeopkn10_hornbill', String(hornbillEnabled));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [hornbillEnabled]);
 
   const [selectedLayerBySphere, setSelectedLayerBySphere] = useState<
     Record<Exclude<SphereId, 'overview'>, string>
@@ -546,7 +529,7 @@ export default function App() {
       data-subject={isSubjectView ? activeSubject : 'portal'}
       className="min-h-screen lg:h-screen w-full text-[#111827] flex bg-[#F7F8FA]"
     >
-      <HornbillCursorFollower enabled={hornbillEnabled} />
+      <HornbillCursorFollower />
       <ObservatorySidebar
         activeView={activeView}
         activeSubId={activeSubId}
@@ -599,29 +582,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setHornbillEnabled((prev) => !prev)}
-              aria-pressed={hornbillEnabled}
-              aria-label={
-                hornbillEnabled
-                  ? 'Matikan kursor Burung Enggang Papua'
-                  : 'Aktifkan kursor Burung Enggang Papua'
-              }
-              title={
-                hornbillEnabled
-                  ? 'Burung Enggang Papua aktif (klik untuk matikan)'
-                  : 'Aktifkan Burung Enggang Papua'
-              }
-              className={`hidden md:inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                hornbillEnabled
-                  ? 'border-[#E4E7EC] bg-white text-[#B45309] hover:text-[#92400E]'
-                  : 'border-[#E4E7EC] bg-white text-[#6B7280] opacity-60 hover:opacity-100'
-              }`}
-            >
-              <Feather className="h-4 w-4" />
-            </button>
-
             <button
               type="button"
               onClick={() => setThemeMode((t) => (t === 'dark' ? 'light' : 'dark'))}

@@ -19,7 +19,7 @@ export const REFERENCE_CATEGORIES: {
   {
     id: 'terpadu',
     label: 'Terpadu & Sejarah Bumi',
-    subtitle: '9 rujukan global & Indonesia: 3D Bumi, Pangea, citra satelit & geospasial',
+    subtitle: '10 rujukan global & Indonesia: 3D Bumi, Tata Surya, Pangea, citra satelit & geospasial',
     accentColor: '#B06B00',
   },
   {
@@ -44,7 +44,7 @@ export const REFERENCE_CATEGORIES: {
 
 export const EXTERNAL_REFERENCES: ExternalReferenceItem[] = [
   // =========================================================================
-  // 1. TERPADU & SEJARAH BUMI (9 TAUTAN)
+  // 1. TERPADU & SEJARAH BUMI (10 TAUTAN)
   // =========================================================================
   {
     id: 'ter-1',
@@ -55,6 +55,17 @@ export const EXTERNAL_REFERENCES: ExternalReferenceItem[] = [
     type: 'Interaktif',
     url: 'https://eyes.nasa.gov/apps/earth/',
     summary: 'Visualisasi 3D langsung satelit pemantau Bumi beserta data vital CO₂, suhu permukaan, ozon, dan tinggi muka laut.',
+    featured: true,
+  },
+  {
+    id: 'ter-10',
+    category: 'terpadu',
+    title: "NASA's Eyes on the Solar System",
+    sourceOrg: 'NASA',
+    region: 'Internasional',
+    type: 'Interaktif',
+    url: 'https://eyes.nasa.gov/apps/solar-system/#/home',
+    summary: 'Eksplorasi 3D real-time interaktif Tata Surya untuk mengamati orbit planet, satelit alami, asteroid, dan wahana antariksa NASA.',
     featured: true,
   },
   {

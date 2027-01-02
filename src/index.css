@@ -389,16 +389,57 @@ html[data-theme="dark"] .editorial-card:hover {
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
 }
 
-/* Burung Enggang Papua cursor wing flap & click burst animations */
-@keyframes hornbillWingFlap {
+/* Full-body dynamic monthly calendar theme surface */
+.calendar-full-body {
+  background-color: var(--cal-body-light, var(--bg-surface));
+  transition:
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 300ms ease;
+}
+html[data-theme="dark"] .calendar-full-body {
+  background-color: var(--cal-body-dark, var(--bg-surface));
+}
+
+/* Bento grid card micro-interaction */
+.bento-card {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+.bento-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 24px -14px rgba(24, 32, 27, 0.24);
+}
+html[data-theme="dark"] .bento-card:hover {
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.58);
+}
+
+/* Subtle horizontal shake for invalid form/PIN feedback */
+@keyframes shakeError {
   0%, 100% {
-    transform: rotate(0deg) scaleY(1);
+    transform: translateX(0);
   }
-  50% {
-    transform: rotate(-10deg) scaleY(0.86);
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
   }
 }
 
+.animate-shake {
+  animation: shakeError 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Pointer click ripple & sparkle micro-interaction animations */
 @keyframes hornbillClickRipple {
   0% {
     opacity: 0.78;
@@ -419,12 +460,6 @@ html[data-theme="dark"] .editorial-card:hover {
     opacity: 0;
     transform: translate(-50%, -50%) translate(var(--dx, 18px), var(--dy, -18px)) scale(0.45) rotate(var(--rot, 42deg));
   }
-}
-
-.hornbill-wing-flap {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hornbillWingFlap 340ms ease-in-out infinite;
 }
 
 .hornbill-click-ripple {
@@ -456,6 +491,11 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .bento-card:hover,
+  .editorial-card:hover {
+    transform: none !important;
   }
 }
 

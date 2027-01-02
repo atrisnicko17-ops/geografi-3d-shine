@@ -11,8 +11,11 @@ import {
   Lock,
   PlayCircle,
   Plus,
+  Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   SUBJECT_META,
@@ -25,7 +28,12 @@ import {
   type SubjectId,
 } from '../../types/portal';
 import { CLASS_X_NAME, CLASS_X_TIMETABLE } from '../../data/classScheduleData';
-import { CALENDAR_MONTH_THEMES } from '../../data/calendarThemesData';
+import {
+  CALENDAR_MONTH_THEMES,
+  INDONESIA_HOLIDAYS_2027,
+  type CalendarPatternKind,
+  type IndonesiaHoliday2027,
+} from '../../data/calendarThemesData';
 import { fetchStudentMe } from '../../services/portalService';
 import {
   getAllQuizGames,
@@ -129,6 +137,134 @@ function toIsoDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate()
   ).padStart(2, '0')}`;
+}
+
+function renderCalendarPattern(kind: CalendarPatternKind, strokeHex: string) {
+  switch (kind) {
+    case 'contours':
+      return (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g fill="none" stroke={strokeHex} strokeWidth="1.4">
+            <path d="M-20 60 Q 90 15, 190 70 T 350 55" />
+            <path d="M-20 110 Q 100 65, 200 120 T 350 105" />
+            <path d="M-20 190 Q 80 140, 185 200 T 350 185" />
+            <path d="M-20 270 Q 110 220, 210 280 T 350 265" />
+            <path d="M-20 350 Q 90 305, 195 360 T 350 345" />
+          </g>
+        </svg>
+      );
+    case 'woven':
+      return (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g fill="none" stroke={strokeHex} strokeWidth="1.2">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <path key={`d1-${i}`} d={`M${i * 40 - 120} 0 L${i * 40 + 180} 420`} />
+            ))}
+            {Array.from({ length: 12 }).map((_, i) => (
+              <path key={`d2-${i}`} d={`M${i * 40 + 180} 0 L${i * 40 - 120} 420`} />
+            ))}
+          </g>
+        </svg>
+      );
+    case 'waves':
+      return (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g fill="none" stroke={strokeHex} strokeWidth="1.4">
+            {[50, 110, 170, 230, 290, 350, 400].map((y) => (
+              <path
+                key={y}
+                d={`M-10 ${y} Q 40 ${y - 18}, 90 ${y} T 190 ${y} T 290 ${y} T 360 ${y}`}
+              />
+            ))}
+          </g>
+        </svg>
+      );
+    case 'stars':
+      return (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g fill="none" stroke={strokeHex} strokeWidth="1.3">
+            {[
+              [48, 56],
+              [260, 74],
+              [140, 150],
+              [275, 220],
+              [62, 260],
+              [190, 330],
+              [84, 380],
+            ].map(([cx, cy], idx) => (
+              <g key={idx} transform={`translate(${cx} ${cy})`}>
+                <path d="M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3 Z" />
+              </g>
+            ))}
+          </g>
+        </svg>
+      );
+    case 'leaves':
+      return (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g fill="none" stroke={strokeHex} strokeWidth="1.3">
+            {[
+              [55, 65, -20],
+              [255, 110, 25],
+              [70, 220, 18],
+              [250, 285, -24],
+              [145, 365, 10],
+            ].map(([x, y, rot], idx) => (
+              <g key={idx} transform={`translate(${x} ${y}) rotate(${rot})`}>
+                <path d="M0 -24 C16 -12, 16 12, 0 24 C-16 12, -16 -12, 0 -24 Z" />
+                <path d="M0 -22 L0 22" />
+              </g>
+            ))}
+          </g>
+        </svg>
+      );
+    case 'heritage':
+    default:
+      return (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 420"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <g fill="none" stroke={strokeHex} strokeWidth="1.2">
+            {[60, 180, 300].map((cy) =>
+              [60, 160, 260].map((cx) => (
+                <g key={`${cx}-${cy}`} transform={`translate(${cx} ${cy})`}>
+                  <polygon points="0,-24 24,0 0,24 -24,0" />
+                  <circle r="7" />
+                </g>
+              ))
+            )}
+          </g>
+        </svg>
+      );
+  }
 }
 
 function formatDateId(dateStr: string): string {
@@ -265,6 +401,8 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
   });
   const [newTime, setNewTime] = useState('');
   const [saving, setSaving] = useState(false);
+  const [liveSubjectFilter, setLiveSubjectFilter] = useState<'all' | SubjectId>('all');
+  const [liveQuery, setLiveQuery] = useState('');
 
   const allEvents = useMemo<CalendarEventItem[]>(
     () =>
@@ -273,6 +411,28 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
       ),
     [officialEvents, personalEvents]
   );
+
+  const holidaysByDate = useMemo(() => {
+    const map = new Map<string, IndonesiaHoliday2027[]>();
+    for (const h of INDONESIA_HOLIDAYS_2027) {
+      const list = map.get(h.date) ?? [];
+      list.push(h);
+      map.set(h.date, list);
+    }
+    return map;
+  }, []);
+
+  const currentMonthHolidays = useMemo(() => {
+    const prefix = `${calCursor.year}-${String(calCursor.month + 1).padStart(2, '0')}-`;
+    return INDONESIA_HOLIDAYS_2027.filter((h) => h.date.startsWith(prefix)).sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
+  }, [calCursor.year, calCursor.month]);
+
+  const selectedDateHolidays = useMemo(() => {
+    if (!selectedDate) return [];
+    return holidaysByDate.get(selectedDate) ?? [];
+  }, [selectedDate, holidaysByDate]);
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEventItem[]>();
@@ -310,11 +470,56 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
   );
 
   const visibleEvents = useMemo(() => {
+    const q = liveQuery.trim().toLowerCase();
+    const filtered = allEvents.filter((ev) => {
+      if (mode === 'beranda' && liveSubjectFilter !== 'all') {
+        if (ev.subject_id !== 'all' && ev.subject_id !== liveSubjectFilter) return false;
+      }
+      if (mode === 'beranda' && q) {
+        const hay = `${ev.title} ${ev.description || ''} ${ev.category}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
     if (selectedDate) {
-      return allEvents.filter((e) => e.event_date === selectedDate);
+      return filtered.filter((e) => e.event_date === selectedDate);
     }
-    return allEvents.slice(0, 8);
-  }, [allEvents, selectedDate]);
+    return filtered.slice(0, 8);
+  }, [allEvents, selectedDate, mode, liveSubjectFilter, liveQuery]);
+
+  const filteredSubjectSummaries = useMemo(() => {
+    const q = liveQuery.trim().toLowerCase();
+    return subjectSummaries.filter(({ meta, chapters, activeNote }) => {
+      if (liveSubjectFilter !== 'all' && meta.id !== liveSubjectFilter) return false;
+      if (!q) return true;
+      const chapterText = chapters.map((c) => `${c.chapter_code} ${c.chapter_title}`).join(' ');
+      const hay = `${meta.name} ${meta.shortName} ${meta.tagline} ${chapterText} ${activeNote}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [subjectSummaries, liveSubjectFilter, liveQuery]);
+
+  const filteredTimetable = useMemo(() => {
+    const q = liveQuery.trim().toLowerCase();
+    return CLASS_X_TIMETABLE.filter((slot) => {
+      if (liveSubjectFilter !== 'all' && slot.subjectId !== liveSubjectFilter) return false;
+      if (!q) return true;
+      const hay = `${slot.day} ${slot.subjectLabel} ${slot.timeRangeWit} ${slot.note || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [liveSubjectFilter, liveQuery]);
+
+  const filteredUnplayedQuizzes = useMemo(() => {
+    const q = liveQuery.trim().toLowerCase();
+    return unplayedQuizzes.filter(({ game, subjectId }) => {
+      if (liveSubjectFilter !== 'all' && subjectId !== liveSubjectFilter) return false;
+      if (!q) return true;
+      const sm = SUBJECT_META[subjectId];
+      const sphereLabel = SPHERE_QUIZ_META[game.sphere]?.label ?? '';
+      return `${game.title} ${sm.name} ${sm.shortName} ${sphereLabel}`.toLowerCase().includes(q);
+    });
+  }, [unplayedQuizzes, liveSubjectFilter, liveQuery]);
+
+  const hasLiveFilter = liveSubjectFilter !== 'all' || liveQuery.trim().length > 0;
 
   const todayInfo = useMemo(() => {
     const now = new Date();
@@ -426,16 +631,21 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
     </div>
   );
 
-  const renderTimetableCards = (compact = false) => (
+  const renderTimetableCards = (compact = false, slots = CLASS_X_TIMETABLE) => (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      {CLASS_X_TIMETABLE.map((slot) => {
-        const meta = SUBJECT_META[slot.subjectId];
-        return (
-          <div
-            key={slot.id}
-            style={{ borderColor: meta.border }}
-            className={`rounded-xl border bg-white ${compact ? 'p-3.5' : 'p-4'} flex flex-col justify-between gap-3`}
-          >
+      {slots.length === 0 ? (
+        <div className="md:col-span-3 rounded-xl border border-dashed border-[#E4E7EC] bg-[#F7F8FA] p-4 text-center text-xs text-[#6B7280]">
+          Tidak ada jadwal mingguan yang cocok dengan filter saat ini.
+        </div>
+      ) : (
+        slots.map((slot) => {
+          const meta = SUBJECT_META[slot.subjectId];
+          return (
+            <div
+              key={slot.id}
+              style={{ borderColor: meta.border }}
+              className={`bento-card rounded-xl border bg-white ${compact ? 'p-3.5' : 'p-4'} flex flex-col justify-between gap-3`}
+            >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span
@@ -476,286 +686,407 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 <p className="text-[11px] text-[#6B7280]">{slot.note}</p>
               ) : null}
             </div>
-            <button
-              type="button"
-              onClick={() => onOpenSubject(slot.subjectId)}
-              className="inline-flex min-h-[34px] items-center justify-between rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors cursor-pointer"
-            >
-              <span>Buka {meta.shortName}</span>
-              <ArrowRight className="h-3.5 w-3.5" style={{ color: meta.accent }} />
-            </button>
-          </div>
-        );
-      })}
+              <button
+                type="button"
+                onClick={() => onOpenSubject(slot.subjectId)}
+                className="inline-flex min-h-[34px] items-center justify-between rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors cursor-pointer"
+              >
+                <span>Buka {meta.shortName}</span>
+                <ArrowRight className="h-3.5 w-3.5" style={{ color: meta.accent }} />
+              </button>
+            </div>
+          );
+        })
+      )}
     </div>
   );
 
-  const renderCalendarWidget = () => (
-    <div className="overflow-hidden rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF] shadow-xs">
-      {/* Canva-Style Illustrated Monthly Photo Header */}
-      <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-[#111827]">
-        <img
-          src={activeMonthTheme.imageUrl}
-          alt={activeMonthTheme.title}
-          className="h-full w-full object-cover transition-all duration-500"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25" />
+  const renderCalendarWidget = () => {
+    const calStyle = {
+      '--cal-body-light': activeMonthTheme.bodyTintLight,
+      '--cal-body-dark': activeMonthTheme.bodyTintDark,
+      '--cal-cell-light': activeMonthTheme.cellTintLight,
+      '--cal-cell-dark': activeMonthTheme.cellTintDark,
+      borderColor: `${activeMonthTheme.accentHex}38`,
+    } as React.CSSProperties;
 
-        {/* Floating Top Controls: Month Nav + Add Note */}
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() =>
-                setCalCursor((c) =>
-                  c.month === 0
-                    ? { year: c.year - 1, month: 11 }
-                    : { year: c.year, month: c.month - 1 }
-                )
-              }
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
-              aria-label="Bulan sebelumnya"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setCalCursor((c) =>
-                  c.month === 11
-                    ? { year: c.year + 1, month: 0 }
-                    : { year: c.year, month: c.month + 1 }
-                )
-              }
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
-              aria-label="Bulan berikutnya"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+    return (
+      <div
+        style={calStyle}
+        className="calendar-full-body relative overflow-hidden rounded-2xl border shadow-xs"
+      >
+        {/* Subtle Month-Specific Decorative SVG Pattern */}
+        {renderCalendarPattern(activeMonthTheme.patternKind, activeMonthTheme.accentHex)}
+
+        {/* Canva-Style Illustrated Monthly Photo Header */}
+        <div className="relative z-10 h-40 sm:h-44 w-full overflow-hidden bg-[#111827]">
+          <img
+            src={activeMonthTheme.imageUrl}
+            alt={activeMonthTheme.title}
+            className="h-full w-full object-cover object-top transition-all duration-500"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25" />
+
+          {/* Floating Top Controls: Month Nav + Add Note */}
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setCalCursor((c) =>
+                    c.month === 0
+                      ? { year: c.year - 1, month: 11 }
+                      : { year: c.year, month: c.month - 1 }
+                  )
+                }
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
+                aria-label="Bulan sebelumnya"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setCalCursor((c) =>
+                    c.month === 11
+                      ? { year: c.year + 1, month: 0 }
+                      : { year: c.year, month: c.month + 1 }
+                  )
+                }
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
+                aria-label="Bulan berikutnya"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            {studentProfile ? (
+              <button
+                type="button"
+                onClick={() => setShowAddForm((s) => !s)}
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Catatan</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
+              >
+                <Lock className="h-3 w-3" />
+                <span>Masuk</span>
+              </button>
+            )}
           </div>
 
-          {studentProfile ? (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((s) => !s)}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Catatan</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
-            >
-              <Lock className="h-3 w-3" />
-              <span>Masuk</span>
-            </button>
-          )}
+          {/* Bottom Editorial Month Title & Papua/Nusantara Theme Quote */}
+          <div className="absolute inset-x-0 bottom-0 p-3.5 text-white space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/95 backdrop-blur-xs">
+              <span
+                className="h-1.5 w-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: activeMonthTheme.accentHex }}
+              />
+              <span>{activeMonthTheme.title}</span>
+            </div>
+            <h3 className="text-lg sm:text-xl font-bold tracking-tight leading-none tabular-nums">
+              {MONTH_NAMES[calCursor.month].toUpperCase()} {calCursor.year}
+            </h3>
+            <p className="text-[11px] italic text-white/85 leading-snug line-clamp-2">
+              &ldquo;{activeMonthTheme.quote}&rdquo;
+            </p>
+          </div>
         </div>
 
-        {/* Bottom Editorial Month Title & Papua/Nusantara Theme Quote */}
-        <div className="absolute inset-x-0 bottom-0 p-3.5 text-white space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/95 backdrop-blur-xs">
-            <span
-              className="h-1.5 w-1.5 rounded-full shrink-0"
-              style={{ backgroundColor: activeMonthTheme.accentHex }}
-            />
-            <span>{activeMonthTheme.title}</span>
+        {/* Full-Body Dynamic Calendar Content */}
+        <div className="relative z-10 p-4 space-y-4">
+          {/* Add Personal Event Form (Students Only) */}
+          {showAddForm && studentProfile ? (
+            <form
+              onSubmit={(e) => void handleSavePersonal(e)}
+              className="rounded-xl border border-[#E4E7EC] bg-white/90 p-3 space-y-2.5"
+            >
+              <p className="text-[11px] font-semibold text-[#111827]">
+                Tambah jadwal pribadi (hanya terlihat di akun Anda)
+              </p>
+              <input
+                type="text"
+                required
+                placeholder="Contoh: Belajar kelompok PKN"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2.5 py-2 text-xs text-[#111827]"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  required
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+                />
+                <input
+                  type="time"
+                  value={newTime}
+                  onChange={(e) => setNewTime(e.target.value)}
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={newSubject}
+                  onChange={(e) => setNewSubject(e.target.value as 'all' | SubjectId)}
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+                >
+                  <option value="all">Lintas Mapel</option>
+                  <option value="geografi">Geografi</option>
+                  <option value="antropologi">Antropologi</option>
+                  <option value="pkn">PKN</option>
+                </select>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value as CalendarCategory)}
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+                >
+                  <option value="agenda">Agenda</option>
+                  <option value="tugas">Tugas</option>
+                  <option value="ujian">Ujian</option>
+                  <option value="blok_tes">Blok Tes</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm(false)}
+                  className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#4B5563] hover:bg-white cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+                >
+                  {saving ? 'Menyimpan...' : 'Simpan'}
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {/* Month Grid with Weekend Tint, Today Ring, & SKB 2027 Holiday Highlights */}
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {DAY_HEADERS.map((dh, idx) => {
+              const isWeekend = idx >= 5;
+              return (
+                <div
+                  key={dh}
+                  className={`rounded-md py-1 text-[10px] font-semibold ${
+                    isWeekend ? 'text-rose-700' : 'text-[#4B5563]'
+                  }`}
+                >
+                  {dh}
+                </div>
+              );
+            })}
+            {cells.map((dateStr, i) => {
+              const isWeekend = i % 7 >= 5;
+              if (!dateStr) {
+                return <div key={`e-${i}`} className="h-9 rounded-lg" />;
+              }
+              const dayNum = Number(dateStr.split('-')[2]);
+              const dayEvents = eventsByDate.get(dateStr) ?? [];
+              const dayHolidays = holidaysByDate.get(dateStr) ?? [];
+              const hasLiburNasional = dayHolidays.some((h) => h.kind === 'libur_nasional');
+              const hasCutiBersama = dayHolidays.some((h) => h.kind === 'cuti_bersama');
+              const isSelected = selectedDate === dateStr;
+              const isToday = dateStr === todayInfo.isoKey;
+
+              const cellClass = isSelected
+                ? 'bg-[#111827] text-white font-semibold shadow-xs'
+                : isToday
+                ? 'bg-white font-bold text-[#0D6E6E] ring-2 ring-[#0D6E6E] ring-inset'
+                : hasLiburNasional
+                ? 'bg-rose-100/90 text-rose-800 font-bold ring-1 ring-rose-300 hover:bg-rose-200/80'
+                : hasCutiBersama
+                ? 'bg-amber-100/90 text-amber-900 font-semibold ring-1 ring-amber-300 hover:bg-amber-200/80'
+                : dayEvents.length > 0
+                ? 'bg-white/90 font-semibold text-[#111827] ring-1 ring-[#111827]/12 hover:bg-white'
+                : isWeekend
+                ? 'bg-white/45 text-rose-700/90 hover:bg-white/80'
+                : 'text-[#374151] hover:bg-white/75';
+
+              return (
+                <button
+                  key={dateStr}
+                  type="button"
+                  title={
+                    dayHolidays.length > 0
+                      ? dayHolidays.map((h) => h.title).join(' · ')
+                      : undefined
+                  }
+                  onClick={() => setSelectedDate((curr) => (curr === dateStr ? null : dateStr))}
+                  className={`relative flex h-9 flex-col items-center justify-center rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${cellClass}`}
+                >
+                  <span>{dayNum}</span>
+                  {dayEvents.length > 0 || dayHolidays.length > 0 ? (
+                    <span className="mt-0.5 flex items-center gap-0.5">
+                      {hasLiburNasional ? (
+                        <span
+                          className="h-1 w-1 rounded-full"
+                          style={{ backgroundColor: isSelected ? '#FFFFFF' : '#DC2626' }}
+                        />
+                      ) : null}
+                      {hasCutiBersama ? (
+                        <span
+                          className="h-1 w-1 rounded-full"
+                          style={{ backgroundColor: isSelected ? '#FFFFFF' : '#D97706' }}
+                        />
+                      ) : null}
+                      {dayEvents.slice(0, 2).map((ev) => (
+                        <span
+                          key={ev.id}
+                          className="h-1 w-1 rounded-full"
+                          style={{
+                            backgroundColor: isSelected
+                              ? '#FFFFFF'
+                              : (CAT_META[ev.category] ?? CAT_META.agenda).dot,
+                          }}
+                        />
+                      ))}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
-          <h3 className="text-lg sm:text-xl font-bold tracking-tight leading-none tabular-nums">
-            {MONTH_NAMES[calCursor.month].toUpperCase()} {calCursor.year}
-          </h3>
-          <p className="text-[11px] italic text-white/85 leading-snug line-clamp-2">
-            &ldquo;{activeMonthTheme.quote}&rdquo;
+
+          {/* Legend + Clear Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/10 pt-3">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-[#4B5563]">
+              <span className="inline-flex items-center gap-1 font-medium text-rose-700">
+                <span className="h-2 w-2 rounded-full bg-rose-600" />
+                Libur Nasional
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-amber-800">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                Cuti Bersama
+              </span>
+              {(Object.keys(CAT_META) as CalendarCategory[]).map((k) => (
+                <span key={k} className="inline-flex items-center gap-1">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: CAT_META[k].dot }}
+                  />
+                  {CAT_META[k].label}
+                </span>
+              ))}
+            </div>
+            {selectedDate ? (
+              <button
+                type="button"
+                onClick={() => setSelectedDate(null)}
+                className="text-[11px] font-semibold text-[#0D6E6E] hover:underline cursor-pointer"
+              >
+                Semua tanggal
+              </button>
+            ) : null}
+          </div>
+
+          {/* Selected Date SKB 2027 Holiday Banner */}
+          {selectedDate && selectedDateHolidays.length > 0 ? (
+            <div className="space-y-1.5">
+              {selectedDateHolidays.map((h) => (
+                <div
+                  key={`${h.date}-${h.title}`}
+                  className={`rounded-xl border px-3 py-2 text-xs ${
+                    h.kind === 'libur_nasional'
+                      ? 'border-rose-300 bg-rose-50 text-rose-900'
+                      : 'border-amber-300 bg-amber-50 text-amber-950'
+                  }`}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wide">
+                    {h.kind === 'libur_nasional'
+                      ? 'Libur Nasional (SKB 3 Menteri 2027)'
+                      : 'Cuti Bersama (SKB 3 Menteri 2027)'}
+                  </p>
+                  <p className="mt-0.5 font-semibold">{h.title}</p>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {/* Monthly SKB 2027 Holidays Section */}
+          <div className="border-t border-[#111827]/10 pt-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold text-[#111827]">
+                Libur Nasional &amp; Cuti Bersama (SKB 2027)
+              </p>
+              <span className="rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#4B5563] tabular-nums">
+                {currentMonthHolidays.length} hari
+              </span>
+            </div>
+            {currentMonthHolidays.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[#111827]/15 bg-white/60 px-3 py-2 text-[11px] text-[#6B7280]">
+                {calCursor.year === 2027
+                  ? `Tidak ada hari libur nasional pada ${MONTH_NAMES[calCursor.month]} 2027.`
+                  : 'Geser ke tahun 2027 untuk melihat daftar libur resmi SKB 3 Menteri.'}
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {currentMonthHolidays.map((h) => {
+                  const isNat = h.kind === 'libur_nasional';
+                  return (
+                    <button
+                      key={`${h.date}-${h.title}`}
+                      type="button"
+                      onClick={() =>
+                        setSelectedDate((curr) => (curr === h.date ? null : h.date))
+                      }
+                      className="w-full rounded-xl border border-[#E4E7EC] bg-white/90 px-3 py-2 text-left flex items-start justify-between gap-2 hover:bg-white transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold text-[#111827] leading-snug">
+                          {h.title}
+                        </p>
+                        <p className="text-[10px] text-[#6B7280] tabular-nums">
+                          {formatDateId(h.date)} 2027
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                          isNat
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {isNat ? 'Libur' : 'Cuti'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Stacked Upcoming Events */}
+          <div className="border-t border-[#111827]/10 pt-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-semibold text-[#111827]">
+                {selectedDate ? `Jadwal ${formatDateId(selectedDate)}` : 'Agenda terdekat'}
+              </p>
+              <CalendarIcon className="h-3.5 w-3.5 text-[#6B7280]" />
+            </div>
+            {renderEventStack(visibleEvents)}
+          </div>
+
+          <p className="text-[11px] text-[#6B7280]">
+            Jadwal resmi dikelola Guru · Catatan pribadi tersimpan ke akun siswa.
           </p>
         </div>
       </div>
-
-      {/* Calendar Body */}
-      <div className="p-4 space-y-4">
-        {/* Add Personal Event Form (Students Only) */}
-        {showAddForm && studentProfile ? (
-          <form
-            onSubmit={(e) => void handleSavePersonal(e)}
-            className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3 space-y-2.5"
-          >
-            <p className="text-[11px] font-semibold text-[#111827]">
-              Tambah jadwal pribadi (hanya terlihat di akun Anda)
-            </p>
-            <input
-              type="text"
-              required
-              placeholder="Contoh: Belajar kelompok PKN"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2.5 py-2 text-xs text-[#111827]"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="date"
-                required
-                value={newDate}
-                onChange={(e) => setNewDate(e.target.value)}
-                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-              />
-              <input
-                type="time"
-                value={newTime}
-                onChange={(e) => setNewTime(e.target.value)}
-                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={newSubject}
-                onChange={(e) => setNewSubject(e.target.value as 'all' | SubjectId)}
-                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-              >
-                <option value="all">Lintas Mapel</option>
-                <option value="geografi">Geografi</option>
-                <option value="antropologi">Antropologi</option>
-                <option value="pkn">PKN</option>
-              </select>
-              <select
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value as CalendarCategory)}
-                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-              >
-                <option value="agenda">Agenda</option>
-                <option value="tugas">Tugas</option>
-                <option value="ujian">Ujian</option>
-                <option value="blok_tes">Blok Tes</option>
-              </select>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#4B5563] hover:bg-white cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
-              >
-                {saving ? 'Menyimpan...' : 'Simpan'}
-              </button>
-            </div>
-          </form>
-        ) : null}
-
-        {/* Month Grid with Weekend Tint & Today Ring */}
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {DAY_HEADERS.map((dh, idx) => {
-            const isWeekend = idx >= 5;
-            return (
-              <div
-                key={dh}
-                className={`rounded-md py-1 text-[10px] font-semibold ${
-                  isWeekend ? 'bg-[#F7F8FA] text-[#A81C33]' : 'text-[#6B7280]'
-                }`}
-              >
-                {dh}
-              </div>
-            );
-          })}
-          {cells.map((dateStr, i) => {
-            const isWeekend = i % 7 >= 5;
-            if (!dateStr) {
-              return (
-                <div
-                  key={`e-${i}`}
-                  className={`h-9 rounded-lg ${isWeekend ? 'bg-[#F7F8FA]/60' : ''}`}
-                />
-              );
-            }
-            const dayNum = Number(dateStr.split('-')[2]);
-            const dayEvents = eventsByDate.get(dateStr) ?? [];
-            const isSelected = selectedDate === dateStr;
-            const isToday = dateStr === todayInfo.isoKey;
-            return (
-              <button
-                key={dateStr}
-                type="button"
-                onClick={() => setSelectedDate((curr) => (curr === dateStr ? null : dateStr))}
-                className={`relative flex h-9 flex-col items-center justify-center rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#111827] text-white font-semibold'
-                    : isToday
-                    ? 'bg-[#F0F6F5] font-bold text-[#0D6E6E] ring-2 ring-[#0D6E6E] ring-inset'
-                    : dayEvents.length > 0
-                    ? 'bg-[#F1F3F6] font-semibold text-[#111827] hover:bg-[#E4E7EC]'
-                    : isWeekend
-                    ? 'bg-[#F7F8FA] text-[#6B7280] hover:bg-[#ECEFF3]'
-                    : 'text-[#4B5563] hover:bg-[#F7F8FA]'
-                }`}
-              >
-                <span>{dayNum}</span>
-                {dayEvents.length > 0 ? (
-                  <span className="mt-0.5 flex items-center gap-0.5">
-                    {dayEvents.slice(0, 3).map((ev) => (
-                      <span
-                        key={ev.id}
-                        className="h-1 w-1 rounded-full"
-                        style={{
-                          backgroundColor: isSelected
-                            ? '#FFFFFF'
-                            : (CAT_META[ev.category] ?? CAT_META.agenda).dot,
-                        }}
-                      />
-                    ))}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Legend + Clear Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E7EC] pt-3">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#4B5563]">
-            {(Object.keys(CAT_META) as CalendarCategory[]).map((k) => (
-              <span key={k} className="inline-flex items-center gap-1">
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: CAT_META[k].dot }}
-                />
-                {CAT_META[k].label}
-              </span>
-            ))}
-          </div>
-          {selectedDate ? (
-            <button
-              type="button"
-              onClick={() => setSelectedDate(null)}
-              className="text-[11px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
-            >
-              Semua tanggal
-            </button>
-          ) : null}
-        </div>
-
-        {/* Stacked Upcoming Events */}
-        <div className="border-t border-[#E4E7EC] pt-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold text-[#4B5563]">
-              {selectedDate ? `Jadwal ${formatDateId(selectedDate)}` : 'Agenda terdekat'}
-            </p>
-            <CalendarIcon className="h-3.5 w-3.5 text-[#6B7280]" />
-          </div>
-          {renderEventStack(visibleEvents)}
-        </div>
-
-        <p className="text-[11px] text-[#6B7280]">
-          Jadwal resmi dikelola Guru · Catatan pribadi tersimpan ke akun siswa.
-        </p>
-      </div>
-    </div>
-  );
+    );
+  };
 
   // Mobile-dedicated views for 5-tab navigation
   if (mode === 'kalender') {
@@ -865,17 +1196,17 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 </div>
               </div>
 
-              {/* Right-Aligned Editorial Visual Frame */}
-              <div className="relative min-h-[168px] lg:min-h-full overflow-hidden bg-[#111827]">
+              {/* Right-Aligned Editorial Visual Frame (SMA Shine Collage) */}
+              <div className="relative min-h-[210px] lg:min-h-full overflow-hidden bg-[#111827]">
                 <img
-                  src="/assets/pkn/bela-negara-nkri.webp"
-                  alt="Suasana belajar dan upacara bendera pelajar Indonesia"
-                  className="h-full w-full object-cover"
+                  src="/assets/school/sma-shine-collage.webp"
+                  alt="Kolase kegiatan siswa SMA Shine High School Kota Sorong"
+                  className="h-full w-full object-cover object-top"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4 text-white">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">
-                    Kota Sorong · Papua Barat Daya
+                    SMA Shine High School · Kota Sorong
                   </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug mt-0.5">
                     Kelas {CLASS_X_NAME} · Kurikulum Merdeka Fase E
@@ -885,337 +1216,469 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             </div>
           </header>
 
-          {/* Interactive Student Dashboard (Paket A1: Resume Last Opened + Unplayed Quizzes) */}
-          {studentProfile && (
-            <section
-              aria-label="Dasbor belajar pribadi"
-              className="grid grid-cols-1 lg:grid-cols-[1fr_1.35fr] gap-4 items-stretch"
-            >
-              {/* Lanjutkan Terakhir Dibuka */}
-              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 flex flex-col justify-between gap-4">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-[#111827]">
-                      Lanjutkan Terakhir Dibuka
-                    </h2>
-                    {latestActivity ? (
-                      <span
-                        className="inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
-                        style={{
-                          backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
-                          color: SUBJECT_META[latestActivity.subject_id].ink,
-                        }}
-                      >
-                        {SUBJECT_META[latestActivity.subject_id].shortName}
-                      </span>
-                    ) : null}
-                  </div>
+          {/* Sticky Scroll Live Filter Bar */}
+          <div
+            role="search"
+            aria-label="Filter cepat Beranda"
+            className="sticky top-0 z-20 rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF]/95 p-3 shadow-xs backdrop-blur-md"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: 'Semua', accent: '#1A564C' },
+                    { id: 'geografi', label: 'Geografi', accent: '#0D6E6E' },
+                    { id: 'antropologi', label: 'Antropologi', accent: '#A65310' },
+                    { id: 'pkn', label: 'PKN', accent: '#A81C33' },
+                  ] as const
+                ).map((pill) => {
+                  const isActive = liveSubjectFilter === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setLiveSubjectFilter(pill.id)}
+                      aria-pressed={isActive}
+                      style={
+                        isActive
+                          ? { backgroundColor: pill.accent, borderColor: pill.accent }
+                          : undefined
+                      }
+                      className={`min-h-[34px] rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer ${
+                        isActive
+                          ? 'text-white shadow-2xs'
+                          : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:border-[#111827]/25'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-                  {studentDashLoading ? (
-                    <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 text-xs text-[#6B7280]">
-                      Memuat aktivitas terakhir...
-                    </div>
-                  ) : latestActivity ? (
-                    <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-3">
-                      <div className="flex items-start gap-2.5">
+              <div className="relative flex-1 sm:max-w-[260px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+                <input
+                  type="search"
+                  value={liveQuery}
+                  onChange={(e) => setLiveQuery(e.target.value)}
+                  placeholder="Filter mapel, bab, jadwal, kuis..."
+                  aria-label="Cari di Beranda"
+                  className="w-full min-h-[36px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-8 pr-8 text-xs text-[#111827]"
+                />
+                {hasLiveFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLiveSubjectFilter('all');
+                      setLiveQuery('');
+                    }}
+                    aria-label="Reset filter"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#6B7280] hover:bg-[#E4E7EC] hover:text-[#111827] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* Modular Bento Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+            {/* Student Dashboard Bento Tiles (5 + 7) */}
+            {studentProfile && (
+              <>
+                <div className="bento-card md:col-span-5 rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-semibold text-[#111827]">
+                        Lanjutkan Terakhir Dibuka
+                      </h2>
+                      {latestActivity ? (
                         <span
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                          className="inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
                           style={{
                             backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
                             color: SUBJECT_META[latestActivity.subject_id].ink,
                           }}
                         >
-                          {latestActivity.activity_type === 'video' ? (
-                            <PlayCircle className="h-4 w-4" />
-                          ) : (
-                            <BookOpen className="h-4 w-4" />
-                          )}
+                          {SUBJECT_META[latestActivity.subject_id].shortName}
                         </span>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-[#6B7280]">
-                            {latestActivity.activity_type === 'video'
-                              ? 'Video Pembelajaran'
-                              : 'Materi Ajar'}
-                          </p>
-                          <p className="text-sm font-semibold text-[#111827] leading-snug">
-                            {latestActivity.item_title}
-                          </p>
-                        </div>
-                      </div>
+                      ) : null}
+                    </div>
 
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#4B5563]">Progres baca/tonton</span>
+                    {studentDashLoading ? (
+                      <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 text-xs text-[#6B7280]">
+                        Memuat aktivitas terakhir...
+                      </div>
+                    ) : latestActivity ? (
+                      <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-3">
+                        <div className="flex items-start gap-2.5">
                           <span
-                            className="font-semibold tabular-nums"
-                            style={{ color: SUBJECT_META[latestActivity.subject_id].ink }}
-                          >
-                            {Math.min(100, Math.max(0, Math.round(latestActivity.progress_pct)))}%
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
-                          <div
-                            className="h-full rounded-full transition-[width] duration-300"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                             style={{
-                              width: `${Math.min(100, Math.max(0, Math.round(latestActivity.progress_pct)))}%`,
-                              backgroundColor: SUBJECT_META[latestActivity.subject_id].accent,
+                              backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
+                              color: SUBJECT_META[latestActivity.subject_id].ink,
                             }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-2.5">
-                      <p className="text-xs leading-relaxed text-[#4B5563]">
-                        Belum ada materi atau video yang dibuka. Pilih salah satu mata pelajaran untuk memulai catatan progresmu:
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(['geografi', 'antropologi', 'pkn'] as SubjectId[]).map((sid) => {
-                          const sm = SUBJECT_META[sid];
-                          return (
-                            <button
-                              key={sid}
-                              type="button"
-                              onClick={() => onOpenSubject(sid)}
-                              style={{
-                                borderColor: sm.border,
-                                backgroundColor: sm.softBg,
-                                color: sm.ink,
-                              }}
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
-                            >
-                              <span>{sm.shortName}</span>
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {latestActivity ? (
-                  <button
-                    type="button"
-                    onClick={() => handleResumeActivity(latestActivity)}
-                    style={{ backgroundColor: SUBJECT_META[latestActivity.subject_id].accent }}
-                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
-                  >
-                    <span>Lanjutkan Sekarang</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
-              </div>
-
-              {/* Kuis yang Belum Dikerjakan */}
-              <div className="rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Gamepad2 className="h-4 w-4 text-[#4B5563]" />
-                    <h2 className="text-sm font-semibold text-[#111827]">
-                      Kuis yang Belum Dikerjakan
-                    </h2>
-                  </div>
-                  <span className="text-[11px] text-[#6B7280] tabular-nums">
-                    {quizHistory.length} selesai
-                  </span>
-                </div>
-
-                {studentDashLoading ? (
-                  <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 text-xs text-[#6B7280]">
-                    Menyiapkan rekomendasi kuis...
-                  </div>
-                ) : unplayedQuizzes.length === 0 ? (
-                  <div className="flex items-center gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-4 text-xs text-[#166534]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    <span>Semua kuis interaktif pada 3 mata pelajaran sudah kamu selesaikan!</span>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {unplayedQuizzes.map(({ game, subjectId }) => {
-                      const sm = SUBJECT_META[subjectId];
-                      const sphereMeta = SPHERE_QUIZ_META[game.sphere];
-                      return (
-                        <div
-                          key={game.id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2.5"
-                        >
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold"
-                                style={{ backgroundColor: sm.softBg, color: sm.ink }}
-                              >
-                                {sm.shortName}
-                              </span>
-                              <span className="text-[10.5px] text-[#6B7280]">
-                                {sphereMeta.label} · {game.questionCount} soal · ~{game.estimatedMinutes} mnt
-                              </span>
-                            </div>
-                            <p className="truncate text-xs sm:text-sm font-semibold text-[#111827]">
-                              {game.title}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onOpenQuiz) {
-                                onOpenQuiz(subjectId, game.sphere);
-                              } else if (onJumpToRoute) {
-                                onJumpToRoute('kuis', game.sphere, subjectId);
-                              } else {
-                                onOpenSubject(subjectId);
-                              }
-                            }}
-                            style={{ borderColor: sm.border, color: sm.ink }}
-                            className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-3 text-xs font-semibold hover:bg-[#ECEFF3] transition-colors cursor-pointer"
                           >
-                            <span>Mulai Kuis</span>
-                            <ArrowRight className="h-3.5 w-3.5" style={{ color: sm.accent }} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* Compact Weekly Schedule Strip (H-X.xlsx: 3 subjects only) */}
-          <section className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#111827]">
-                Jadwal Mingguan Kelas {CLASS_X_NAME}
-              </h2>
-              <span className="text-xs text-[#6B7280]">Geografi · PKN · Antropologi</span>
-            </div>
-            {renderTimetableCards(true)}
-          </section>
-
-          {/* Visual 3-Subject Showcase Cards */}
-          <div className="space-y-4">
-            {subjectSummaries.map(({ meta, chapters, avgPct, activeNote }) => {
-              const showcase = SUBJECT_SHOWCASE_VISUALS[meta.id];
-              return (
-                <section
-                  key={meta.id}
-                  style={{ borderColor: meta.border }}
-                  className="editorial-card overflow-hidden rounded-2xl border bg-[#FFFFFF]"
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] items-stretch">
-                    {/* Real Visual Thumbnail Side Panel */}
-                    <div className="relative aspect-[16/9] md:aspect-auto md:min-h-[210px] w-full overflow-hidden bg-[#111827]">
-                      <img
-                        src={showcase.imageUrl}
-                        alt={showcase.imageAlt}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                      <span
-                        className="absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm"
-                        style={{ backgroundColor: showcase.accentHex }}
-                      >
-                        {meta.shortName}
-                      </span>
-                      <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-                        <p className="text-[11px] font-semibold leading-snug">
-                          {showcase.badgeText}
-                        </p>
-                        <p className="text-[10px] text-white/80">{meta.chaptersLabel}</p>
-                      </div>
-                    </div>
-
-                    {/* Subject Details & Progress */}
-                    <div className="p-5 flex flex-col justify-between gap-4">
-                      <div className="space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            {latestActivity.activity_type === 'video' ? (
+                              <PlayCircle className="h-4 w-4" />
+                            ) : (
+                              <BookOpen className="h-4 w-4" />
+                            )}
+                          </span>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="h-2.5 w-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: showcase.accentHex }}
-                              />
-                              <h2 className="text-base font-bold text-[#111827]">{meta.name}</h2>
-                            </div>
-                            <p className="mt-1 text-xs sm:text-sm text-[#4B5563] leading-relaxed">
-                              {meta.tagline}
+                            <p className="text-[11px] font-medium text-[#6B7280]">
+                              {latestActivity.activity_type === 'video'
+                                ? 'Video Pembelajaran'
+                                : 'Materi Ajar'}
+                            </p>
+                            <p className="text-sm font-semibold text-[#111827] leading-snug">
+                              {latestActivity.item_title}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => onOpenSubject(meta.id)}
-                            style={{ backgroundColor: showcase.accentHex }}
-                            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-xs sm:text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
-                          >
-                            <span>Lanjutkan</span>
-                            <ArrowRight className="h-4 w-4" />
-                          </button>
                         </div>
 
-                        {/* Progress Bar */}
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#4B5563]">Capaian kelas</span>
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-[#4B5563]">Progres baca/tonton</span>
                             <span
                               className="font-semibold tabular-nums"
-                              style={{ color: showcase.accentHex }}
+                              style={{ color: SUBJECT_META[latestActivity.subject_id].ink }}
                             >
-                              {avgPct}% selesai
+                              {Math.min(100, Math.max(0, Math.round(latestActivity.progress_pct)))}%
                             </span>
                           </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
                             <div
                               className="h-full rounded-full transition-[width] duration-300"
-                              style={{ width: `${avgPct}%`, backgroundColor: showcase.accentHex }}
+                              style={{
+                                width: `${Math.min(100, Math.max(0, Math.round(latestActivity.progress_pct)))}%`,
+                                backgroundColor: SUBJECT_META[latestActivity.subject_id].accent,
+                              }}
                             />
                           </div>
                         </div>
-
-                        {/* Chapter Status Pills */}
-                        <div className="flex flex-wrap gap-2">
-                          {chapters.map((ch) => {
-                            const st = STATUS_BADGE[ch.status] ?? STATUS_BADGE.NOT_STARTED;
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-2.5">
+                        <p className="text-xs leading-relaxed text-[#4B5563]">
+                          Belum ada materi atau video yang dibuka. Pilih salah satu mata pelajaran untuk memulai catatan progresmu:
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(['geografi', 'antropologi', 'pkn'] as SubjectId[]).map((sid) => {
+                            const sm = SUBJECT_META[sid];
                             return (
-                              <span
-                                key={ch.id}
-                                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
+                              <button
+                                key={sid}
+                                type="button"
+                                onClick={() => onOpenSubject(sid)}
                                 style={{
-                                  backgroundColor: st.bg,
-                                  color: st.text,
-                                  borderColor: st.border,
+                                  borderColor: sm.border,
+                                  backgroundColor: sm.softBg,
+                                  color: sm.ink,
                                 }}
+                                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
                               >
-                                <span>
-                                  {ch.chapter_code} · {ch.chapter_title}
-                                </span>
-                                <span className="opacity-75 tabular-nums">({st.label})</span>
-                              </span>
+                                <span>{sm.shortName}</span>
+                                <ArrowRight className="h-3 w-3" />
+                              </button>
                             );
                           })}
                         </div>
                       </div>
-
-                      {activeNote ? (
-                        <p className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
-                          <strong>Catatan Guru:</strong> {activeNote}
-                        </p>
-                      ) : null}
-                    </div>
+                    )}
                   </div>
-                </section>
-              );
-            })}
-          </div>
 
-          {/* Quiet System Status Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E4E7EC] bg-[#FFFFFF] px-4 py-3 text-xs text-[#4B5563]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#166534]">
-              <ShieldCheck className="h-4 w-4" />
-              ExamGuard aktif pada seluruh Blok Tes
-            </span>
-            <span className="tabular-nums">42 kuis interaktif · 7 video HD · 7 Blok Tes</span>
+                  {latestActivity ? (
+                    <button
+                      type="button"
+                      onClick={() => handleResumeActivity(latestActivity)}
+                      style={{ backgroundColor: SUBJECT_META[latestActivity.subject_id].accent }}
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      <span>Lanjutkan Sekarang</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+
+                {/* Kuis yang Belum Dikerjakan */}
+                <div className="bento-card md:col-span-7 rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Gamepad2 className="h-4 w-4 text-[#4B5563]" />
+                      <h2 className="text-sm font-semibold text-[#111827]">
+                        Kuis yang Belum Dikerjakan
+                      </h2>
+                    </div>
+                    <span className="text-[11px] text-[#6B7280] tabular-nums">
+                      {quizHistory.length} selesai
+                    </span>
+                  </div>
+
+                  {studentDashLoading ? (
+                    <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 text-xs text-[#6B7280]">
+                      Menyiapkan rekomendasi kuis...
+                    </div>
+                  ) : filteredUnplayedQuizzes.length === 0 ? (
+                    <div className="flex items-center gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-4 text-xs text-[#166534]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>
+                        {hasLiveFilter
+                          ? 'Tidak ada kuis belum dikerjakan yang cocok dengan filter.'
+                          : 'Semua kuis interaktif pada 3 mata pelajaran sudah kamu selesaikan!'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {filteredUnplayedQuizzes.map(({ game, subjectId }) => {
+                        const sm = SUBJECT_META[subjectId];
+                        const sphereMeta = SPHERE_QUIZ_META[game.sphere];
+                        return (
+                          <div
+                            key={game.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2.5"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold"
+                                  style={{ backgroundColor: sm.softBg, color: sm.ink }}
+                                >
+                                  {sm.shortName}
+                                </span>
+                                <span className="text-[10.5px] text-[#6B7280]">
+                                  {sphereMeta.label} · {game.questionCount} soal · ~{game.estimatedMinutes} mnt
+                                </span>
+                              </div>
+                              <p className="truncate text-xs sm:text-sm font-semibold text-[#111827]">
+                                {game.title}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (onOpenQuiz) {
+                                  onOpenQuiz(subjectId, game.sphere);
+                                } else if (onJumpToRoute) {
+                                  onJumpToRoute('kuis', game.sphere, subjectId);
+                                } else {
+                                  onOpenSubject(subjectId);
+                                }
+                              }}
+                              style={{ borderColor: sm.border, color: sm.ink }}
+                              className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-3 text-xs font-semibold hover:bg-[#ECEFF3] transition-colors cursor-pointer"
+                            >
+                              <span>Mulai Kuis</span>
+                              <ArrowRight className="h-3.5 w-3.5" style={{ color: sm.accent }} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Compact Weekly Schedule Bento Tile (12 cols) */}
+            <section className="md:col-span-12 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[#111827]">
+                  Jadwal Mingguan Kelas {CLASS_X_NAME}
+                </h2>
+                <span className="text-xs text-[#6B7280]">Geografi · PKN · Antropologi</span>
+              </div>
+              {renderTimetableCards(true, filteredTimetable)}
+            </section>
+
+            {/* Visual 3-Subject Bento Showcase Cards (7 + 5 + 8 + 4 ExamGuard tile) */}
+            {filteredSubjectSummaries.length === 0 ? (
+              <div className="md:col-span-12 rounded-2xl border border-dashed border-[#E4E7EC] bg-white p-8 text-center space-y-2">
+                <p className="text-sm text-[#4B5563]">
+                  Tidak ada mata pelajaran yang cocok dengan kata kunci &ldquo;{liveQuery}&rdquo;.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLiveSubjectFilter('all');
+                    setLiveQuery('');
+                  }}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 text-xs font-semibold text-[#111827] hover:bg-[#ECEFF3] cursor-pointer"
+                >
+                  <span>Tampilkan Semua Mapel</span>
+                </button>
+              </div>
+            ) : (
+              filteredSubjectSummaries.map(({ meta, chapters, avgPct, activeNote }, idx) => {
+                const showcase = SUBJECT_SHOWCASE_VISUALS[meta.id];
+                const spanClass =
+                  filteredSubjectSummaries.length === 1
+                    ? 'md:col-span-12'
+                    : idx === 0
+                    ? 'md:col-span-7'
+                    : idx === 1
+                    ? 'md:col-span-5'
+                    : 'md:col-span-8';
+                const isCompactCard = filteredSubjectSummaries.length > 1 && idx === 1;
+                return (
+                  <section
+                    key={meta.id}
+                    style={{ borderColor: meta.border }}
+                    className={`bento-card editorial-card ${spanClass} overflow-hidden rounded-2xl border bg-[#FFFFFF] flex flex-col`}
+                  >
+                    <div
+                      className={`grid flex-1 grid-cols-1 ${
+                        isCompactCard ? '' : 'lg:grid-cols-[200px_1fr]'
+                      } items-stretch`}
+                    >
+                      {/* Real Visual Thumbnail */}
+                      <div
+                        className={`relative aspect-[16/9] ${
+                          isCompactCard ? '' : 'lg:aspect-auto lg:min-h-[200px]'
+                        } w-full overflow-hidden bg-[#111827]`}
+                      >
+                        <img
+                          src={showcase.imageUrl}
+                          alt={showcase.imageAlt}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                        <span
+                          className="absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm"
+                          style={{ backgroundColor: showcase.accentHex }}
+                        >
+                          {meta.shortName}
+                        </span>
+                        <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                          <p className="text-[11px] font-semibold leading-snug">
+                            {showcase.badgeText}
+                          </p>
+                          <p className="text-[10px] text-white/80">{meta.chaptersLabel}</p>
+                        </div>
+                      </div>
+
+                      {/* Subject Details & Progress */}
+                      <div className="p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2.5">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: showcase.accentHex }}
+                                />
+                                <h2 className="text-base font-bold text-[#111827]">{meta.name}</h2>
+                              </div>
+                              <p className="mt-1 text-xs text-[#4B5563] leading-relaxed">
+                                {meta.tagline}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onOpenSubject(meta.id)}
+                              style={{ backgroundColor: showcase.accentHex }}
+                              className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                            >
+                              <span>Lanjutkan</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Progress Bar */}
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[#4B5563]">Capaian kelas</span>
+                              <span
+                                className="font-semibold tabular-nums"
+                                style={{ color: showcase.accentHex }}
+                              >
+                                {avgPct}% selesai
+                              </span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
+                              <div
+                                className="h-full rounded-full transition-[width] duration-300"
+                                style={{ width: `${avgPct}%`, backgroundColor: showcase.accentHex }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Chapter Status Pills */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {chapters.map((ch) => {
+                              const st = STATUS_BADGE[ch.status] ?? STATUS_BADGE.NOT_STARTED;
+                              return (
+                                <span
+                                  key={ch.id}
+                                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium"
+                                  style={{
+                                    backgroundColor: st.bg,
+                                    color: st.text,
+                                    borderColor: st.border,
+                                  }}
+                                >
+                                  <span>
+                                    {ch.chapter_code} · {ch.chapter_title}
+                                  </span>
+                                  <span className="opacity-75 tabular-nums">({st.label})</span>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {activeNote ? (
+                          <p className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-2 text-xs text-[#4B5563]">
+                            <strong>Catatan Guru:</strong> {activeNote}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </section>
+                );
+              })
+            )}
+
+            {/* Bento System & ExamGuard Status Tile (4 cols when 3 subjects shown, 12 otherwise) */}
+            <div
+              className={`bento-card ${
+                filteredSubjectSummaries.length === 3 ? 'md:col-span-4' : 'md:col-span-12'
+              } rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF] p-5 flex flex-col justify-between gap-4`}
+            >
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  ExamGuard Aktif
+                </span>
+                <h3 className="text-sm sm:text-base font-bold text-[#111827]">
+                  Ekosistem Belajar Terpadu
+                </h3>
+                <p className="text-xs text-[#4B5563] leading-relaxed">
+                  Seluruh Blok Tes dilindungi ExamGuard. Materi 3D, video HD, dan kuis interaktif dapat diakses lintas perangkat.
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E4E7EC] text-center">
+                <div className="rounded-lg bg-[#F7F8FA] p-2">
+                  <p className="text-sm font-bold text-[#111827] tabular-nums">42</p>
+                  <p className="text-[10px] text-[#6B7280]">Kuis</p>
+                </div>
+                <div className="rounded-lg bg-[#F7F8FA] p-2">
+                  <p className="text-sm font-bold text-[#111827] tabular-nums">7</p>
+                  <p className="text-[10px] text-[#6B7280]">Video HD</p>
+                </div>
+                <div className="rounded-lg bg-[#F7F8FA] p-2">
+                  <p className="text-sm font-bold text-[#111827] tabular-nums">7</p>
+                  <p className="text-[10px] text-[#6B7280]">Blok Tes</p>
+                </div>
+              </div>
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6B7280]">
+                <Sparkles className="h-3.5 w-3.5 text-[#0D6E6E]" />
+                <span>SKB 3 Menteri 2027 (26 hari libur) aktif di kalender</span>
+              </p>
+            </div>
           </div>
         </div>
 
