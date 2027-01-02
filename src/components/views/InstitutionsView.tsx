@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
   Minus,
@@ -384,6 +386,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
 }) => {
   const [subTab, setSubTab] = useState<InstitutionSubTab>(initialTab);
   const [sphereFilter, setSphereFilter] = useState<'semua' | AgencySphere>('semua');
+  const [openGroup, setOpenGroup] = useState<'lpnk' | 'kementerian' | 'kotama' | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [exportState, setExportState] = useState<'idle' | 'saving' | 'done'>('idle');
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -1203,14 +1206,89 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               </div>
             </section>
 
-            {/* BOTTOM SECTION: Clean Compact Responsive Cards (1 / 2 / 3 columns) */}
-            <section className="space-y-6">
-              {visibleLpnkNodes.length > 0 && (
-                <div className="space-y-3">
+            {/* BOTTOM SECTION: Horizontal Collapsible Dropdown Bar + Detail Cards */}
+            <section className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[#111827]">
+                    Detail Lembaga &amp; Pimpinan per Kelompok
+                  </h3>
+                  <span className="text-[11px] text-[#6B7280]">
+                    Pilih salah satu kelompok untuk membuka kartu rincian
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      {
+                        id: 'lpnk',
+                        label: 'LPNK Geosfer',
+                        subtitle: 'Langsung di bawah Presiden RI',
+                        nodes: visibleLpnkNodes,
+                      },
+                      {
+                        id: 'kementerian',
+                        label: 'Kementerian Teknis & Unit',
+                        subtitle: 'Kementerian, Eselon I & Unit Teknis',
+                        nodes: visibleMinistryNodes,
+                      },
+                      {
+                        id: 'kotama',
+                        label: 'Kotama TNI AL',
+                        subtitle: 'Jalur Kementerian Pertahanan RI',
+                        nodes: visibleKotamaNodes,
+                      },
+                    ] as const
+                  )
+                    .filter((g) => g.nodes.length > 0)
+                    .map((group) => {
+                      const isOpen = openGroup === group.id;
+                      return (
+                        <button
+                          key={group.id}
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={`geo-inst-panel-${group.id}`}
+                          onClick={() =>
+                            setOpenGroup((prev) => (prev === group.id ? null : group.id))
+                          }
+                          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+                            isOpen
+                              ? 'border-[#166534] bg-[#ECF7F0] text-[#166534] shadow-sm'
+                              : 'border-[#111827]/12 bg-[#FFFFFF] text-[#111827] hover:border-[#111827]/30 hover:bg-[#F7F8FA]'
+                          }`}
+                        >
+                          <span>{group.label}</span>
+                          <span
+                            className={`font-mono-data rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                              isOpen
+                                ? 'bg-[#166534] text-[#FFFFFF]'
+                                : 'bg-[#F1F3F6] text-[#4B5563]'
+                            }`}
+                          >
+                            {group.nodes.length}
+                          </span>
+                          {isOpen ? (
+                            <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+
+              {openGroup === 'lpnk' && visibleLpnkNodes.length > 0 && (
+                <div
+                  id="geo-inst-panel-lpnk"
+                  className="animate-panel-in space-y-3 rounded-2xl border border-[#111827]/10 bg-[#F7F8FA] p-4"
+                >
                   <div className="flex items-baseline justify-between gap-2 border-b border-[#111827]/10 pb-2">
-                    <h3 className="text-sm font-semibold text-[#111827]">
+                    <h4 className="text-sm font-semibold text-[#111827]">
                       LPNK Geosfer (Langsung di bawah Presiden RI)
-                    </h3>
+                    </h4>
                     <span className="font-mono-data text-[11px] text-[#6B7280]">
                       {visibleLpnkNodes.length} lembaga
                     </span>
@@ -1223,12 +1301,15 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                 </div>
               )}
 
-              {visibleMinistryNodes.length > 0 && (
-                <div className="space-y-3">
+              {openGroup === 'kementerian' && visibleMinistryNodes.length > 0 && (
+                <div
+                  id="geo-inst-panel-kementerian"
+                  className="animate-panel-in space-y-3 rounded-2xl border border-[#111827]/10 bg-[#F7F8FA] p-4"
+                >
                   <div className="flex items-baseline justify-between gap-2 border-b border-[#111827]/10 pb-2">
-                    <h3 className="text-sm font-semibold text-[#111827]">
+                    <h4 className="text-sm font-semibold text-[#111827]">
                       Kementerian Teknis, Eselon I &amp; Unit Teknis
-                    </h3>
+                    </h4>
                     <span className="font-mono-data text-[11px] text-[#6B7280]">
                       {visibleMinistryNodes.length} instansi
                     </span>
@@ -1241,12 +1322,15 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                 </div>
               )}
 
-              {visibleKotamaNodes.length > 0 && (
-                <div className="space-y-3">
+              {openGroup === 'kotama' && visibleKotamaNodes.length > 0 && (
+                <div
+                  id="geo-inst-panel-kotama"
+                  className="animate-panel-in space-y-3 rounded-2xl border border-[#111827]/10 bg-[#F7F8FA] p-4"
+                >
                   <div className="flex items-baseline justify-between gap-2 border-b border-[#111827]/10 pb-2">
-                    <h3 className="text-sm font-semibold text-[#111827]">
+                    <h4 className="text-sm font-semibold text-[#111827]">
                       Kotama TNI AL (Jalur Kementerian Pertahanan)
-                    </h3>
+                    </h4>
                     <span className="font-mono-data text-[11px] text-[#6B7280]">
                       {visibleKotamaNodes.length} satuan
                     </span>

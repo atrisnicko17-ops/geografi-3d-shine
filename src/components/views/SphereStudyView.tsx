@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Search,
   XCircle,
@@ -15,17 +17,68 @@ export interface SphereStudyViewProps {
   mode: 'teori' | 'data' | 'topik';
 }
 
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
 export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }) => {
   const [quizChoices, setQuizChoices] = useState<Record<string, number>>({});
   const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
+  const [activeTopicId, setActiveTopicId] = useState<string>(module.deepTopics[0]?.id ?? '');
+
+  useEffect(() => {
+    setActiveTopicId(module.deepTopics[0]?.id ?? '');
+    setSelectedLetter(null);
+    setGlossaryQuery('');
+  }, [module.id, module.deepTopics]);
 
   const accent = '#0F766E';
 
-  const filteredGlossary = module.glossary.filter((g) => {
+  const activeTopicIndex = useMemo(() => {
+    const idx = module.deepTopics.findIndex((t) => t.id === activeTopicId);
+    return idx >= 0 ? idx : 0;
+  }, [module.deepTopics, activeTopicId]);
+
+  const activeTopic = module.deepTopics[activeTopicIndex] ?? null;
+
+  const letterCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const g of module.glossary) {
+      const ch = g.term.trim().charAt(0).toUpperCase();
+      if (ch) counts[ch] = (counts[ch] ?? 0) + 1;
+    }
+    return counts;
+  }, [module.glossary]);
+
+  const groupedGlossary = useMemo(() => {
     const q = glossaryQuery.trim().toLowerCase();
-    if (!q) return true;
-    return g.term.toLowerCase().includes(q) || g.definition.toLowerCase().includes(q);
-  });
+    const filtered = module.glossary
+      .filter((g) => {
+        if (selectedLetter) {
+          const ch = g.term.trim().charAt(0).toUpperCase();
+          if (ch !== selectedLetter) return false;
+        }
+        if (!q) return true;
+        return g.term.toLowerCase().includes(q) || g.definition.toLowerCase().includes(q);
+      })
+      .sort((a, b) => a.term.localeCompare(b.term, 'id'));
+
+    const groups: { letter: string; items: typeof filtered }[] = [];
+    for (const item of filtered) {
+      const letter = item.term.trim().charAt(0).toUpperCase() || '#';
+      const last = groups[groups.length - 1];
+      if (last && last.letter === letter) {
+        last.items.push(item);
+      } else {
+        groups.push({ letter, items: [item] });
+      }
+    }
+    return groups;
+  }, [module.glossary, glossaryQuery, selectedLetter]);
+
+  const totalFilteredGlossary = useMemo(
+    () => groupedGlossary.reduce((sum, g) => sum + g.items.length, 0),
+    [groupedGlossary]
+  );
 
   if (mode === 'teori') {
     return (
@@ -198,10 +251,16 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
   }
 
   // mode === 'topik'
+  const prevTopic = activeTopicIndex > 0 ? module.deepTopics[activeTopicIndex - 1] : null;
+  const nextTopic =
+    activeTopicIndex < module.deepTopics.length - 1
+      ? module.deepTopics[activeTopicIndex + 1]
+      : null;
+
   return (
     <div className="h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
       <div key={`${module.id}-topik`} className="animate-panel-in mx-auto max-w-[1160px] space-y-8 pb-8">
-        <div className="border-b border-[#111827]/10 pb-4">
+        <div className="border-b border-[#E4E7EC] pb-4">
           <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
             Topik Pendalaman, Kuis Mandiri &amp; Glosarium — {module.babLabel}
           </h2>
@@ -212,35 +271,177 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
 
         <TeachingFilesStrip chapterKey={module.id} />
 
-        {/* Deep Topics Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {module.deepTopics.map((topic) => (
-            <article
-              key={topic.id}
-              className="interactive-card rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-5 space-y-3"
-            >
-              <span
-                style={{ color: accent, backgroundColor: `${accent}14` }}
-                className="inline-block rounded-md px-2.5 py-0.5 text-[11px] font-semibold"
-              >
-                {topic.badge}
+        {/* Pola 3: Panel Terbagi (Split-Pane Master–Detail) for Deep Topics */}
+        {module.deepTopics.length > 0 && activeTopic && (
+          <section className="space-y-3" aria-label="Topik Pendalaman">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold text-[#111827]">
+                Topik Pendalaman ({module.deepTopics.length})
+              </h3>
+              <span className="font-mono-data text-xs text-[#6B7280]">
+                Topik {activeTopicIndex + 1} / {module.deepTopics.length}
               </span>
-              <h3 className="text-base font-semibold text-[#111827]">{topic.title}</h3>
-              <p className="text-xs leading-relaxed text-[#4B5563]">{topic.summary}</p>
-              <ul className="space-y-1 text-xs text-[#4B5563]">
-                {topic.bullets.map((b, i) => (
-                  <li key={i} className="flex gap-1.5">
-                    <span style={{ color: accent }}>•</span>
-                    <span>{b}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="rounded-lg bg-[#F7F8FA] px-3 py-2 text-xs text-[#111827] border border-[#111827]/8">
-                <strong>Indonesia:</strong> {topic.indonesiaExample}
-              </p>
-            </article>
-          ))}
-        </section>
+            </div>
+
+            {/* Mobile/tablet compact pill switcher */}
+            <div className="flex lg:hidden flex-wrap gap-1.5">
+              {module.deepTopics.map((topic, idx) => {
+                const isActive = topic.id === activeTopic.id;
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => setActiveTopicId(topic.id)}
+                    aria-pressed={isActive}
+                    style={
+                      isActive
+                        ? { backgroundColor: accent, borderColor: accent, color: '#FFFFFF' }
+                        : undefined
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'shadow-xs'
+                        : 'border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    <span className="font-mono-data opacity-80">{idx + 1}.</span>
+                    <span className="truncate max-w-[220px]">{topic.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4 items-start">
+              {/* Left master list (lg+) */}
+              <nav
+                aria-label="Daftar Topik Pendalaman"
+                className="hidden lg:flex lg:flex-col rounded-2xl border border-[#E4E7EC] bg-white p-2 space-y-1"
+              >
+                {module.deepTopics.map((topic, idx) => {
+                  const isActive = topic.id === activeTopic.id;
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      onClick={() => setActiveTopicId(topic.id)}
+                      aria-current={isActive ? 'true' : undefined}
+                      style={
+                        isActive
+                          ? { backgroundColor: `${accent}14`, borderColor: accent }
+                          : undefined
+                      }
+                      className={`w-full text-left rounded-xl border px-3 py-2.5 transition-colors cursor-pointer ${
+                        isActive
+                          ? ''
+                          : 'border-transparent bg-transparent hover:bg-[#F7F8FA]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          style={isActive ? { color: accent } : undefined}
+                          className={`text-[11px] font-semibold ${
+                            isActive ? '' : 'text-[#6B7280]'
+                          }`}
+                        >
+                          {idx + 1}. {topic.badge}
+                        </span>
+                        {isActive && (
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
+                        )}
+                      </div>
+                      <p
+                        className={`mt-0.5 text-xs leading-snug ${
+                          isActive ? 'font-semibold text-[#111827]' : 'font-medium text-[#4B5563]'
+                        }`}
+                      >
+                        {topic.title}
+                      </p>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Right detail reading pane */}
+              <article
+                key={activeTopic.id}
+                className="min-w-0 rounded-2xl border border-[#E4E7EC] bg-white p-5 sm:p-6 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    style={{ color: accent, backgroundColor: `${accent}14` }}
+                    className="inline-block rounded-md px-2.5 py-0.5 text-xs font-semibold"
+                  >
+                    {activeTopic.badge}
+                  </span>
+                  <span className="font-mono-data text-xs text-[#6B7280]">
+                    {module.babLabel} · Topik {activeTopicIndex + 1}/{module.deepTopics.length}
+                  </span>
+                </div>
+
+                <div>
+                  <h4 className="text-lg sm:text-xl font-semibold text-[#111827]">
+                    {activeTopic.title}
+                  </h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#4B5563]">
+                    {activeTopic.summary}
+                  </p>
+                </div>
+
+                <div className="space-y-2 border-t border-[#E4E7EC] pt-3.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+                    Poin Utama Materi
+                  </p>
+                  <ul className="space-y-2 text-sm text-[#4B5563]">
+                    {activeTopic.bullets.map((b, i) => (
+                      <li key={i} className="flex items-start gap-2 leading-relaxed">
+                        <span
+                          style={{ backgroundColor: accent }}
+                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+                        />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl bg-[#F7F8FA] px-4 py-3 text-xs sm:text-sm text-[#111827] border border-[#E4E7EC]">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#111827] mb-1">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
+                    <span>Konteks Nyata Indonesia &amp; Papua Barat Daya</span>
+                  </div>
+                  <p className="leading-relaxed text-[#4B5563]">{activeTopic.indonesiaExample}</p>
+                </div>
+
+                {/* Next / Prev topic navigation */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E7EC] pt-3.5">
+                  <button
+                    type="button"
+                    onClick={() => prevTopic && setActiveTopicId(prevTopic.id)}
+                    disabled={!prevTopic}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>{prevTopic ? prevTopic.title : 'Topik Pertama'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nextTopic && setActiveTopicId(nextTopic.id)}
+                    disabled={!nextTopic}
+                    style={
+                      nextTopic
+                        ? { backgroundColor: accent, borderColor: accent, color: '#FFFFFF' }
+                        : undefined
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E7EC] px-3 py-1.5 text-xs font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <span>{nextTopic ? `Berikutnya: ${nextTopic.title}` : 'Topik Terakhir'}</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </article>
+            </div>
+          </section>
+        )}
 
         {/* Interactive Self-Check Quiz */}
         <section className="space-y-3">
@@ -253,7 +454,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
               return (
                 <div
                   key={q.id}
-                  className="rounded-2xl border border-[#111827]/10 bg-[#FFFFFF] p-4 space-y-3"
+                  className="rounded-2xl border border-[#E4E7EC] bg-white p-4 space-y-3"
                 >
                   <p className="text-sm font-semibold text-[#111827] leading-snug">
                     {qIdx + 1}. {q.question}
@@ -262,7 +463,7 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
                     {q.options.map((opt, optIdx) => {
                       const isPick = chosen === optIdx;
                       const isRight = optIdx === q.correctIndex;
-                      let cls = 'border-[#111827]/12 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6]';
+                      let cls = 'border-[#E4E7EC] bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6]';
                       if (answered && isRight) {
                         cls = 'border-[#16A34A] bg-[#16A34A]/12 text-[#14532D] font-semibold';
                       } else if (answered && isPick && !isRight) {
@@ -296,29 +497,132 @@ export const SphereStudyView: React.FC<SphereStudyViewProps> = ({ module, mode }
           </div>
         </section>
 
-        {/* Searchable Glossary */}
-        <section className="space-y-3">
+        {/* Pola 1: Daftar A–Z + Pencarian for Glossary */}
+        <section className="space-y-3" aria-label="Glosarium A sampai Z">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <h3 className="text-lg font-semibold text-[#111827]">Glosarium {module.babLabel}</h3>
+            <div>
+              <h3 className="text-lg font-semibold text-[#111827]">
+                Glosarium {module.babLabel}
+              </h3>
+              <p className="text-xs text-[#6B7280]">
+                Menampilkan {totalFilteredGlossary} dari {module.glossary.length} istilah · urut A–Z
+              </p>
+            </div>
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
               <input
                 type="search"
                 value={glossaryQuery}
                 onChange={(e) => setGlossaryQuery(e.target.value)}
-                placeholder="Cari istilah..."
-                className="h-9 w-full rounded-lg border border-[#111827]/12 bg-[#FFFFFF] pl-8 pr-3 text-xs text-[#111827]"
+                placeholder="Cari istilah atau definisi..."
+                className="h-9 w-full rounded-lg border border-[#E4E7EC] bg-white pl-8 pr-3 text-xs text-[#111827] placeholder:text-[#6B7280]"
               />
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {filteredGlossary.map((g) => (
-              <div key={g.term} className="rounded-xl border border-[#111827]/10 bg-[#FFFFFF] p-3.5">
-                <dt className="text-xs font-semibold text-[#111827]">{g.term}</dt>
-                <dd className="mt-1 text-xs leading-relaxed text-[#4B5563]">{g.definition}</dd>
-              </div>
-            ))}
+
+          {/* Clickable A–Z Alphabet Index Bar */}
+          <div
+            role="group"
+            aria-label="Indeks alfabet glosarium"
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E4E7EC] bg-white p-2"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedLetter(null)}
+              aria-pressed={selectedLetter === null}
+              style={
+                selectedLetter === null
+                  ? { backgroundColor: accent, borderColor: accent, color: '#FFFFFF' }
+                  : undefined
+              }
+              className={`h-7 rounded-md border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                selectedLetter === null
+                  ? ''
+                  : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              Semua
+            </button>
+            {ALPHABET.map((letter) => {
+              const count = letterCounts[letter] ?? 0;
+              const isSelected = selectedLetter === letter;
+              const disabled = count === 0;
+              return (
+                <button
+                  key={letter}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setSelectedLetter(isSelected ? null : letter)}
+                  aria-pressed={isSelected}
+                  title={count > 0 ? `${count} istilah berawalan ${letter}` : `Tidak ada istilah berawalan ${letter}`}
+                  style={
+                    isSelected
+                      ? { backgroundColor: accent, borderColor: accent, color: '#FFFFFF' }
+                      : undefined
+                  }
+                  className={`flex h-7 w-7 items-center justify-center rounded-md border font-mono-data text-xs font-semibold transition-colors ${
+                    disabled
+                      ? 'border-transparent bg-transparent text-[#6B7280] opacity-30 cursor-not-allowed'
+                      : isSelected
+                        ? 'cursor-pointer'
+                        : 'border-transparent bg-[#F7F8FA] text-[#111827] hover:border-[#E4E7EC] cursor-pointer'
+                  }`}
+                >
+                  {letter}
+                </button>
+              );
+            })}
           </div>
+
+          {/* Alphabetically Grouped Scannable Rows */}
+          {groupedGlossary.length === 0 ? (
+            <div className="rounded-2xl border border-[#E4E7EC] bg-white p-6 text-center space-y-2">
+              <p className="text-sm font-medium text-[#111827]">
+                Tidak ada istilah yang cocok.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setGlossaryQuery('');
+                  setSelectedLetter(null);
+                }}
+                style={{ color: accent }}
+                className="text-xs font-semibold hover:underline cursor-pointer"
+              >
+                Tampilkan semua istilah
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#E4E7EC] bg-white divide-y divide-[#E4E7EC] overflow-hidden">
+              {groupedGlossary.map((group) => (
+                <div key={group.letter}>
+                  <div className="flex items-center justify-between bg-[#F7F8FA] px-4 py-1.5 border-b border-[#E4E7EC]">
+                    <span
+                      style={{ color: accent }}
+                      className="font-mono-data text-xs font-bold"
+                    >
+                      {group.letter}
+                    </span>
+                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                      {group.items.length} istilah
+                    </span>
+                  </div>
+                  <dl className="divide-y divide-[#E4E7EC]">
+                    {group.items.map((g) => (
+                      <div
+                        key={g.term}
+                        className="px-4 py-2.5 text-xs sm:text-sm leading-relaxed"
+                      >
+                        <dt className="inline font-semibold text-[#111827]">{g.term}</dt>
+                        <span className="mx-1.5 text-[#6B7280]">—</span>
+                        <dd className="inline text-[#4B5563]">{g.definition}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

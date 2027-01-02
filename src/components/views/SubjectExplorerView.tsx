@@ -70,9 +70,11 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
   const [selectedEnv, setSelectedEnv] = useState<'Sekolah' | 'Masyarakat' | 'Negara'>('Sekolah');
   const [searchTerm, setSearchTerm] = useState('');
   const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [glossaryLetter, setGlossaryLetter] = useState<string>('ALL');
   const [pknCaseAnswers, setPknCaseAnswers] = useState<Record<string, number>>({});
   const [openFactIds, setOpenFactIds] = useState<Record<string, boolean>>({});
   const [refFilter, setRefFilter] = useState<'all' | 'c1' | 'c2' | 'lintas'>('all');
+  const [refSearch, setRefSearch] = useState('');
 
   const facts = isAntro ? ANTROPOLOGI_FACTS : PKN_FACTS;
   const timeline = isAntro ? ANTROPOLOGI_HISTORY_TIMELINE : PKN_HISTORY_TIMELINE;
@@ -91,30 +93,71 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
   }, [facts, searchTerm]);
 
   const filteredRefs = useMemo(() => {
-    if (refFilter === 'all') return references;
-    const targetCat =
-      refFilter === 'lintas'
-        ? 'lintas'
-        : isAntro
-        ? refFilter === 'c1'
-          ? 'bab2'
-          : 'bab3'
-        : refFilter === 'c1'
-        ? 'bab3'
-        : 'bab4';
-    return references.filter((r) => r.category === targetCat);
-  }, [references, refFilter, isAntro]);
+    const byCat =
+      refFilter === 'all'
+        ? references
+        : references.filter((r) => {
+            const targetCat =
+              refFilter === 'lintas'
+                ? 'lintas'
+                : isAntro
+                ? refFilter === 'c1'
+                  ? 'bab2'
+                  : 'bab3'
+                : refFilter === 'c1'
+                ? 'bab3'
+                : 'bab4';
+            return r.category === targetCat;
+          });
+    const q = refSearch.trim().toLowerCase();
+    if (!q) return byCat;
+    return byCat.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        r.publisher.toLowerCase().includes(q)
+    );
+  }, [references, refFilter, refSearch, isAntro]);
 
-  const filteredGlossary = useMemo(() => {
+  const glossaryAlphabet = useMemo(() => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), []);
+
+  const glossaryAvailableLetters = useMemo(() => {
+    const letters = new Set<string>();
+    for (const g of ANTROPOLOGI_GLOSSARY) {
+      const ch = g.term.trim().charAt(0).toUpperCase();
+      if (ch) letters.add(ch);
+    }
+    return letters;
+  }, []);
+
+  const groupedGlossary = useMemo(() => {
     const q = glossaryQuery.trim().toLowerCase();
-    if (!q) return ANTROPOLOGI_GLOSSARY;
-    return ANTROPOLOGI_GLOSSARY.filter(
-      (g) =>
+    const matched = ANTROPOLOGI_GLOSSARY.filter((g) => {
+      const matchesLetter =
+        glossaryLetter === 'ALL' ||
+        g.term.trim().charAt(0).toUpperCase() === glossaryLetter;
+      if (!matchesLetter) return false;
+      if (!q) return true;
+      return (
         g.term.toLowerCase().includes(q) ||
         g.definition.toLowerCase().includes(q) ||
-        g.example.toLowerCase().includes(q)
-    );
-  }, [glossaryQuery]);
+        g.example.toLowerCase().includes(q) ||
+        g.chapter.toLowerCase().includes(q)
+      );
+    }).sort((a, b) => a.term.localeCompare(b.term, 'id'));
+
+    const groups = new Map<string, typeof matched>();
+    for (const item of matched) {
+      const letter = item.term.trim().charAt(0).toUpperCase() || '#';
+      const arr = groups.get(letter) ?? [];
+      arr.push(item);
+      groups.set(letter, arr);
+    }
+    return {
+      totalMatched: matched.length,
+      groups: Array.from(groups.entries()).map(([letter, items]) => ({ letter, items })),
+    };
+  }, [glossaryQuery, glossaryLetter]);
 
   const toggleFact = (id: string) => {
     setOpenFactIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -413,7 +456,7 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
               </div>
             )}
 
-            {/* Glosarium Interaktif & Panduan Observasi Etis Antropologi X */}
+            {/* Glosarium Interaktif (Pola 1: Daftar A–Z + Pencarian) */}
             <section className="rounded-2xl border border-[#FDE68A] bg-white p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -421,41 +464,127 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
                     Glosarium Antropologi X (Bab 2 &amp; 3)
                   </h3>
                   <p className="text-xs text-[#6B7280]">
-                    Istilah kunci lengkap dengan contoh konteks Indonesia &amp; Kota Sorong.
+                    Daftar A–Z istilah kunci lengkap dengan definisi dan contoh konteks Indonesia &amp; Kota Sorong.
                   </p>
                 </div>
-                <div className="relative w-full sm:w-64">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
-                  <input
-                    type="search"
-                    value={glossaryQuery}
-                    onChange={(e) => setGlossaryQuery(e.target.value)}
-                    placeholder="Cari istilah..."
-                    className="w-full min-h-[38px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#111827]"
-                  />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+                    <input
+                      type="search"
+                      value={glossaryQuery}
+                      onChange={(e) => setGlossaryQuery(e.target.value)}
+                      placeholder="Cari istilah atau contoh..."
+                      aria-label="Cari istilah glosarium Antropologi"
+                      className="w-full min-h-[38px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#111827]"
+                    />
+                  </div>
+                  <span className="shrink-0 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-2 text-[11px] font-semibold text-[#4B5563] tabular-nums">
+                    {groupedGlossary.totalMatched} / {ANTROPOLOGI_GLOSSARY.length}
+                  </span>
                 </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {filteredGlossary.map((g) => (
-                  <div
-                    key={g.term}
-                    className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-semibold text-[#111827]">
-                        {g.term}
-                      </span>
-                      <span className="rounded bg-[#FFFBEB] border border-[#FDE68A] px-1.5 py-0.5 text-[10px] font-medium text-[#B45309]">
-                        {g.chapter}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#4B5563] leading-relaxed">{g.definition}</p>
-                    <p className="text-[11px] text-[#6B7280]">
-                      <strong>Contoh:</strong> {g.example}
-                    </p>
-                  </div>
-                ))}
+
+              {/* A–Z Alphabet Index Bar */}
+              <div
+                className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-2"
+                role="group"
+                aria-label="Indeks huruf A sampai Z"
+              >
+                <button
+                  type="button"
+                  onClick={() => setGlossaryLetter('ALL')}
+                  aria-pressed={glossaryLetter === 'ALL'}
+                  className={`min-h-[30px] rounded-md px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    glossaryLetter === 'ALL'
+                      ? 'bg-[#B45309] text-white shadow-xs'
+                      : 'bg-white border border-[#E4E7EC] text-[#374151] hover:border-[#B45309]/40'
+                  }`}
+                >
+                  Semua
+                </button>
+                {glossaryAlphabet.map((letter) => {
+                  const hasTerms = glossaryAvailableLetters.has(letter);
+                  const isActive = glossaryLetter === letter;
+                  return (
+                    <button
+                      key={letter}
+                      type="button"
+                      disabled={!hasTerms}
+                      onClick={() => setGlossaryLetter(letter)}
+                      aria-pressed={isActive}
+                      className={`min-h-[30px] min-w-[28px] rounded-md px-1.5 text-[11px] font-semibold tabular-nums transition-colors ${
+                        !hasTerms
+                          ? 'text-[#9CA3AF] opacity-40 cursor-not-allowed'
+                          : isActive
+                          ? 'bg-[#B45309] text-white shadow-xs cursor-pointer'
+                          : 'bg-white border border-[#E4E7EC] text-[#111827] hover:border-[#B45309]/50 cursor-pointer'
+                      }`}
+                    >
+                      {letter}
+                    </button>
+                  );
+                })}
               </div>
+
+              {/* Alphabetically Grouped Glossary List */}
+              {groupedGlossary.groups.length === 0 ? (
+                <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-6 text-center space-y-2">
+                  <p className="text-xs sm:text-sm text-[#4B5563]">
+                    Tidak ada istilah yang cocok dengan filter pencarian saat ini.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGlossaryQuery('');
+                      setGlossaryLetter('ALL');
+                    }}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F6] cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Tampilkan Semua Istilah</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {groupedGlossary.groups.map((grp) => (
+                    <div key={grp.letter} className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#B45309] text-xs font-bold text-white">
+                          {grp.letter}
+                        </span>
+                        <span className="text-xs font-medium text-[#6B7280] tabular-nums">
+                          {grp.items.length} istilah
+                        </span>
+                        <div className="h-px flex-1 bg-[#E4E7EC]" />
+                      </div>
+                      <div className="divide-y divide-[#E4E7EC] overflow-hidden rounded-xl border border-[#E4E7EC] bg-[#F7F8FA]">
+                        {grp.items.map((g) => (
+                          <div
+                            key={g.term}
+                            className="p-3.5 sm:px-4 space-y-1 bg-white/80 hover:bg-[#FFFBEB]/40 transition-colors"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs sm:text-sm font-semibold text-[#111827]">
+                                {g.term}
+                              </span>
+                              <span className="rounded bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
+                                {g.chapter}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#374151] leading-relaxed">
+                              {g.definition}
+                            </p>
+                            <p className="text-[11px] text-[#6B7280]">
+                              <strong>Contoh:</strong> {g.example}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 space-y-4">
@@ -1180,64 +1309,183 @@ export const SubjectExplorerView: React.FC<SubjectExplorerViewProps> = ({
     );
   }
 
-  // ── SECTION 4: REFERENSI WEB (27 tautan resmi, tanpa PDF) ─────────────────
+  // ── SECTION 4: REFERENSI WEB (Pola 4: Tabel Berkategori) ──────────────────
   const c1Label = isAntro ? 'Bab 2 · Diferensiasi (9)' : 'Bab 3 · Bhinneka (9)';
   const c2Label = isAntro ? 'Bab 3 · Stratifikasi (9)' : 'Bab 4 · NKRI (9)';
+
+  const getRefCategoryLabel = (cat: string) => {
+    if (cat === 'lintas') return 'Lintas / Nasional';
+    if (isAntro) {
+      return cat === 'bab2' ? 'Bab 2 · Diferensiasi' : 'Bab 3 · Stratifikasi';
+    }
+    return cat === 'bab3' ? 'Bab 3 · Bhinneka' : 'Bab 4 · NKRI';
+  };
 
   return (
     <div className="h-full overflow-y-auto bg-[#F7F8FA] px-4 sm:px-6 lg:px-8 py-6 pb-24">
       <div className="mx-auto max-w-[1160px] space-y-5">
-        <header>
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
-            Referensi Web — {isAntro ? 'Antropologi X' : 'Pendidikan Pancasila X'}
-          </h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
-            27 tautan sumber belajar resmi dan terverifikasi (tanpa file PDF unduhan).
-          </p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#111827]">
+              Referensi Web — {isAntro ? 'Antropologi X' : 'Pendidikan Pancasila X'}
+            </h2>
+            <p className="mt-1 text-sm text-[#4B5563]">
+              27 tautan sumber belajar resmi dan terverifikasi dalam tabel berkategori (tanpa file PDF unduhan).
+            </p>
+          </div>
+          <span className="rounded-lg border border-[#E4E7EC] bg-white px-3 py-1.5 text-xs font-semibold text-[#4B5563] tabular-nums">
+            Menampilkan {filteredRefs.length} dari {references.length} referensi
+          </span>
         </header>
 
-        <div className="flex flex-wrap gap-2">
-          {[
-            { id: 'all', label: 'Semua (27)' },
-            { id: 'c1', label: c1Label },
-            { id: 'c2', label: c2Label },
-            { id: 'lintas', label: 'Lintas / Nasional (9)' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setRefFilter(tab.id as 'all' | 'c1' | 'c2' | 'lintas')}
-              className={`min-h-[38px] rounded-lg border px-3 text-xs font-semibold cursor-pointer ${
-                refFilter === tab.id
-                  ? 'border-[#111827] bg-[#111827] text-white'
-                  : 'border-[#111827]/12 bg-white text-[#4B5563]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* Filter Tabs + Search Toolbar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-[#E4E7EC] bg-white p-3.5">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'all', label: 'Semua (27)' },
+              { id: 'c1', label: c1Label },
+              { id: 'c2', label: c2Label },
+              { id: 'lintas', label: 'Lintas / Nasional (9)' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRefFilter(tab.id as 'all' | 'c1' | 'c2' | 'lintas')}
+                className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                  refFilter === tab.id
+                    ? 'border-[#111827] bg-[#111827] text-white'
+                    : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:border-[#111827]/30'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+            <input
+              type="search"
+              value={refSearch}
+              onChange={(e) => setRefSearch(e.target.value)}
+              placeholder="Cari judul, penerbit, atau topik..."
+              aria-label="Cari referensi web"
+              className="w-full min-h-[38px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#111827]"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredRefs.map((ref) => (
-            <a
-              key={ref.id}
-              href={ref.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group rounded-xl border border-[#111827]/10 bg-white p-4 flex flex-col justify-between gap-2 hover:border-[#111827]/25 transition-colors"
+        {filteredRefs.length === 0 ? (
+          <div className="rounded-2xl border border-[#E4E7EC] bg-white p-8 text-center space-y-2.5">
+            <p className="text-sm text-[#4B5563]">
+              Tidak ada referensi yang cocok dengan pencarian &ldquo;{refSearch}&rdquo;.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setRefFilter('all');
+                setRefSearch('');
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3.5 text-xs font-semibold text-[#111827] hover:bg-[#ECEFF3] cursor-pointer"
             >
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#6B7280]">{ref.publisher}</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-[#6B7280] group-hover:text-[#111827]" />
-                </div>
-                <h3 className="text-sm font-semibold text-[#111827]">{ref.title}</h3>
-                <p className="text-xs text-[#4B5563] leading-relaxed">{ref.description}</p>
-              </div>
-            </a>
-          ))}
-        </div>
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Filter Referensi</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Categorized Table (md+) */}
+            <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#E4E7EC] bg-white">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                    <th className="py-3 pl-4 pr-3">Judul &amp; Deskripsi</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Kategori</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Penerbit</th>
+                    <th className="py-3 pl-3 pr-4 text-right whitespace-nowrap">Akses</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E7EC] text-xs sm:text-sm">
+                  {filteredRefs.map((ref) => (
+                    <tr
+                      key={ref.id}
+                      className="hover:bg-[#F7F8FA]/80 transition-colors"
+                    >
+                      <td className="py-3.5 pl-4 pr-3 align-top">
+                        <p className="font-semibold text-[#111827] leading-snug">{ref.title}</p>
+                        <p className="mt-0.5 text-xs text-[#4B5563] leading-relaxed">
+                          {ref.description}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                        <span
+                          className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+                          style={{
+                            borderColor: `${accent}33`,
+                            backgroundColor: `${accent}12`,
+                            color: accent,
+                          }}
+                        >
+                          {getRefCategoryLabel(ref.category)}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 align-top whitespace-nowrap text-xs font-medium text-[#374151]">
+                        {ref.publisher}
+                      </td>
+                      <td className="py-3.5 pl-3 pr-4 align-top text-right whitespace-nowrap">
+                        <a
+                          href={ref.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs font-semibold text-[#111827] hover:border-[#111827]/35 hover:bg-[#F7F8FA] transition-colors"
+                        >
+                          <span>Buka</span>
+                          <ExternalLink className="h-3.5 w-3.5 text-[#6B7280]" />
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Compact Stacked Rows (< md) */}
+            <div className="flex flex-col gap-2.5 md:hidden">
+              {filteredRefs.map((ref) => (
+                <a
+                  key={ref.id}
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group rounded-xl border border-[#E4E7EC] bg-white p-3.5 space-y-2 hover:border-[#111827]/25 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold"
+                      style={{
+                        borderColor: `${accent}33`,
+                        backgroundColor: `${accent}12`,
+                        color: accent,
+                      }}
+                    >
+                      {getRefCategoryLabel(ref.category)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6B7280]">
+                      <span>{ref.publisher}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </span>
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm font-semibold text-[#111827] leading-snug">
+                      {ref.title}
+                    </h3>
+                    <p className="text-xs text-[#4B5563] leading-relaxed">{ref.description}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
