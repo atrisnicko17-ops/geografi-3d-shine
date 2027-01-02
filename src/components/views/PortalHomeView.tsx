@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
   BookOpen,
   Calendar as CalendarIcon,
@@ -17,6 +18,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useToast } from '../ui/ToastProvider';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import {
   SUBJECT_META,
   type CalendarCategory,
@@ -99,7 +102,7 @@ const MONTH_NAMES = [
   'Desember',
 ];
 
-const DAY_HEADERS = ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'];
+const DAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const FULL_DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -301,9 +304,14 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
   onAddPersonalEvent,
   onDeletePersonalEvent,
 }) => {
+  const { showToast } = useToast();
   const [activityHistory, setActivityHistory] = useState<StudentActivityRow[]>([]);
   const [quizHistory, setQuizHistory] = useState<StudentQuizHistoryItem[]>([]);
   const [studentDashLoading, setStudentDashLoading] = useState<boolean>(false);
+  const [pendingDeleteEvent, setPendingDeleteEvent] = useState<CalendarEventItem | null>(null);
+  const [deletingEvent, setDeletingEvent] = useState<boolean>(false);
+
+  const totalQuizCount = useMemo(() => getAllQuizGames().length, []);
 
   // Fetch student activity & quiz history once when student is logged in on beranda
   useEffect(() => {
@@ -529,6 +537,25 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
     };
   }, []);
 
+  const nearestUpcomingEvent = useMemo(() => {
+    const upcoming = allEvents.filter((ev) => ev.event_date >= todayInfo.isoKey);
+    if (upcoming.length === 0) return null;
+    const priority = upcoming.find(
+      (ev) => ev.category === 'blok_tes' || ev.category === 'ujian' || ev.category === 'tugas'
+    );
+    return priority ?? upcoming[0];
+  }, [allEvents, todayInfo.isoKey]);
+
+  const nearestDaysLeft = useMemo(() => {
+    if (!nearestUpcomingEvent) return null;
+    const [y, m, d] = nearestUpcomingEvent.event_date.split('-').map(Number);
+    const [ty, tm, td] = todayInfo.isoKey.split('-').map(Number);
+    if (!y || !m || !d || !ty || !tm || !td) return null;
+    const targetMs = Date.UTC(y, m - 1, d);
+    const todayMs = Date.UTC(ty, tm - 1, td);
+    return Math.round((targetMs - todayMs) / 86400000);
+  }, [nearestUpcomingEvent, todayInfo.isoKey]);
+
   const activeMonthTheme =
     CALENDAR_MONTH_THEMES[calCursor.month] ?? CALENDAR_MONTH_THEMES[0];
 
@@ -549,8 +576,35 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
       setNewTitle('');
       setNewTime('');
       setShowAddForm(false);
+      showToast('Catatan pribadi berhasil disimpan ke kalender.', 'success');
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      const msg =
+        /failed to fetch|networkerror/i.test(raw)
+          ? 'Gagal terhubung ke server. Periksa koneksi internetmu lalu coba lagi.'
+          : raw || 'Gagal menyimpan catatan pribadi.';
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDeletePersonal = async () => {
+    if (!pendingDeleteEvent) return;
+    setDeletingEvent(true);
+    try {
+      await onDeletePersonalEvent(pendingDeleteEvent.id);
+      showToast('Catatan pribadi berhasil dihapus.', 'info');
+      setPendingDeleteEvent(null);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      const msg =
+        /failed to fetch|networkerror/i.test(raw)
+          ? 'Gagal terhubung ke server. Periksa koneksi internetmu lalu coba lagi.'
+          : raw || 'Gagal menghapus catatan pribadi.';
+      showToast(msg, 'error');
+    } finally {
+      setDeletingEvent(false);
     }
   };
 
@@ -576,7 +630,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#6B7280] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#6B7280] tabular-nums">
                     <span
                       className="h-2 w-2 rounded-full shrink-0"
                       style={{ backgroundColor: cat.dot }}
@@ -586,7 +640,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       <>
                         <span>·</span>
                         <span className="inline-flex items-center gap-0.5">
-                          <Clock className="h-3 w-3" />
+                          <Clock className="h-3.5 w-3.5" />
                           {ev.event_time}
                         </span>
                       </>
@@ -599,28 +653,28 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 {isPersonal ? (
                   <button
                     type="button"
-                    onClick={() => void onDeletePersonalEvent(ev.id)}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#6B7280] hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
-                    aria-label="Hapus catatan pribadi"
+                    onClick={() => setPendingDeleteEvent(ev)}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#6B7280] hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                    aria-label={`Hapus catatan pribadi: ${ev.title}`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 ) : null}
               </div>
               {ev.description ? (
-                <p className="text-[11px] leading-relaxed text-[#4B5563]">{ev.description}</p>
+                <p className="text-xs leading-relaxed text-[#4B5563]">{ev.description}</p>
               ) : null}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span
-                  className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold"
+                  className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold"
                   style={{ backgroundColor: cat.bg, color: cat.text, borderColor: cat.border }}
                 >
                   {cat.label}
                 </span>
-                <span className="rounded-md bg-[#F1F3F6] px-2 py-0.5 text-[10px] font-medium text-[#4B5563]">
+                <span className="rounded-md bg-[#F1F3F6] px-2 py-0.5 text-xs font-medium text-[#4B5563]">
                   {subjLabel}
                 </span>
-                <span className="rounded-md bg-[#F1F3F6] px-2 py-0.5 text-[10px] font-medium text-[#4B5563]">
+                <span className="rounded-md bg-[#F1F3F6] px-2 py-0.5 text-xs font-medium text-[#4B5563]">
                   {isPersonal ? 'Pribadi' : 'Resmi Guru'}
                 </span>
               </div>
@@ -649,12 +703,12 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                  className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
                   style={{ backgroundColor: meta.softBg, color: meta.ink }}
                 >
                   {slot.day}
                 </span>
-                <span className="text-[11px] font-medium text-[#6B7280] tabular-nums">
+                <span className="text-xs font-medium text-[#6B7280] tabular-nums">
                   {slot.periodsLabel} · {slot.totalJp} JP
                 </span>
               </div>
@@ -672,7 +726,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                   {slot.periodDetails.map((pd) => (
                     <div
                       key={`${slot.id}-${pd.label}`}
-                      className={`flex items-center justify-between text-[11px] tabular-nums ${
+                      className={`flex items-center justify-between text-xs tabular-nums ${
                         pd.isRecess ? 'text-amber-700 italic' : 'text-[#4B5563]'
                       }`}
                     >
@@ -683,13 +737,13 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 </div>
               ) : null}
               {slot.note && !compact ? (
-                <p className="text-[11px] text-[#6B7280]">{slot.note}</p>
+                <p className="text-xs text-[#6B7280]">{slot.note}</p>
               ) : null}
             </div>
               <button
                 type="button"
                 onClick={() => onOpenSubject(slot.subjectId)}
-                className="inline-flex min-h-[34px] items-center justify-between rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-between rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 text-xs font-medium text-[#111827] hover:bg-[#ECEFF3] transition-colors cursor-pointer"
               >
                 <span>Buka {meta.shortName}</span>
                 <ArrowRight className="h-3.5 w-3.5" style={{ color: meta.accent }} />
@@ -728,7 +782,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25" />
 
           {/* Floating Top Controls: Month Nav + Add Note */}
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-2.5">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -739,7 +793,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       : { year: c.year, month: c.month - 1 }
                   )
                 }
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/25 bg-black/40 text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
                 aria-label="Bulan sebelumnya"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -753,7 +807,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       : { year: c.year, month: c.month + 1 }
                   )
                 }
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/55 transition-colors cursor-pointer"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/25 bg-black/40 text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
                 aria-label="Bulan berikutnya"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -764,18 +818,19 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAddForm((s) => !s)}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
+                aria-expanded={showAddForm}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/30 bg-black/45 px-3 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/65 transition-colors cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>Catatan</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/30 bg-black/40 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm hover:bg-black/60 transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/30 bg-black/45 px-3 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/65 transition-colors cursor-pointer"
               >
-                <Lock className="h-3 w-3" />
+                <Lock className="h-3.5 w-3.5" />
                 <span>Masuk</span>
               </button>
             )}
@@ -783,7 +838,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
 
           {/* Bottom Editorial Month Title & Papua/Nusantara Theme Quote */}
           <div className="absolute inset-x-0 bottom-0 p-3.5 text-white space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white/95 backdrop-blur-xs">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-white/95 backdrop-blur-xs">
               <span
                 className="h-1.5 w-1.5 rounded-full shrink-0"
                 style={{ backgroundColor: activeMonthTheme.accentHex }}
@@ -793,7 +848,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             <h3 className="text-lg sm:text-xl font-bold tracking-tight leading-none tabular-nums">
               {MONTH_NAMES[calCursor.month].toUpperCase()} {calCursor.year}
             </h3>
-            <p className="text-[11px] italic text-white/85 leading-snug line-clamp-2">
+            <p className="text-xs italic text-white/90 leading-snug line-clamp-2">
               &ldquo;{activeMonthTheme.quote}&rdquo;
             </p>
           </div>
@@ -805,68 +860,113 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           {showAddForm && studentProfile ? (
             <form
               onSubmit={(e) => void handleSavePersonal(e)}
-              className="rounded-xl border border-[#E4E7EC] bg-white/90 p-3 space-y-2.5"
+              className="rounded-xl border border-[#E4E7EC] bg-white/95 p-3.5 space-y-3"
             >
-              <p className="text-[11px] font-semibold text-[#111827]">
+              <p className="text-xs font-semibold text-[#111827]">
                 Tambah jadwal pribadi (hanya terlihat di akun Anda)
               </p>
-              <input
-                type="text"
-                required
-                placeholder="Contoh: Belajar kelompok PKN"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2.5 py-2 text-xs text-[#111827]"
-              />
-              <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label
+                  htmlFor="personal-note-title"
+                  className="block text-xs font-medium text-[#374151] mb-1"
+                >
+                  Judul catatan pribadi
+                </label>
                 <input
-                  type="date"
+                  id="personal-note-title"
+                  type="text"
                   required
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-                />
-                <input
-                  type="time"
-                  value={newTime}
-                  onChange={(e) => setNewTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
+                  placeholder="Contoh: Belajar kelompok PKN"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs text-[#111827]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={newSubject}
-                  onChange={(e) => setNewSubject(e.target.value as 'all' | SubjectId)}
-                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-                >
-                  <option value="all">Lintas Mapel</option>
-                  <option value="geografi">Geografi</option>
-                  <option value="antropologi">Antropologi</option>
-                  <option value="pkn">PKN</option>
-                </select>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as CalendarCategory)}
-                  className="w-full rounded-lg border border-[#E4E7EC] bg-white px-2 py-1.5 text-xs text-[#111827]"
-                >
-                  <option value="agenda">Agenda</option>
-                  <option value="tugas">Tugas</option>
-                  <option value="ujian">Ujian</option>
-                  <option value="blok_tes">Blok Tes</option>
-                </select>
+                <div>
+                  <label
+                    htmlFor="personal-note-date"
+                    className="block text-xs font-medium text-[#374151] mb-1"
+                  >
+                    Tanggal
+                  </label>
+                  <input
+                    id="personal-note-date"
+                    type="date"
+                    required
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                    className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs text-[#111827]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="personal-note-time"
+                    className="block text-xs font-medium text-[#374151] mb-1"
+                  >
+                    Jam (opsional)
+                  </label>
+                  <input
+                    id="personal-note-time"
+                    type="time"
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs text-[#111827]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label
+                    htmlFor="personal-note-subject"
+                    className="block text-xs font-medium text-[#374151] mb-1"
+                  >
+                    Mata pelajaran
+                  </label>
+                  <select
+                    id="personal-note-subject"
+                    value={newSubject}
+                    onChange={(e) => setNewSubject(e.target.value as 'all' | SubjectId)}
+                    className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs text-[#111827]"
+                  >
+                    <option value="all">Lintas Mapel</option>
+                    <option value="geografi">Geografi</option>
+                    <option value="antropologi">Antropologi</option>
+                    <option value="pkn">PKN</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="personal-note-category"
+                    className="block text-xs font-medium text-[#374151] mb-1"
+                  >
+                    Kategori
+                  </label>
+                  <select
+                    id="personal-note-category"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value as CalendarCategory)}
+                    className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs text-[#111827]"
+                  >
+                    <option value="agenda">Agenda</option>
+                    <option value="tugas">Tugas</option>
+                    <option value="ujian">Ujian</option>
+                    <option value="blok_tes">Blok Tes</option>
+                  </select>
+                </div>
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddForm(false)}
-                  className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#4B5563] hover:bg-white cursor-pointer"
+                  className="min-h-[44px] rounded-lg px-3.5 text-xs font-medium text-[#4B5563] hover:bg-white cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+                  className="min-h-[44px] rounded-lg bg-[#111827] px-4 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
                 >
                   {saving ? 'Menyimpan...' : 'Simpan'}
                 </button>
@@ -881,7 +981,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               return (
                 <div
                   key={dh}
-                  className={`rounded-md py-1 text-[10px] font-semibold ${
+                  className={`rounded-md py-1 text-xs font-semibold ${
                     isWeekend ? 'text-rose-700' : 'text-[#4B5563]'
                   }`}
                 >
@@ -892,7 +992,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             {cells.map((dateStr, i) => {
               const isWeekend = i % 7 >= 5;
               if (!dateStr) {
-                return <div key={`e-${i}`} className="h-9 rounded-lg" />;
+                return <div key={`e-${i}`} className="min-h-[44px] rounded-lg" />;
               }
               const dayNum = Number(dateStr.split('-')[2]);
               const dayEvents = eventsByDate.get(dateStr) ?? [];
@@ -920,33 +1020,37 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 <button
                   key={dateStr}
                   type="button"
+                  aria-label={`${dayNum} ${MONTH_NAMES[calCursor.month]} ${calCursor.year}${
+                    dayHolidays.length > 0 ? ` — ${dayHolidays.map((h) => h.title).join(', ')}` : ''
+                  }${dayEvents.length > 0 ? ` (${dayEvents.length} agenda)` : ''}`}
+                  aria-pressed={isSelected}
                   title={
                     dayHolidays.length > 0
                       ? dayHolidays.map((h) => h.title).join(' · ')
                       : undefined
                   }
                   onClick={() => setSelectedDate((curr) => (curr === dateStr ? null : dateStr))}
-                  className={`relative flex h-9 flex-col items-center justify-center rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${cellClass}`}
+                  className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${cellClass}`}
                 >
                   <span>{dayNum}</span>
                   {dayEvents.length > 0 || dayHolidays.length > 0 ? (
                     <span className="mt-0.5 flex items-center gap-0.5">
                       {hasLiburNasional ? (
                         <span
-                          className="h-1 w-1 rounded-full"
+                          className="h-1.5 w-1.5 rounded-full"
                           style={{ backgroundColor: isSelected ? '#FFFFFF' : '#DC2626' }}
                         />
                       ) : null}
                       {hasCutiBersama ? (
                         <span
-                          className="h-1 w-1 rounded-full"
+                          className="h-1.5 w-1.5 rounded-full"
                           style={{ backgroundColor: isSelected ? '#FFFFFF' : '#D97706' }}
                         />
                       ) : null}
                       {dayEvents.slice(0, 2).map((ev) => (
                         <span
                           key={ev.id}
-                          className="h-1 w-1 rounded-full"
+                          className="h-1.5 w-1.5 rounded-full"
                           style={{
                             backgroundColor: isSelected
                               ? '#FFFFFF'
@@ -963,7 +1067,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
 
           {/* Legend + Clear Filter */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/10 pt-3">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-[#4B5563]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#4B5563]">
               <span className="inline-flex items-center gap-1 font-medium text-rose-700">
                 <span className="h-2 w-2 rounded-full bg-rose-600" />
                 Libur Nasional
@@ -975,7 +1079,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               {(Object.keys(CAT_META) as CalendarCategory[]).map((k) => (
                 <span key={k} className="inline-flex items-center gap-1">
                   <span
-                    className="h-1.5 w-1.5 rounded-full"
+                    className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: CAT_META[k].dot }}
                   />
                   {CAT_META[k].label}
@@ -986,7 +1090,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedDate(null)}
-                className="text-[11px] font-semibold text-[#0D6E6E] hover:underline cursor-pointer"
+                className="min-h-[36px] px-2 text-xs font-semibold text-[#0D6E6E] hover:underline cursor-pointer"
               >
                 Semua tanggal
               </button>
@@ -1005,7 +1109,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       : 'border-amber-300 bg-amber-50 text-amber-950'
                   }`}
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wide">
+                  <p className="text-xs font-bold uppercase tracking-wide">
                     {h.kind === 'libur_nasional'
                       ? 'Libur Nasional (SKB 3 Menteri 2027)'
                       : 'Cuti Bersama (SKB 3 Menteri 2027)'}
@@ -1019,15 +1123,15 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           {/* Monthly SKB 2027 Holidays Section */}
           <div className="border-t border-[#111827]/10 pt-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold text-[#111827]">
+              <p className="text-xs font-semibold text-[#111827]">
                 Libur Nasional &amp; Cuti Bersama (SKB 2027)
               </p>
-              <span className="rounded-md bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#4B5563] tabular-nums">
+              <span className="rounded-md bg-white/80 px-2 py-0.5 text-xs font-semibold text-[#4B5563] tabular-nums">
                 {currentMonthHolidays.length} hari
               </span>
             </div>
             {currentMonthHolidays.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#111827]/15 bg-white/60 px-3 py-2 text-[11px] text-[#6B7280]">
+              <p className="rounded-xl border border-dashed border-[#111827]/15 bg-white/60 px-3 py-2 text-xs text-[#6B7280]">
                 {calCursor.year === 2027
                   ? `Tidak ada hari libur nasional pada ${MONTH_NAMES[calCursor.month]} 2027.`
                   : 'Geser ke tahun 2027 untuk melihat daftar libur resmi SKB 3 Menteri.'}
@@ -1043,18 +1147,18 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       onClick={() =>
                         setSelectedDate((curr) => (curr === h.date ? null : h.date))
                       }
-                      className="w-full rounded-xl border border-[#E4E7EC] bg-white/90 px-3 py-2 text-left flex items-start justify-between gap-2 hover:bg-white transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] rounded-xl border border-[#E4E7EC] bg-white/90 px-3 py-2 text-left flex items-start justify-between gap-2 hover:bg-white transition-colors cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-[11px] font-semibold text-[#111827] leading-snug">
+                        <p className="text-xs font-semibold text-[#111827] leading-snug">
                           {h.title}
                         </p>
-                        <p className="text-[10px] text-[#6B7280] tabular-nums">
+                        <p className="text-xs text-[#6B7280] tabular-nums">
                           {formatDateId(h.date)} 2027
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${
                           isNat
                             ? 'bg-rose-100 text-rose-800'
                             : 'bg-amber-100 text-amber-900'
@@ -1072,21 +1176,41 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           {/* Stacked Upcoming Events */}
           <div className="border-t border-[#111827]/10 pt-3 space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-[#111827]">
+              <p className="text-xs font-semibold text-[#111827]">
                 {selectedDate ? `Jadwal ${formatDateId(selectedDate)}` : 'Agenda terdekat'}
               </p>
-              <CalendarIcon className="h-3.5 w-3.5 text-[#6B7280]" />
+              <CalendarIcon className="h-4 w-4 text-[#6B7280]" />
             </div>
             {renderEventStack(visibleEvents)}
           </div>
 
-          <p className="text-[11px] text-[#6B7280]">
+          <p className="text-xs text-[#6B7280]">
             Jadwal resmi dikelola Guru · Catatan pribadi tersimpan ke akun siswa.
           </p>
         </div>
       </div>
     );
   };
+
+  const confirmDialogNode = (
+    <ConfirmDialog
+      open={Boolean(pendingDeleteEvent)}
+      title="Hapus catatan pribadi?"
+      description={
+        pendingDeleteEvent
+          ? `Catatan "${pendingDeleteEvent.title}" pada ${formatDateId(pendingDeleteEvent.event_date)} akan dihapus permanen dari kalender akunmu.`
+          : ''
+      }
+      confirmLabel="Ya, hapus"
+      cancelLabel="Batal"
+      destructive
+      loading={deletingEvent}
+      onConfirm={() => void handleConfirmDeletePersonal()}
+      onCancel={() => {
+        if (!deletingEvent) setPendingDeleteEvent(null);
+      }}
+    />
+  );
 
   // Mobile-dedicated views for 5-tab navigation
   if (mode === 'kalender') {
@@ -1101,6 +1225,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
           </div>
           {renderCalendarWidget()}
         </div>
+        {confirmDialogNode}
       </div>
     );
   }
@@ -1141,6 +1266,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
             {renderEventStack(allEvents)}
           </section>
         </div>
+        {confirmDialogNode}
       </div>
     );
   }
@@ -1157,11 +1283,11 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1 text-[11px] font-semibold text-[#1A564C]">
-                      <CalendarIcon className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1 text-xs font-semibold text-[#1A564C]">
+                      <CalendarIcon className="h-3.5 w-3.5" />
                       <span>{todayInfo.formatted}</span>
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-medium text-[#4B5563]">
+                    <span className="inline-flex items-center rounded-full border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1 text-xs font-medium text-[#4B5563]">
                       SMA Shine High School
                     </span>
                   </div>
@@ -1177,21 +1303,36 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
 
                 {/* Integrated Compact 3-Metric Strip */}
                 <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-[#E4E7EC]">
-                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
-                    <p className="text-[11px] text-[#6B7280]">Mata pelajaran</p>
-                    <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">3</p>
+                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5 flex items-center gap-2.5">
+                    <span className="clay-icon hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0D6E6E]">
+                      <BookOpen className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs text-[#6B7280]">Mata pelajaran</p>
+                      <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">3</p>
+                    </div>
                   </div>
-                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
-                    <p className="text-[11px] text-[#6B7280]">Bab semester</p>
-                    <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">
-                      {progress.length || 7}
-                    </p>
+                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5 flex items-center gap-2.5">
+                    <span className="clay-icon hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#A65310]">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs text-[#6B7280]">Bab semester</p>
+                      <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">
+                        {progress.length || 7}
+                      </p>
+                    </div>
                   </div>
-                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5">
-                    <p className="text-[11px] text-[#6B7280]">Blok tes</p>
-                    <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">
-                      {blockTestCount}
-                    </p>
+                  <div className="rounded-xl bg-[#F7F8FA] px-3 py-2.5 flex items-center gap-2.5">
+                    <span className="clay-icon hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#A81C33]">
+                      <ShieldCheck className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs text-[#6B7280]">Blok tes</p>
+                      <p className="mt-0.5 text-lg sm:text-xl font-bold text-[#111827] tabular-nums">
+                        {blockTestCount}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1205,7 +1346,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-amber-200">
                     SMA Shine High School · Kota Sorong
                   </p>
                   <p className="text-xs sm:text-sm font-semibold leading-snug mt-0.5">
@@ -1244,7 +1385,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                           ? { backgroundColor: pill.accent, borderColor: pill.accent }
                           : undefined
                       }
-                      className={`min-h-[34px] rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer ${
+                      className={`min-h-[44px] rounded-lg border px-3.5 text-xs font-semibold transition-all cursor-pointer ${
                         isActive
                           ? 'text-white shadow-2xs'
                           : 'border-[#E4E7EC] bg-[#F7F8FA] text-[#4B5563] hover:border-[#111827]/25'
@@ -1257,14 +1398,14 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               </div>
 
               <div className="relative flex-1 sm:max-w-[260px]">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
                 <input
                   type="search"
                   value={liveQuery}
                   onChange={(e) => setLiveQuery(e.target.value)}
                   placeholder="Filter mapel, bab, jadwal, kuis..."
                   aria-label="Cari di Beranda"
-                  className="w-full min-h-[36px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-8 pr-8 text-xs text-[#111827]"
+                  className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] pl-9 pr-10 text-xs text-[#111827]"
                 />
                 {hasLiveFilter ? (
                   <button
@@ -1274,9 +1415,9 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       setLiveQuery('');
                     }}
                     aria-label="Reset filter"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#6B7280] hover:bg-[#E4E7EC] hover:text-[#111827] cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#E4E7EC] hover:text-[#111827] cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 ) : null}
               </div>
@@ -1285,6 +1426,83 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
 
           {/* Modular Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+            {/* Nearest Upcoming Deadline Highlight Tile */}
+            {nearestUpcomingEvent ? (
+              <div
+                style={{
+                  borderColor: (CAT_META[nearestUpcomingEvent.category] ?? CAT_META.agenda).border,
+                  backgroundColor: (CAT_META[nearestUpcomingEvent.category] ?? CAT_META.agenda).bg,
+                }}
+                className="bento-card md:col-span-12 rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <span
+                    className="clay-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white"
+                    style={{
+                      color: (CAT_META[nearestUpcomingEvent.category] ?? CAT_META.agenda).dot,
+                    }}
+                  >
+                    <AlertCircle className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="clay-badge inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                        style={{
+                          backgroundColor: '#FFFFFF',
+                          color: (CAT_META[nearestUpcomingEvent.category] ?? CAT_META.agenda).text,
+                        }}
+                      >
+                        Tenggat Terdekat · {(CAT_META[nearestUpcomingEvent.category] ?? CAT_META.agenda).label}
+                      </span>
+                      <span className="text-xs font-semibold text-[#111827] tabular-nums">
+                        {formatDateId(nearestUpcomingEvent.event_date)}
+                        {nearestUpcomingEvent.event_time ? ` · ${nearestUpcomingEvent.event_time}` : ''}
+                      </span>
+                      {nearestDaysLeft !== null ? (
+                        <span className="rounded-md bg-white/90 px-2 py-0.5 text-xs font-semibold text-[#111827] tabular-nums">
+                          {nearestDaysLeft === 0
+                            ? 'Hari ini'
+                            : nearestDaysLeft === 1
+                            ? 'Besok'
+                            : `${nearestDaysLeft} hari lagi`}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-sm sm:text-base font-bold text-[#111827] leading-snug">
+                      {nearestUpcomingEvent.title}
+                    </p>
+                    {nearestUpcomingEvent.description ? (
+                      <p className="text-xs text-[#4B5563] line-clamp-2">
+                        {nearestUpcomingEvent.description}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                {nearestUpcomingEvent.subject_id !== 'all' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sid = nearestUpcomingEvent.subject_id as SubjectId;
+                      if (nearestUpcomingEvent.category === 'blok_tes' && onJumpToRoute) {
+                        onJumpToRoute('tugas', undefined, sid);
+                      } else {
+                        onOpenSubject(sid);
+                      }
+                    }}
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#1F2937] transition-colors cursor-pointer"
+                  >
+                    <span>
+                      {nearestUpcomingEvent.category === 'blok_tes'
+                        ? `Buka Blok Tes ${SUBJECT_META[nearestUpcomingEvent.subject_id].shortName}`
+                        : `Buka ${SUBJECT_META[nearestUpcomingEvent.subject_id].shortName}`}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
             {/* Student Dashboard Bento Tiles (5 + 7) */}
             {studentProfile && (
               <>
@@ -1296,7 +1514,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       </h2>
                       {latestActivity ? (
                         <span
-                          className="inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
+                          className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
                           style={{
                             backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
                             color: SUBJECT_META[latestActivity.subject_id].ink,
@@ -1315,7 +1533,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       <div className="rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] p-3.5 space-y-3">
                         <div className="flex items-start gap-2.5">
                           <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                            className="clay-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                             style={{
                               backgroundColor: SUBJECT_META[latestActivity.subject_id].softBg,
                               color: SUBJECT_META[latestActivity.subject_id].ink,
@@ -1328,7 +1546,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                             )}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[11px] font-medium text-[#6B7280]">
+                            <p className="text-xs font-medium text-[#6B7280]">
                               {latestActivity.activity_type === 'video'
                                 ? 'Video Pembelajaran'
                                 : 'Materi Ajar'}
@@ -1340,8 +1558,8 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                         </div>
 
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="text-[#4B5563]">Progres baca/tonton</span>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#4B5563]">Progres belajarmu</span>
                             <span
                               className="font-semibold tabular-nums"
                               style={{ color: SUBJECT_META[latestActivity.subject_id].ink }}
@@ -1378,10 +1596,10 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                                   backgroundColor: sm.softBg,
                                   color: sm.ink,
                                 }}
-                                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border px-3 text-xs font-semibold hover:opacity-90 cursor-pointer"
                               >
                                 <span>{sm.shortName}</span>
-                                <ArrowRight className="h-3 w-3" />
+                                <ArrowRight className="h-3.5 w-3.5" />
                               </button>
                             );
                           })}
@@ -1395,7 +1613,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                       type="button"
                       onClick={() => handleResumeActivity(latestActivity)}
                       style={{ backgroundColor: SUBJECT_META[latestActivity.subject_id].accent }}
-                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
                     >
                       <span>Lanjutkan Sekarang</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1407,13 +1625,15 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                 <div className="bento-card md:col-span-7 rounded-2xl border border-[#E4E7EC] bg-white p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Gamepad2 className="h-4 w-4 text-[#4B5563]" />
+                      <span className="clay-icon flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F3F6] text-[#111827]">
+                        <Gamepad2 className="h-4 w-4" />
+                      </span>
                       <h2 className="text-sm font-semibold text-[#111827]">
                         Kuis yang Belum Dikerjakan
                       </h2>
                     </div>
-                    <span className="text-[11px] text-[#6B7280] tabular-nums">
-                      {quizHistory.length} selesai
+                    <span className="text-xs font-medium text-[#4B5563] tabular-nums">
+                      {quizHistory.length} dari {totalQuizCount} kuis selesai
                     </span>
                   </div>
 
@@ -1443,12 +1663,12 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                             <div className="min-w-0 space-y-0.5">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span
-                                  className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold"
+                                  className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold"
                                   style={{ backgroundColor: sm.softBg, color: sm.ink }}
                                 >
                                   {sm.shortName}
                                 </span>
-                                <span className="text-[10.5px] text-[#6B7280]">
+                                <span className="text-xs text-[#6B7280]">
                                   {sphereMeta.label} · {game.questionCount} soal · ~{game.estimatedMinutes} mnt
                                 </span>
                               </div>
@@ -1468,7 +1688,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                                 }
                               }}
                               style={{ borderColor: sm.border, color: sm.ink }}
-                              className="inline-flex min-h-[32px] shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-3 text-xs font-semibold hover:bg-[#ECEFF3] transition-colors cursor-pointer"
+                              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border bg-white px-3.5 text-xs font-semibold hover:bg-[#ECEFF3] transition-colors cursor-pointer"
                             >
                               <span>Mulai Kuis</span>
                               <ArrowRight className="h-3.5 w-3.5" style={{ color: sm.accent }} />
@@ -1547,16 +1767,16 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                         <span
-                          className="absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm"
+                          className="clay-badge absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm"
                           style={{ backgroundColor: showcase.accentHex }}
                         >
                           {meta.shortName}
                         </span>
                         <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-                          <p className="text-[11px] font-semibold leading-snug">
+                          <p className="text-xs font-semibold leading-snug">
                             {showcase.badgeText}
                           </p>
-                          <p className="text-[10px] text-white/80">{meta.chaptersLabel}</p>
+                          <p className="text-xs text-white/85">{meta.chaptersLabel}</p>
                         </div>
                       </div>
 
@@ -1567,9 +1787,11 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: showcase.accentHex }}
-                                />
+                                  className="clay-icon flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
+                                  style={{ backgroundColor: meta.softBg, color: showcase.accentHex }}
+                                >
+                                  <BookOpen className="h-3.5 w-3.5" />
+                                </span>
                                 <h2 className="text-base font-bold text-[#111827]">{meta.name}</h2>
                               </div>
                               <p className="mt-1 text-xs text-[#4B5563] leading-relaxed">
@@ -1580,7 +1802,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                               type="button"
                               onClick={() => onOpenSubject(meta.id)}
                               style={{ backgroundColor: showcase.accentHex }}
-                              className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
                             >
                               <span>Lanjutkan</span>
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -1590,12 +1812,12 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                           {/* Progress Bar */}
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="text-[#4B5563]">Capaian kelas</span>
+                              <span className="text-[#4B5563]">Rata-rata kelas</span>
                               <span
                                 className="font-semibold tabular-nums"
                                 style={{ color: showcase.accentHex }}
                               >
-                                {avgPct}% selesai
+                                {avgPct}% tercapai
                               </span>
                             </div>
                             <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECEFF3]">
@@ -1613,7 +1835,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
                               return (
                                 <span
                                   key={ch.id}
-                                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium"
+                                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium"
                                   style={{
                                     backgroundColor: st.bg,
                                     color: st.text,
@@ -1649,7 +1871,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               } rounded-2xl border border-[#E4E7EC] bg-[#FFFFFF] p-5 flex flex-col justify-between gap-4`}
             >
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                <span className="clay-badge inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   ExamGuard Aktif
                 </span>
@@ -1663,18 +1885,18 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E4E7EC] text-center">
                 <div className="rounded-lg bg-[#F7F8FA] p-2">
                   <p className="text-sm font-bold text-[#111827] tabular-nums">42</p>
-                  <p className="text-[10px] text-[#6B7280]">Kuis</p>
+                  <p className="text-xs text-[#6B7280]">Kuis</p>
                 </div>
                 <div className="rounded-lg bg-[#F7F8FA] p-2">
                   <p className="text-sm font-bold text-[#111827] tabular-nums">7</p>
-                  <p className="text-[10px] text-[#6B7280]">Video HD</p>
+                  <p className="text-xs text-[#6B7280]">Video HD</p>
                 </div>
                 <div className="rounded-lg bg-[#F7F8FA] p-2">
                   <p className="text-sm font-bold text-[#111827] tabular-nums">7</p>
-                  <p className="text-[10px] text-[#6B7280]">Blok Tes</p>
+                  <p className="text-xs text-[#6B7280]">Blok Tes</p>
                 </div>
               </div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6B7280]">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
                 <Sparkles className="h-3.5 w-3.5 text-[#0D6E6E]" />
                 <span>SKB 3 Menteri 2027 (26 hari libur) aktif di kalender</span>
               </p>
@@ -1685,6 +1907,7 @@ export const PortalHomeView: React.FC<PortalHomeViewProps> = ({
         {/* RIGHT STICKY CALENDAR STACK */}
         <aside className="xl:sticky xl:top-6">{renderCalendarWidget()}</aside>
       </div>
+      {confirmDialogNode}
     </div>
   );
 };

@@ -476,56 +476,72 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
   return (
     <div className="w-full space-y-2.5 sm:space-y-3">
       {/* Top HUD Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#FFFFFF] border border-[#1F1B16]/12 shadow-sm">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <ExplorerAvatarBadge
-            avatarKey={avatar.svgKey}
-            color={avatar.color}
-            accent={avatar.accent}
-            size={36}
-            className="shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-bold text-[#1F1B16] truncate">
-              {studentName}
-              {studentClass ? (
-                <span className="font-normal text-[#6E655A]"> · {studentClass}</span>
-              ) : null}
+      <div className="rounded-2xl bg-[#FFFFFF] border border-[#1F1B16]/12 shadow-sm p-3 sm:p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ExplorerAvatarBadge
+              avatarKey={avatar.svgKey}
+              color={avatar.color}
+              accent={avatar.accent}
+              size={38}
+              className="shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-bold text-[#1F1B16] truncate">
+                {studentName}
+                {studentClass ? (
+                  <span className="font-normal text-[#6E655A]"> · {studentClass}</span>
+                ) : null}
+              </div>
+              <div className="text-xs text-[#5A5248] flex items-center gap-1.5 truncate">
+                <Compass className="h-3.5 w-3.5 shrink-0" style={{ color: theme.stationColor }} />
+                <span className="truncate">{theme.name}</span>
+              </div>
             </div>
-            <div className="text-[11px] text-[#5A5248] flex items-center gap-1.5 truncate">
-              <Compass className="h-3 w-3 shrink-0" style={{ color: theme.stationColor }} />
-              <span className="truncate">{theme.name}</span>
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto flex-wrap">
+            {/* Score badge */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 tabular-nums">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Benar {correctCount}</span>
             </div>
+
+            {/* Live timer */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F6F7F2] border border-[#1F1B16]/10 text-xs font-mono-data font-semibold text-[#1F1B16]">
+              <Clock className="h-3.5 w-3.5 text-[#5A5248]" />
+              {formatElapsed(elapsedMs)}
+            </div>
+
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                title="Keluar dari ruang eksplorasi"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-[#1F1B16]/12 text-xs font-semibold text-[#5A5248] hover:text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
-          {/* Progress counter */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F6F7F2] border border-[#1F1B16]/10 text-[11px] sm:text-xs font-semibold text-[#1F1B16] tabular-nums">
+        {/* Unified Progress Bar */}
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1 shrink-0 text-xs font-semibold text-[#5A5248] tabular-nums">
             <Flag className="h-3.5 w-3.5" style={{ color: theme.stationColor }} />
-            <span>
-              Terkumpul {answeredCount}/{stations.length}
-            </span>
-            <span className="text-[#1F1B16]/25">·</span>
-            <span className="text-[#047857]">Benar {correctCount}</span>
+            Soal {answeredCount}/{stations.length}
+          </span>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEEE8]">
+            <div
+              className="h-full rounded-full transition-all duration-300 ease-out"
+              style={{
+                width: `${stations.length ? (answeredCount / stations.length) * 100 : 0}%`,
+                backgroundColor: theme.stationColor,
+              }}
+            />
           </div>
-
-          {/* Live timer */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F6F7F2] border border-[#1F1B16]/10 text-[11px] sm:text-xs font-mono-data font-semibold text-[#1F1B16]">
-            <Clock className="h-3.5 w-3.5 text-[#5A5248]" />
-            {formatElapsed(elapsedMs)}
-          </div>
-
-          {onExit && (
-            <button
-              type="button"
-              onClick={onExit}
-              title="Keluar dari ruang eksplorasi"
-              className="h-8 w-8 rounded-xl flex items-center justify-center text-[#5A5248] hover:text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          )}
         </div>
       </div>
 
@@ -646,7 +662,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
               {obs.kind === 'magma' && (
                 <div className="w-full h-full absolute inset-0 opacity-30 animate-pulse bg-[radial-gradient(circle_at_30%_40%,#FEF08A,transparent_60%)]" />
               )}
-              <span className="relative z-10 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/95 drop-shadow px-1 leading-tight">
+              <span className="relative z-10 text-xs font-bold uppercase tracking-wider text-white/95 drop-shadow px-1 leading-tight">
                 {obs.label}
               </span>
             </div>
@@ -709,7 +725,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                   )}
                 </span>
 
-                <span className="mt-1 px-1.5 py-0.5 rounded-md bg-[#1F1B16]/80 backdrop-blur-sm text-[9px] sm:text-[10px] font-semibold text-white whitespace-nowrap shadow border border-white/15">
+                <span className="mt-1 px-2 py-0.5 rounded-md bg-[#1F1B16]/85 backdrop-blur-sm text-xs font-semibold text-white whitespace-nowrap shadow border border-white/15">
                   {station.badge}
                 </span>
               </button>
@@ -743,7 +759,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                 className="w-8 h-8 sm:w-10 sm:h-10"
               />
             </div>
-            <div className="mt-0.5 px-1.5 py-0 rounded-full bg-white text-[#1F1B16] text-[9px] font-bold shadow text-center max-w-[84px] truncate mx-auto">
+            <div className="mt-0.5 px-2 py-0.5 rounded-full bg-white text-[#1F1B16] text-xs font-bold shadow text-center max-w-[96px] truncate mx-auto">
               {studentName.split(' ')[0]}
             </div>
           </div>
@@ -751,6 +767,9 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
           {/* Question Pop-up Overlay inside room */}
           {activeStation && (
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="explorer-station-title"
               className="absolute inset-0 z-30 flex items-center justify-center p-2.5 sm:p-4 bg-[#1F1B16]/60 backdrop-blur-[2px]"
               onClick={(e) => e.stopPropagation()}
             >
@@ -761,13 +780,13 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide text-white shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide text-white shrink-0"
                       style={{ backgroundColor: theme.stationColor }}
                     >
                       <MapPin className="h-3 w-3" />
                       {activeStation.badge}
                     </span>
-                    <h3 className="text-xs sm:text-sm font-bold text-[#1F1B16] truncate">
+                    <h3 id="explorer-station-title" className="text-xs sm:text-sm font-bold text-[#1F1B16] truncate">
                       {activeStation.label}
                     </h3>
                   </div>
@@ -775,7 +794,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                     type="button"
                     onClick={handleContinueFromPopup}
                     aria-label="Tutup pos soal"
-                    className="h-8 w-8 rounded-full flex items-center justify-center text-[#5A5248] hover:bg-[#ECEEE8] transition-colors cursor-pointer shrink-0"
+                    className="h-11 w-11 rounded-full flex items-center justify-center text-[#5A5248] hover:bg-[#ECEEE8] transition-colors cursor-pointer shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -783,7 +802,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
 
                 <div className="p-4 space-y-3">
                   {activeStation.contextBox && (
-                    <div className="px-3 py-2 rounded-xl bg-[#F6F7F2] border border-[#1F1B16]/10 text-[11px] sm:text-xs text-[#5A5248] leading-relaxed">
+                    <div className="px-3 py-2 rounded-xl bg-[#F6F7F2] border border-[#1F1B16]/10 text-xs text-[#5A5248] leading-relaxed">
                       <strong className="text-[#1F1B16]">Data Pos:</strong> {activeStation.contextBox}
                     </div>
                   )}
@@ -816,11 +835,11 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                           type="button"
                           disabled={isAnswered}
                           onClick={() => handleSelectOption(idx)}
-                          className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-[13px] transition-all flex items-start gap-2.5 ${btnStyle} ${
+                          className={`w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all flex items-start gap-2.5 ${btnStyle} ${
                             isAnswered ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
                           }`}
                         >
-                          <span className="shrink-0 w-5 h-5 rounded-md bg-white/85 border border-[#1F1B16]/15 flex items-center justify-center text-[11px] font-bold text-[#1F1B16] mt-0.5">
+                          <span className="shrink-0 w-6 h-6 rounded-md bg-white/85 border border-[#1F1B16]/15 flex items-center justify-center text-xs font-bold text-[#1F1B16] mt-0.5">
                             {String.fromCharCode(65 + idx)}
                           </span>
                           <span className="leading-snug">{opt}</span>
@@ -832,6 +851,8 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                   {/* Instant feedback */}
                   {activeResult && (
                     <div
+                      role="status"
+                      aria-live="polite"
                       className={`p-3 rounded-xl border text-xs leading-relaxed space-y-1 animate-panel-in ${
                         activeResult.isCorrect
                           ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
@@ -860,7 +881,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                       <button
                         type="button"
                         onClick={handleContinueFromPopup}
-                        className="h-10 px-5 rounded-xl text-xs sm:text-sm font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1.5"
+                        className="min-h-[44px] px-5 rounded-xl text-xs sm:text-sm font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1.5"
                         style={{ backgroundColor: theme.stationColor }}
                       >
                         {allAnswered ? (
@@ -898,7 +919,7 @@ export const ExplorerRoomGame: React.FC<ExplorerRoomGameProps> = ({
                   key={st.id}
                   type="button"
                   onClick={() => openStation(st.id)}
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`min-h-[36px] px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                     res
                       ? res.isCorrect
                         ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'

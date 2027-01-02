@@ -3,9 +3,12 @@ import {
   AlertTriangle,
   Bell,
   CheckCircle2,
+  Clock,
+  CloudOff,
   Lock,
   Maximize2,
   ShieldAlert,
+  Wifi,
 } from 'lucide-react';
 import type { ExamNotificationItem } from '../../services/taskService';
 
@@ -17,6 +20,8 @@ export interface ExamGuardProps {
   lockedReason: string | null;
   violationCount: number;
   notifications: ExamNotificationItem[];
+  remainingSeconds?: number | null;
+  autoSaveStatus?: 'idle' | 'saving' | 'saved' | 'offline';
   onReportViolation: (payload: {
     eventType: string;
     severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -72,6 +77,8 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
   lockedReason,
   violationCount,
   notifications,
+  remainingSeconds = null,
+  autoSaveStatus = 'idle',
   onReportViolation,
   onAckNotification,
   onFullscreenChange,
@@ -82,6 +89,7 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
   const [isSplitScreen, setIsSplitScreen] = useState<boolean>(false);
   const [privacyShield, setPrivacyShield] = useState<boolean>(false);
   const [guardToast, setGuardToast] = useState<string | null>(null);
+  const [timerMilestoneMsg, setTimerMilestoneMsg] = useState<string | null>(null);
   const [clockLabel, setClockLabel] = useState<string>(() =>
     new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
   );
@@ -91,8 +99,29 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
   const reportedCurrentAwayRef = useRef<boolean>(false);
   const enteredFullscreenOnceRef = useRef<boolean>(false);
   const splitReportedRef = useRef<boolean>(false);
+  const announcedMilestonesRef = useRef<Set<number>>(new Set());
   const onViolationRef = useRef(onReportViolation);
   const onFsChangeRef = useRef(onFullscreenChange);
+
+  // Announce timer milestones at 10 min, 5 min, and 1 min via aria-live="polite"
+  useEffect(() => {
+    if (!active || remainingSeconds === null || remainingSeconds === undefined) return;
+    const milestones: Array<{ sec: number; label: string }> = [
+      { sec: 600, label: 'Perhatian: Sisa waktu ujian 10 menit lagi.' },
+      { sec: 300, label: 'Perhatian: Sisa waktu ujian 5 menit lagi. Periksa kembali jawabanmu.' },
+      { sec: 60, label: 'Perhatian: Sisa waktu ujian 1 menit lagi! Segera kirim jawabanmu.' },
+    ];
+    for (const m of milestones) {
+      if (remainingSeconds <= m.sec && remainingSeconds > m.sec - 15 && !announcedMilestonesRef.current.has(m.sec)) {
+        announcedMilestonesRef.current.add(m.sec);
+        setTimerMilestoneMsg(m.label);
+        window.setTimeout(() => {
+          setTimerMilestoneMsg((prev) => (prev === m.label ? null : prev));
+        }, 7000);
+        break;
+      }
+    }
+  }, [active, remainingSeconds]);
 
   useEffect(() => {
     onViolationRef.current = onReportViolation;
@@ -333,6 +362,21 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
   const isLocked = active && sessionStatus === 'LOCKED';
 
+  const saveStatusText =
+    autoSaveStatus === 'saving'
+      ? 'Menyimpan jawaban...'
+      : autoSaveStatus === 'saved'
+        ? 'Jawaban tersimpan'
+        : autoSaveStatus === 'offline'
+          ? 'Offline — disimpan sementara di perangkat'
+          : '';
+
+  const isMilestoneUrgent = remainingSeconds !== null && remainingSeconds <= 60;
+  const isMilestoneWarning =
+    remainingSeconds !== null && remainingSeconds > 60 && remainingSeconds <= 300;
+  const isMilestoneCaution =
+    remainingSeconds !== null && remainingSeconds > 300 && remainingSeconds <= 600;
+
   return (
     <div className="relative overscroll-none touch-pan-y select-none">
       {/* Dynamic Diagonal Watermark Overlay */}
@@ -354,16 +398,98 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
         </div>
       )}
 
+      {/* Non-overlapping Sticky Exam Status Bar (Timer + Strike + Autosave/Offline aria-live) */}
+      {active && !isLocked && (remainingSeconds !== null || saveStatusText) && (
+        <div className="sticky top-0 z-20 border-b border-[#1D334A] bg-[#09131D]/95 px-4 sm:px-6 py-3 backdrop-blur-md space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {remainingSeconds !== null && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-semibold tabular-nums ${
+                    remainingSeconds === 0 || isMilestoneUrgent
+                      ? 'border-[#BE123C] bg-[#4C0519] text-[#FECDD3]'
+                      : isMilestoneWarning
+                        ? 'border-[#F59E0B] bg-[#451A03] text-[#FDE68A]'
+                        : isMilestoneCaution
+                          ? 'border-[#D97706]/70 bg-[#2C1A05] text-[#FDE68A]'
+                          : 'border-[#1F537D] bg-[#0B2236] text-[#BAE6FD]'
+                  }`}
+                >
+                  {isMilestoneUrgent || isMilestoneWarning ? (
+                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="font-mono font-bold">
+                    {String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:
+                    {String(remainingSeconds % 60).padStart(2, '0')}
+                  </span>
+                  {remainingSeconds === 0 ? (
+                    <span className="font-bold">· Waktu habis</span>
+                  ) : isMilestoneUrgent ? (
+                    <span className="font-bold">· &lt; 1 menit</span>
+                  ) : isMilestoneWarning ? (
+                    <span className="font-bold">· &lt; 5 menit</span>
+                  ) : isMilestoneCaution ? (
+                    <span className="font-bold">· &lt; 10 menit</span>
+                  ) : null}
+                </span>
+              )}
+
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#24405E] bg-[#0E1A26] px-2.5 py-1 text-xs font-semibold text-[#C4D6E5] tabular-nums">
+                <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                <span>Pelanggaran: {violationCount}/3</span>
+              </span>
+            </div>
+
+            <div
+              role="status"
+              aria-live="polite"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                autoSaveStatus === 'offline'
+                  ? 'border border-[#F59E0B]/60 bg-[#451A03]/80 text-[#FDE68A]'
+                  : autoSaveStatus === 'saved'
+                    ? 'border border-[#15803D]/50 bg-[#052E16]/70 text-[#86EFAC]'
+                    : 'text-[#9EB5C9]'
+              }`}
+            >
+              {autoSaveStatus === 'offline' ? (
+                <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : autoSaveStatus === 'saved' ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : saveStatusText ? (
+                <Wifi className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : null}
+              <span>{saveStatusText || 'Terhubung ke server'}</span>
+            </div>
+          </div>
+
+          {timerMilestoneMsg && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/70 bg-[#451A03] px-3 py-2 text-xs sm:text-sm font-bold text-[#FEF3C7]"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+              <span>{timerMilestoneMsg}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Non-blocking INFO Teacher Notification Banner */}
       {active && infoNotifs.length > 0 && !isLocked && (
-        <div className="fixed left-4 right-4 top-4 z-40 mx-auto max-w-xl space-y-2">
+        <div
+          aria-live="polite"
+          className="fixed left-4 right-4 top-4 z-40 mx-auto max-w-xl space-y-2"
+        >
           {infoNotifs.map((n) => (
             <div
               key={n.id}
-              className="flex items-start justify-between gap-3 rounded-xl border border-[#38BDF8]/60 bg-[#0B253A]/95 px-4 py-3 text-xs text-[#E0F2FE] shadow-lg backdrop-blur-md"
+              className="flex items-start justify-between gap-3 rounded-xl border border-[#38BDF8]/60 bg-[#0B253A]/95 px-4 py-3 text-sm text-[#E0F2FE] shadow-lg backdrop-blur-md"
             >
               <div className="flex items-start gap-2.5">
-                <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
+                <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
                 <div>
                   <p className="font-semibold text-white">Pesan dari Guru Pengawas</p>
                   <p className="mt-0.5 leading-relaxed">{n.message}</p>
@@ -372,7 +498,7 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
               <button
                 type="button"
                 onClick={() => onAckNotification(n.id)}
-                className="shrink-0 rounded-lg border border-[#38BDF8]/40 bg-[#133A5A] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#1A4B73] cursor-pointer"
+                className="shrink-0 min-h-[44px] rounded-lg border border-[#38BDF8]/40 bg-[#133A5A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1A4B73] cursor-pointer"
               >
                 Tutup
               </button>
@@ -385,9 +511,10 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
       {active && guardToast && !isLocked && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-lg items-center gap-2.5 rounded-xl border border-[#F59E0B]/70 bg-[#451A03]/95 px-4 py-2.5 text-xs font-medium text-[#FEF3C7] shadow-lg"
+          aria-live="polite"
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-lg items-center gap-2.5 rounded-xl border border-[#F59E0B]/70 bg-[#451A03]/95 px-4 py-3 text-sm font-medium text-[#FEF3C7] shadow-lg"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-[#FBBF24]" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
           <span>{guardToast}</span>
         </div>
       )}
@@ -405,11 +532,18 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
       {/* Temporary PrintScreen Privacy Shield */}
       {active && privacyShield && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#09131D]/98 text-center p-6">
-          <div className="max-w-sm space-y-2">
-            <ShieldAlert className="mx-auto h-10 w-10 text-[#FBBF24]" />
-            <p className="text-base font-semibold text-white">Tangkapan layar dibatasi</p>
-            <p className="text-xs text-[#9EB5C9]">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="examguard-printscreen-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#09131D]/98 text-center p-6"
+        >
+          <div className="max-w-sm space-y-2.5">
+            <ShieldAlert className="mx-auto h-10 w-10 text-[#FBBF24]" aria-hidden="true" />
+            <p id="examguard-printscreen-title" className="text-base font-semibold text-white">
+              Tangkapan layar dibatasi
+            </p>
+            <p className="text-sm text-[#9EB5C9] leading-relaxed">
               Aktivitas tercatat pada log pengawas ({watermarkText}).
             </p>
           </div>
@@ -418,16 +552,21 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
       {/* Mandatory Fullscreen Gate Overlay (Android Chrome & Desktop only; iPhone Safari skips) */}
       {needsFullscreenGate && !isLocked && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#060D14]/92 p-4 backdrop-blur-md">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="examguard-fullscreen-title"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#060D14]/92 p-4 backdrop-blur-md"
+        >
           <div className="w-full max-w-md rounded-2xl border border-[#1F537D] bg-[#0B1724] p-6 text-center space-y-4 shadow-2xl">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#132B43] border border-[#38BDF8]/40 text-[#38BDF8]">
-              <Maximize2 className="h-6 w-6" />
+              <Maximize2 className="h-6 w-6" aria-hidden="true" />
             </div>
-            <div className="space-y-1.5">
-              <h3 className="text-lg font-semibold text-[#EEF5FA]">
+            <div className="space-y-2">
+              <h3 id="examguard-fullscreen-title" className="text-lg font-semibold text-[#EEF5FA]">
                 Mode Layar Penuh Wajib
               </h3>
-              <p className="text-xs text-[#9EB5C9] leading-relaxed">
+              <p className="text-sm text-[#C4D6E5] leading-relaxed">
                 Lembar soal disembunyikan hingga Anda kembali ke mode layar penuh. Pastikan mode{' '}
                 <strong>Jangan Ganggu (Do Not Disturb)</strong> aktif agar notifikasi tidak memicu
                 pelanggaran.
@@ -436,7 +575,7 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
             <button
               type="button"
               onClick={() => void requestExamFullscreen()}
-              className="w-full min-h-[46px] rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#04131E] font-semibold text-sm transition-colors cursor-pointer"
+              className="w-full min-h-[48px] rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] text-[#04131E] font-semibold text-sm transition-colors cursor-pointer"
             >
               Masuk Layar Penuh &amp; Lanjutkan
             </button>
@@ -446,13 +585,18 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
       {/* Split-Screen / Floating Window Blocking Overlay */}
       {active && isSplitScreen && !isLocked && !needsFullscreenGate && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#060D14]/94 p-4 backdrop-blur-md">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="examguard-splitscreen-title"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#060D14]/94 p-4 backdrop-blur-md"
+        >
           <div className="w-full max-w-md rounded-2xl border border-[#F59E0B]/60 bg-[#231909] p-6 text-center space-y-3">
-            <AlertTriangle className="mx-auto h-10 w-10 text-[#FBBF24]" />
-            <h3 className="text-base font-semibold text-[#FEF3C7]">
+            <AlertTriangle className="mx-auto h-10 w-10 text-[#FBBF24]" aria-hidden="true" />
+            <h3 id="examguard-splitscreen-title" className="text-base font-semibold text-[#FEF3C7]">
               Layar Terbelah / Jendela Mengambang Terdeteksi
             </h3>
-            <p className="text-xs text-[#FDE68A]/90 leading-relaxed">
+            <p className="text-sm text-[#FDE68A]/95 leading-relaxed">
               Kembalikan browser ke ukuran layar penuh untuk melanjutkan pengerjaan Blok Tes.
               Kejadian ini tercatat pada dasbor pengawas.
             </p>
@@ -462,7 +606,12 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
       {/* Blocking WARNING / URGENT Teacher Notification Modal (requires Ack) */}
       {active && blockingNotif && !isLocked && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060D14]/90 p-4 backdrop-blur-md">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="examguard-notif-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060D14]/90 p-4 backdrop-blur-md"
+        >
           <div
             className={`w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl ${
               blockingNotif.type === 'URGENT'
@@ -472,12 +621,16 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
           >
             <div className="flex items-center gap-3">
               <Bell
+                aria-hidden="true"
                 className={`h-6 w-6 shrink-0 ${
                   blockingNotif.type === 'URGENT' ? 'text-[#FB7185]' : 'text-[#FBBF24]'
                 }`}
               />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-white/80">
+                <p
+                  id="examguard-notif-title"
+                  className="text-xs font-semibold uppercase tracking-wide text-white/90"
+                >
                   {blockingNotif.type === 'URGENT'
                     ? 'Peringatan Penting dari Guru'
                     : 'Peringatan dari Guru Pengawas'}
@@ -490,9 +643,9 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
             <button
               type="button"
               onClick={() => onAckNotification(blockingNotif.id)}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[#1F1B16] font-semibold text-sm hover:bg-[#F6F7F2] cursor-pointer"
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[#1F1B16] font-semibold text-sm hover:bg-[#F6F7F2] cursor-pointer"
             >
-              <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+              <CheckCircle2 className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
               <span>Saya Mengerti</span>
             </button>
           </div>
@@ -501,27 +654,37 @@ export const ExamGuard: React.FC<ExamGuardProps> = ({
 
       {/* Server-Driven LOCKED Session Overlay */}
       {isLocked && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#18070B]/96 p-4 backdrop-blur-md">
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="examguard-locked-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18070B]/96 p-4 backdrop-blur-md"
+        >
           <div className="w-full max-w-md rounded-2xl border border-[#BE123C]/70 bg-[#2B0C14] p-6 text-center space-y-4 shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#4C0519] border border-[#FB7185]/40 text-[#FDA4AF]">
-              <Lock className="h-7 w-7" />
+              <Lock className="h-7 w-7" aria-hidden="true" />
             </div>
-            <div className="space-y-1.5">
-              <h3 className="text-lg font-bold text-[#FFF1F2]">
+            <div className="space-y-2">
+              <h3 id="examguard-locked-title" className="text-lg font-bold text-[#FFF1F2]">
                 Sesi Ujian Dikunci
               </h3>
-              <p className="text-xs font-semibold text-[#FDA4AF] tabular-nums">
+              <p className="text-sm font-semibold text-[#FDA4AF] tabular-nums">
                 Pelanggaran tercatat: {violationCount} / 3
               </p>
               <p className="text-sm text-[#FFE4E6] leading-relaxed pt-1">
                 {lockedReason ||
-                  'Sesi dikunci. Temui Guru pengawas di kelas untuk klarifikasi dan pembukaan kunci.'}
+                  'Sesi dikunci otomatis karena batas pelanggaran tercapai.'}
               </p>
             </div>
-            <p className="rounded-xl border border-[#FB7185]/25 bg-[#1C060B] px-3.5 py-2.5 text-xs text-[#FECDD3] leading-relaxed">
-              Jawabanmu yang sudah terisi tersimpan aman di server. Layar soal akan terbuka kembali
-              secara otomatis begitu Guru menekan tombol <strong>Buka Kunci</strong>.
-            </p>
+            <div className="rounded-xl border border-[#FB7185]/35 bg-[#1C060B] px-4 py-3 text-sm text-[#FECDD3] leading-relaxed space-y-1.5">
+              <p className="font-semibold text-[#FFF1F2]">
+                Hubungi guru pengawas di kelas untuk klarifikasi dan pembukaan kunci.
+              </p>
+              <p className="text-xs text-[#FECDD3]/90">
+                Jawabanmu yang sudah terisi tersimpan aman di server. Layar soal akan terbuka
+                kembali secara otomatis begitu Guru menekan tombol <strong>Buka Kunci</strong>.
+              </p>
+            </div>
           </div>
         </div>
       )}

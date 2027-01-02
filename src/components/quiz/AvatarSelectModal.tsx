@@ -7,6 +7,7 @@ import {
   type ExplorerAvatar,
   type SphereQuizCategory,
 } from '../../data/quizGamesData';
+import { getCachedStudentProfile } from '../../services/portalService';
 
 const PROFILE_STORAGE_KEY = 'atlas_geosfer_student_profile_v1';
 
@@ -21,6 +22,7 @@ export interface AvatarSelectModalProps {
   gameTitle: string;
   sphere: SphereQuizCategory;
   accentColor: string;
+  initialProfile?: Partial<StudentExplorerProfile>;
   onClose: () => void;
   onConfirm: (profile: StudentExplorerProfile) => void;
 }
@@ -184,6 +186,7 @@ export const AvatarSelectModal: React.FC<AvatarSelectModalProps> = ({
   gameTitle,
   sphere,
   accentColor,
+  initialProfile,
   onClose,
   onConfirm,
 }) => {
@@ -195,14 +198,31 @@ export const AvatarSelectModal: React.FC<AvatarSelectModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const portalProfile = getCachedStudentProfile();
     const saved = readSavedProfile();
-    setStudentName(saved.studentName);
-    setStudentClass(saved.studentClass);
-    setAvatarId(saved.avatarId);
+    const resolvedName =
+      portalProfile?.fullName?.trim() ||
+      initialProfile?.studentName?.trim() ||
+      saved.studentName;
+    const resolvedClass =
+      portalProfile?.className?.trim() ||
+      initialProfile?.studentClass?.trim() ||
+      saved.studentClass;
+    const candidateAvatar =
+      portalProfile?.avatarId || initialProfile?.avatarId || saved.avatarId;
+    const resolvedAvatar = EXPLORER_AVATARS.some((a) => a.id === candidateAvatar)
+      ? candidateAvatar
+      : EXPLORER_AVATARS[0].id;
+
+    setStudentName(resolvedName);
+    setStudentClass(resolvedClass);
+    setAvatarId(resolvedAvatar);
     setErrorMsg('');
 
     const focusTimer = window.setTimeout(() => {
-      nameInputRef.current?.focus();
+      if (!resolvedName) {
+        nameInputRef.current?.focus();
+      }
     }, 60);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -213,13 +233,14 @@ export const AvatarSelectModal: React.FC<AvatarSelectModalProps> = ({
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, onClose, initialProfile?.studentName, initialProfile?.studentClass, initialProfile?.avatarId]);
 
   if (!open) return null;
 
   const sphereMeta = SPHERE_QUIZ_META[sphere];
   const selectedAvatar: ExplorerAvatar =
     EXPLORER_AVATARS.find((a) => a.id === avatarId) ?? EXPLORER_AVATARS[0];
+  const isNameValid = studentName.trim().length >= 2;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,29 +280,29 @@ export const AvatarSelectModal: React.FC<AvatarSelectModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela pemilihan karakter"
-            className="absolute top-3.5 right-4 h-9 w-9 rounded-full flex items-center justify-center text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
+            className="absolute top-3 right-3.5 h-11 w-11 rounded-full flex items-center justify-center text-[#5A5248] hover:bg-[#ECEEE8] hover:text-[#1F1B16] transition-colors cursor-pointer"
           >
-            <X className="h-4.5 w-4.5" />
+            <X className="h-5 w-5" />
           </button>
 
-          <div className="flex items-center gap-2 mb-1 pr-10">
+          <div className="flex items-center gap-2 mb-1 pr-12">
             <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide border"
+              className="clay-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide border"
               style={{
                 color: sphereMeta.accent,
                 backgroundColor: sphereMeta.softBg,
                 borderColor: sphereMeta.border,
               }}
             >
-              <Compass className="h-3 w-3" />
+              <Compass className="h-3.5 w-3.5" />
               {sphereMeta.babLabel} · {sphereMeta.label}
             </span>
           </div>
-          <h2 id="avatar-modal-title" className="text-lg sm:text-xl font-bold text-[#1F1B16] leading-snug pr-8">
+          <h2 id="avatar-modal-title" className="text-lg sm:text-xl font-bold text-[#1F1B16] leading-snug pr-10">
             Siap Memulai: {gameTitle}
           </h2>
           <p className="text-xs sm:text-sm text-[#5A5248] mt-0.5">
-            Isi namamu dan pilih karakter Explorer untuk mencatat skor serta peringkat lokal.
+            Pastikan namamu benar dan pilih karakter Explorer untuk mencatat skor di perangkat ini.
           </p>
         </div>
 
@@ -405,11 +426,11 @@ export const AvatarSelectModal: React.FC<AvatarSelectModalProps> = ({
                       />
                     </div>
 
-                    <div className="text-xs sm:text-[13px] font-bold text-[#1F1B16] leading-tight">
+                    <div className="text-xs sm:text-sm font-bold text-[#1F1B16] leading-tight">
                       {avatar.name}
                     </div>
                     <div
-                      className="text-[11px] font-semibold mt-0.5"
+                      className="text-xs font-semibold mt-0.5"
                       style={{ color: avatar.color }}
                     >
                       {avatar.role}
@@ -426,22 +447,34 @@ export const AvatarSelectModal: React.FC<AvatarSelectModalProps> = ({
           </div>
 
           {/* Actions (always visible sticky footer) */}
-          <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-3 sm:px-6 border-t border-[#1F1B16]/10 bg-[#FFFFFF]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 px-4 rounded-xl text-sm font-semibold text-[#5A5248] hover:text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="h-10 px-6 rounded-xl text-sm font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
-              style={{ backgroundColor: accentColor }}
-            >
-              Mulai Petualangan
-              <Compass className="h-4 w-4" />
-            </button>
+          <div className="shrink-0 flex flex-col gap-2 px-4 py-3 sm:px-6 border-t border-[#1F1B16]/10 bg-[#FFFFFF]">
+            {!isNameValid && (
+              <p
+                id="avatar-submit-hint"
+                className="text-xs font-medium text-[#9A5B00] text-center sm:text-right"
+              >
+                Isi Nama Lengkap minimal 2 huruf untuk mengaktifkan tombol Mulai.
+              </p>
+            )}
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] px-4 rounded-xl text-sm font-semibold text-[#5A5248] hover:text-[#1F1B16] hover:bg-[#ECEEE8] transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={!isNameValid}
+                aria-describedby={!isNameValid ? 'avatar-submit-hint' : undefined}
+                className="min-h-[44px] px-6 rounded-xl text-sm font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                style={{ backgroundColor: accentColor }}
+              >
+                Mulai Petualangan
+                <Compass className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </form>
       </div>

@@ -9,6 +9,7 @@ import {
   Lock,
   Menu,
   Moon,
+  Search,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
@@ -30,6 +31,8 @@ import { PortalLoginGate } from './components/auth/PortalLoginGate';
 import { ForceChangePinModal } from './components/auth/ForceChangePinModal';
 import { PortalHomeView } from './components/views/PortalHomeView';
 import { HornbillCursorFollower } from './components/ui/HornbillCursorFollower';
+import { OfflineBanner } from './components/ui/OfflineBanner';
+import { GlobalSearchModal } from './components/ui/GlobalSearchModal';
 import type { HistorySubMode } from './components/views/HistoryFactsView';
 import type { CategoryFilter } from './components/views/ReferencesView';
 import type { InstitutionSubTab } from './components/views/InstitutionsView';
@@ -153,11 +156,97 @@ const TRACKABLE_MATERIAL_META: Partial<Record<AppViewId, { subjectId: SubjectId;
   'pkn-sejarah': { subjectId: 'pkn', title: 'PKN · Sejarah & Fakta' },
 };
 
+const GLOBAL_VIEWS = new Set<AppViewId>([
+  'beranda',
+  'jadwal',
+  'kalender',
+  'profil',
+  'pengaturan',
+]);
+
+const VALID_VIEWS = new Set<AppViewId>(Object.keys(VIEW_TITLES) as AppViewId[]);
+const VALID_SUBJECTS = new Set<SubjectId>(['geografi', 'antropologi', 'pkn']);
+
+function getDefaultSubId(view: AppViewId, subject: SubjectId): string {
+  if (view === 'litosfer' || view === 'atmosfer' || view === 'hidrosfer') return 'nyata';
+  if (view === 'video') return DEFAULT_VIDEO_ID[subject];
+  if (view === 'sejarah') return 'timeline';
+  if (view === 'regulasi') return 'struktur';
+  if (view === 'referensi') return 'terpadu';
+  if (view === 'kuis') return DEFAULT_QUIZ_SPHERE[subject];
+  return 'nyata';
+}
+
+function inferSubjectForView(view: AppViewId, fallback: SubjectId): SubjectId {
+  if (view.startsWith('ant-')) return 'antropologi';
+  if (view.startsWith('pkn-')) return 'pkn';
+  if (
+    view === 'overview' ||
+    view === 'litosfer' ||
+    view === 'atmosfer' ||
+    view === 'hidrosfer' ||
+    view === 'sejarah' ||
+    view === 'regulasi' ||
+    view === 'referensi'
+  ) {
+    return 'geografi';
+  }
+  return fallback;
+}
+
+function parseHashRoute(
+  rawHash: string
+): { view: AppViewId; subject: SubjectId; subId: string } | null {
+  const cleaned = rawHash.replace(/^#\/?/, '').trim();
+  if (!cleaned) return null;
+  const parts = cleaned.split('/').map((p) => decodeURIComponent(p));
+
+  if (parts.length === 1 && VALID_VIEWS.has(parts[0] as AppViewId)) {
+    const view = parts[0] as AppViewId;
+    const subject = inferSubjectForView(view, 'geografi');
+    return { view, subject, subId: getDefaultSubId(view, subject) };
+  }
+
+  if (
+    parts.length >= 2 &&
+    VALID_SUBJECTS.has(parts[0] as SubjectId) &&
+    VALID_VIEWS.has(parts[1] as AppViewId)
+  ) {
+    const subject = parts[0] as SubjectId;
+    const view = parts[1] as AppViewId;
+    const subId = parts[2] || getDefaultSubId(view, subject);
+    return { view, subject, subId };
+  }
+
+  return null;
+}
+
+function buildHashRoute(view: AppViewId, subject: SubjectId, subId: string): string {
+  if (GLOBAL_VIEWS.has(view)) {
+    return `#${view}`;
+  }
+  const defaultSub = getDefaultSubId(view, subject);
+  if (subId && subId !== defaultSub) {
+    return `#${subject}/${view}/${encodeURIComponent(subId)}`;
+  }
+  return `#${subject}/${view}`;
+}
+
 const ViewLoadingFallback: React.FC = () => (
-  <div className="flex h-full min-h-[260px] items-center justify-center p-6">
-    <div className="rounded-lg border border-[#E4E7EC] bg-white px-4 py-2.5 text-xs font-medium text-[#6B7280]">
-      Memuat...
+  <div
+    role="status"
+    aria-busy="true"
+    aria-label="Memuat konten halaman"
+    className="h-full w-full p-4 sm:p-6 space-y-4 animate-pulse"
+  >
+    <div className="h-7 w-48 rounded-lg bg-[var(--ui-surface-muted)]" />
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="h-32 rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)]" />
+      <div className="h-32 rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)]" />
+      <div className="h-32 rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)]" />
     </div>
+    <div className="h-56 rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)]" />
+    <span className="sr-only">Memuat...</span>
   </div>
 );
 
@@ -165,12 +254,18 @@ export default function App() {
   const isDeprecatedHost =
     typeof window !== 'undefined' && DEPRECATED_HOSTS.has(window.location.hostname);
 
+  const initialRoute = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return parseHashRoute(window.location.hash);
+  }, []);
+
   const [authChecked, setAuthChecked] = useState<boolean>(false);
-  const [activeView, setActiveView] = useState<AppViewId>('beranda');
-  const [activeSubId, setActiveSubId] = useState<string>('nyata');
-  const [activeSubject, setActiveSubject] = useState<SubjectId>('geografi');
+  const [activeView, setActiveView] = useState<AppViewId>(initialRoute?.view ?? 'beranda');
+  const [activeSubId, setActiveSubId] = useState<string>(initialRoute?.subId ?? 'nyata');
+  const [activeSubject, setActiveSubject] = useState<SubjectId>(initialRoute?.subject ?? 'geografi');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     try {
       const saved = window.localStorage.getItem('antrogeopkn10_theme');
@@ -301,11 +396,62 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setSearchOpen(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Guard restricted routes when auth resolves
+  useEffect(() => {
+    if (!authChecked) return;
+    if (activeView === 'pengaturan' && !isTeacher) {
+      setActiveView('beranda');
+    } else if (activeView === 'profil' && isTeacher) {
+      setActiveView('pengaturan');
+    }
+  }, [activeView, authChecked, isTeacher]);
+
+  // Sync active route to URL hash for clean browser/mobile Back navigation
+  useEffect(() => {
+    if (!authChecked || isDeprecatedHost) return;
+    if (!isTeacher && !studentProfile) return;
+    const nextHash = buildHashRoute(activeView, activeSubject, activeSubId);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }, [activeView, activeSubject, activeSubId, authChecked, isDeprecatedHost, isTeacher, studentProfile]);
+
+  // Listen to browser/mobile Back & Forward hash changes
+  useEffect(() => {
+    const handleHashChange = () => {
+      const parsed = parseHashRoute(window.location.hash);
+      if (!parsed) {
+        setActiveView('beranda');
+        return;
+      }
+      if (parsed.view === 'pengaturan' && !isTeacher) {
+        setActiveView('beranda');
+        return;
+      }
+      if (parsed.view === 'profil' && isTeacher) {
+        setActiveView('pengaturan');
+        return;
+      }
+      setActiveSubject(parsed.subject);
+      setActiveView(parsed.view);
+      setActiveSubId(parsed.subId);
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [isTeacher]);
 
   const handleSelectRoute = useCallback(
     (view: AppViewId, subId?: string, subject?: SubjectId) => {
@@ -529,7 +675,18 @@ export default function App() {
       data-subject={isSubjectView ? activeSubject : 'portal'}
       className="min-h-screen lg:h-screen w-full text-[#111827] flex bg-[#F7F8FA]"
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[100] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:bg-[#111827] focus:px-4 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Lewati ke konten utama
+      </a>
       <HornbillCursorFollower />
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelectRoute={handleSelectRoute}
+      />
       <ObservatorySidebar
         activeView={activeView}
         activeSubId={activeSubId}
@@ -558,7 +715,7 @@ export default function App() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-[#111827] hover:bg-[#F7F8FA] lg:hidden cursor-pointer"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-[#111827] hover:bg-[#F7F8FA] lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -566,7 +723,7 @@ export default function App() {
             <div className="flex items-center gap-2.5 min-w-0">
               {isSubjectView && (
                 <span
-                  className="hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium shrink-0"
+                  className="hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium shrink-0"
                   style={{
                     backgroundColor: activeSubjectMeta.softBg,
                     color: activeSubjectMeta.ink,
@@ -584,6 +741,20 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Cari materi, glosarium, kuis, video, atau referensi (Ctrl+K)"
+              title="Pencarian Cepat (Ctrl+K)"
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#4B5563] hover:text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+            >
+              <Search className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Cari</span>
+              <kbd className="hidden lg:inline-flex items-center rounded border border-[#E4E7EC] bg-[#F1F3F6] px-1.5 py-0.5 font-mono text-[11px] text-[#6B7280]">
+                Ctrl+K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setThemeMode((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={
                 themeMode === 'dark'
@@ -591,7 +762,7 @@ export default function App() {
                   : 'Ganti ke mode gelap nyaman di mata'
               }
               title={themeMode === 'dark' ? 'Mode Terang Redup' : 'Mode Gelap Nyaman'}
-              className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827] cursor-pointer"
+              className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827] cursor-pointer"
             >
               {themeMode === 'dark' ? (
                 <Sun className="h-4 w-4" />
@@ -600,32 +771,34 @@ export default function App() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectRoute('tugas', activeSubject, activeSubject)}
-              className={`hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                portalLiveBadge.hasAccessibleTask
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              {portalLiveBadge.hasAccessibleTask ? (
-                <Unlock className="h-3.5 w-3.5" />
-              ) : (
-                <Lock className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {portalLiveBadge.hasAccessibleTask
-                  ? `Blok Tes (${portalLiveBadge.openAssignmentsCount})`
-                  : 'Blok Tes terkunci'}
-              </span>
-            </button>
+            {!isTeacher && (
+              <button
+                type="button"
+                onClick={() => handleSelectRoute('tugas', activeSubject, activeSubject)}
+                className={`hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  portalLiveBadge.hasAccessibleTask
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                {portalLiveBadge.hasAccessibleTask ? (
+                  <Unlock className="h-3.5 w-3.5" />
+                ) : (
+                  <Lock className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {portalLiveBadge.hasAccessibleTask
+                    ? `Blok Tes (${portalLiveBadge.openAssignmentsCount})`
+                    : 'Blok Tes terkunci'}
+                </span>
+              </button>
+            )}
 
             {isTeacher ? (
               <button
                 type="button"
                 onClick={() => handleSelectRoute('pengaturan')}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   activeView === 'pengaturan'
                     ? 'border-[#111827] bg-[#111827] text-white'
                     : 'border-[#E4E7EC] bg-white text-[#111827] hover:bg-[#F7F8FA]'
@@ -638,7 +811,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectRoute('profil')}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-white px-2.5 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
               >
                 {studentProfile?.photoDataUrl ? (
                   <img
@@ -659,9 +832,13 @@ export default function App() {
           </div>
         </header>
 
+        <OfflineBanner />
+
         <main
+          id="main-content"
+          tabIndex={-1}
           onScrollCapture={handleMainScrollCapture}
-          className="flex-1 min-h-0 lg:overflow-hidden pb-20 md:pb-0"
+          className="flex-1 min-h-0 lg:overflow-hidden pb-20 md:pb-0 focus:outline-none"
         >
           <Suspense fallback={<ViewLoadingFallback />}>
             {(activeView === 'beranda' ||

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -339,17 +340,17 @@ export const RaceGame: React.FC<RaceGameProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
+                  className="clay-badge inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white"
                   style={{ backgroundColor: game.accentColor }}
                 >
-                  <Zap className="h-3 w-3" />
+                  <Zap className="h-3.5 w-3.5" />
                   {MECHANIC_LABELS[game.mechanic]}
                 </span>
                 <span className="truncate text-sm font-bold text-[#111827]">
                   {studentName || 'Penjelajah'}
                 </span>
                 {studentClass ? (
-                  <span className="rounded-md bg-[#F1F3F6] px-1.5 py-0.5 text-[11px] font-medium text-[#4B5563]">
+                  <span className="rounded-md bg-[#F1F3F6] px-2 py-0.5 text-xs font-medium text-[#4B5563]">
                     {studentClass}
                   </span>
                 ) : null}
@@ -397,23 +398,37 @@ export const RaceGame: React.FC<RaceGameProps> = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="inline-flex items-center gap-1 rounded-full border border-[#111827]/14 bg-white px-2.5 py-1 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-white px-3 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Keluar</span>
               </button>
             ) : null}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-2.5">
+          <span className="shrink-0 text-xs font-semibold text-[#4B5563] tabular-nums">
+            Soal {idx + (isAnswered ? 1 : 0)}/{questions.length}
+          </span>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F1F3F6]">
+            <div
+              className="h-full rounded-full transition-all duration-300 ease-out"
+              style={{
+                width: `${questions.length ? ((idx + (isAnswered ? 1 : 0)) / questions.length) * 100 : 0}%`,
+                backgroundColor: game.accentColor,
+              }}
+            />
           </div>
         </div>
       </div>
 
       {/* Horizontal Race Track (START -> FINISH) */}
       <section className="rounded-2xl border border-[#111827]/12 bg-white p-3.5 sm:p-4 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#6B7280] mb-2.5">
+        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#6B7280] mb-2.5">
           <span>START</span>
           <span className="inline-flex items-center gap-1 text-[#111827]">
             <Flag className="h-3.5 w-3.5" />
-            FINISH ({idx + (isAnswered ? 1 : 0)}/{questions.length} Soal)
+            FINISH (Soal {idx + (isAnswered ? 1 : 0)}/{questions.length})
           </span>
         </div>
 
@@ -457,24 +472,24 @@ export const RaceGame: React.FC<RaceGameProps> = ({
                     </span>
                     {racer.isPlayer ? (
                       <span
-                        className="rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white shrink-0"
+                        className="rounded-full px-2 py-0.5 text-xs font-extrabold uppercase text-white shrink-0"
                         style={{ backgroundColor: game.accentColor }}
                       >
                         Kamu
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold text-[#6B7280] shrink-0">
+                      <span className="text-xs font-semibold text-[#6B7280] shrink-0">
                         AI
                       </span>
                     )}
                     {racer.isPlayer && playerBoost === 'turbo' ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 shrink-0">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-800 shrink-0">
                         <Zap className="h-3 w-3 fill-amber-500 text-amber-600" />
                         Turbo!
                       </span>
                     ) : null}
                   </div>
-                  <span className="text-[11px] font-bold font-mono-data text-[#4B5563] shrink-0">
+                  <span className="text-xs font-bold font-mono-data text-[#4B5563] shrink-0">
                     {pct}%
                   </span>
                 </div>
@@ -521,9 +536,17 @@ export const RaceGame: React.FC<RaceGameProps> = ({
         <div>
           <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
             <span className="text-[#4B5563]">
-              Tantangan {idx + 1} dari {questions.length}
+              Soal {idx + 1} dari {questions.length}
             </span>
-            <span className="font-mono-data" style={{ color: timerColor }}>
+            <span
+              className="inline-flex items-center gap-1 font-mono-data font-bold"
+              style={{ color: timerColor }}
+            >
+              {timePct <= 25 ? (
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               {(remainingMs / 1000).toFixed(1)} dtk
             </span>
           </div>
@@ -586,7 +609,11 @@ export const RaceGame: React.FC<RaceGameProps> = ({
         </div>
 
         {isAnswered ? (
-          <div className="rounded-2xl border border-[#111827]/12 bg-[#F7F8FA] p-4 animate-panel-in text-[#111827]">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-2xl border border-[#111827]/12 bg-[#F7F8FA] p-4 animate-panel-in text-[#111827]"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm flex items-center gap-1.5">
@@ -609,7 +636,7 @@ export const RaceGame: React.FC<RaceGameProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer shrink-0 hover:brightness-110 active:scale-[0.98]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer shrink-0 hover:brightness-110 active:scale-[0.98]"
                 style={{ backgroundColor: game.accentColor }}
               >
                 <span>

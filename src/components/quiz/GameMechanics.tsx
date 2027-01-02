@@ -126,7 +126,7 @@ const GameHud: React.FC<GameHudProps> = ({
                 {studentName}
               </span>
               {studentClass ? (
-                <span className="rounded-md bg-[#F1F3F6] px-1.5 py-0.5 text-[11px] font-medium text-[#4B5563]">
+                <span className="rounded-md bg-[#F1F3F6] px-2 py-0.5 text-xs font-medium text-[#4B5563]">
                   {studentClass}
                 </span>
               ) : null}
@@ -171,10 +171,10 @@ const GameHud: React.FC<GameHudProps> = ({
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex items-center gap-1 rounded-full border border-[#111827]/14 bg-white px-2.5 py-1 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-white px-3 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] transition-colors cursor-pointer"
               title="Keluar dari game"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
           ) : null}
@@ -182,15 +182,15 @@ const GameHud: React.FC<GameHudProps> = ({
       </div>
 
       <div className="mt-3 flex items-center gap-2.5">
+        <span className="text-xs font-semibold text-[#4B5563] font-mono-data shrink-0">
+          Soal {Math.min(currentStep, totalSteps)}/{totalSteps}
+        </span>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F1F3F6]">
           <div
             className="h-full rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progressPct}%`, backgroundColor: game.accentColor }}
           />
         </div>
-        <span className="text-xs font-semibold text-[#4B5563] font-mono-data shrink-0">
-          {Math.min(currentStep, totalSteps)}/{totalSteps}
-        </span>
       </div>
     </div>
   );
@@ -562,7 +562,7 @@ const PinpointMechanic: React.FC<{
               </span>
 
               {(isSolved || isTargetReveal) && (
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#111827]/85 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#111827]/85 px-2 py-0.5 text-xs font-semibold text-white shadow">
                   {pin.shortLabel}
                 </span>
               )}
@@ -574,6 +574,8 @@ const PinpointMechanic: React.FC<{
       {/* Feedback Panel */}
       {feedback ? (
         <div
+          role="status"
+          aria-live="polite"
           className={`rounded-2xl border p-4 animate-panel-in ${
             feedback.isCorrect
               ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
@@ -726,7 +728,7 @@ const SequenceMechanic: React.FC<{
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-[#F7F8FA] px-3 py-1.5 text-xs font-semibold text-[#4B5563] hover:bg-[#F1F3F6] cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/14 bg-[#F7F8FA] px-3.5 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F1F3F6] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Acak Ulang
@@ -786,7 +788,7 @@ const SequenceMechanic: React.FC<{
                     </span>
                     {checked ? (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                           isCorrect
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-rose-100 text-rose-800'
@@ -816,7 +818,7 @@ const SequenceMechanic: React.FC<{
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, idx - 1)}
                       aria-label={`Naikkan ${item.label}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ChevronUp className="h-4 w-4" />
                     </button>
@@ -825,7 +827,7 @@ const SequenceMechanic: React.FC<{
                       disabled={idx === order.length - 1}
                       onClick={() => moveItem(idx, idx + 1)}
                       aria-label={`Turunkan ${item.label}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#111827]/14 bg-[#F7F8FA] text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ChevronDown className="h-4 w-4" />
                     </button>
@@ -1025,7 +1027,7 @@ const GroupSortMechanic: React.FC<{
                   >
                     {bucket.label}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#6B7280] font-mono-data">
+                  <span className="text-xs font-semibold text-[#6B7280] font-mono-data">
                     {placedItems.length} item
                   </span>
                 </div>
@@ -1067,6 +1069,8 @@ const GroupSortMechanic: React.FC<{
       {/* Instant explanation toast */}
       {lastFeedback ? (
         <div
+          role="status"
+          aria-live="polite"
           className={`rounded-2xl border p-3.5 text-sm animate-panel-in ${
             lastFeedback.isCorrect
               ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
@@ -1253,7 +1257,7 @@ const MatchUpMechanic: React.FC<{
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {/* Left column */}
         <div className="space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] px-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280] px-1">
             Istilah / Konsep
           </div>
           {pairs.map((pair, idx) => {
@@ -1302,12 +1306,12 @@ const MatchUpMechanic: React.FC<{
                   <div className="min-w-0">
                     <span className="font-bold text-sm leading-snug block break-words">{pair.left}</span>
                     {!isLocked && strikes === 1 ? (
-                      <span className="text-[11px] font-semibold text-amber-700">
+                      <span className="text-xs font-semibold text-amber-700">
                         Sisa 1 kesempatan
                       </span>
                     ) : null}
                     {isFailed ? (
-                      <span className="text-[11px] font-semibold text-amber-800">
+                      <span className="text-xs font-semibold text-amber-800">
                         Kunci dibuka (Salah 2x)
                       </span>
                     ) : null}
@@ -1322,7 +1326,7 @@ const MatchUpMechanic: React.FC<{
 
         {/* Right column */}
         <div className="space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] px-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280] px-1">
             Penjelasan / Ciri
           </div>
           {rightList.map((pair) => {
@@ -1360,13 +1364,13 @@ const MatchUpMechanic: React.FC<{
                 </span>
                 {isMatched ? (
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                     style={{ backgroundColor: palette?.badge }}
                   >
                     ✓
                   </span>
                 ) : isFailed ? (
-                  <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
                     #{pairNumber}
                   </span>
                 ) : null}
@@ -1378,6 +1382,8 @@ const MatchUpMechanic: React.FC<{
 
       {feedback ? (
         <div
+          role="status"
+          aria-live="polite"
           className={`rounded-2xl border p-3.5 text-sm animate-panel-in ${
             feedback.status === 'correct'
               ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
@@ -1537,7 +1543,15 @@ const ChoiceQuizMechanic: React.FC<{
               <span className="text-[#4B5563]">
                 Soal {idx + 1} dari {questions.length}
               </span>
-              <span className="font-mono-data" style={{ color: timerColor }}>
+              <span
+                className="inline-flex items-center gap-1 font-mono-data font-bold"
+                style={{ color: timerColor }}
+              >
+                {timePct <= 25 ? (
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
                 {(remainingMs / 1000).toFixed(1)} dtk
               </span>
             </div>
@@ -1626,6 +1640,8 @@ const ChoiceQuizMechanic: React.FC<{
 
       {answered ? (
         <div
+          role="status"
+          aria-live="polite"
           className={`rounded-2xl border p-4 animate-panel-in ${
             selectedOrigIdx === current.correctIndex && !timedOut
               ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
@@ -1852,6 +1868,8 @@ const SwipeVerifyMechanic: React.FC<{
         </div>
       ) : (
         <div
+          role="status"
+          aria-live="polite"
           className={`rounded-2xl border p-4 animate-panel-in ${
             isCorrectChoice
               ? 'border-emerald-300 bg-emerald-50 text-emerald-950'

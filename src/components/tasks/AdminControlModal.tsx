@@ -1748,7 +1748,7 @@ export function AdminControlModal({
                                   <p className="text-sm font-bold text-[#EEF5FA]">{meta.label}</p>
                                 </div>
                                 <span
-                                  className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${
+                                  className={`px-2 py-0.5 rounded-md border text-xs font-semibold ${
                                     allLocked
                                       ? 'bg-[#261B0A] border-[#6E4D16] text-[#FDE68A]'
                                       : 'bg-[#092C20] border-[#17664B] text-[#A7F3D0]'
@@ -1795,10 +1795,10 @@ export function AdminControlModal({
                             className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1A26] border border-[#1D334A] px-3 py-2.5"
                           >
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-[#EEF5FA] truncate">
+                              <p className="text-xs font-semibold text-[#EEF5FA] line-clamp-2" title={game.shortTitle}>
                                 {game.shortTitle}
                               </p>
-                              <p className="text-[11px] text-[#9EB5C9] truncate">
+                              <p className="text-xs text-[#9EB5C9] truncate">
                                 {meta.label} · {MECHANIC_LABELS[game.mechanic]}
                               </p>
                             </div>
@@ -1807,7 +1807,7 @@ export function AdminControlModal({
                               onClick={() =>
                                 handleToggleSingleQuizLock(game.id, game.shortTitle, !locked)
                               }
-                              className={`inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-lg border text-[11px] font-semibold shrink-0 transition-colors ${
+                              className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg border text-xs font-semibold shrink-0 transition-colors ${
                                 locked
                                   ? 'bg-[#261B0A] hover:bg-[#38270E] border-[#6E4D16] text-[#FDE68A]'
                                   : 'bg-[#092C20] hover:bg-[#0D3D2D] border-[#17664B] text-[#A7F3D0]'

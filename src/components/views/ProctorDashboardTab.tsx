@@ -28,6 +28,8 @@ import {
   type ProctorSessionRow,
 } from '../../services/taskService';
 import type { TaskAssignmentMeta } from '../../types/geosfer';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { formatFriendlyError } from '../../lib/errorMessages';
 
 export interface ProctorDashboardTabProps {
   assignments: TaskAssignmentMeta[];
@@ -90,6 +92,10 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
   const [notifRequireAck, setNotifRequireAck] = useState<boolean>(false);
   const [notifSending, setNotifSending] = useState<boolean>(false);
 
+  // Confirm dialogs (force submit & broadcast)
+  const [confirmForceSession, setConfirmForceSession] = useState<ProctorSessionRow | null>(null);
+  const [confirmBroadcastOpen, setConfirmBroadcastOpen] = useState<boolean>(false);
+
   // Sync default assignment when list arrives
   useEffect(() => {
     if (!selectedAsgId && assignments.length > 0) {
@@ -122,7 +128,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
         }
       } catch (err) {
         if (!silent) {
-          onToast('err', formatTaskServiceError(err, 'Gagal memuat data pengawas.'));
+          onToast('err', formatFriendlyError(err, formatTaskServiceError(err, 'Gagal memuat data pengawas.')));
         }
       } finally {
         if (!silent) setLoading(false);
@@ -192,24 +198,27 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
     }
   };
 
-  const handleForceSubmit = async (session: ProctorSessionRow) => {
-    const confirmed = window.confirm(
-      `Akhiri paksa ujian ${session.studentName} (${session.studentClass})? Jawaban terakhir akan langsung dinilai dan disimpan.`
-    );
-    if (!confirmed) return;
+  const handleForceSubmit = (session: ProctorSessionRow) => {
+    setConfirmForceSession(session);
+  };
+
+  const executeForceSubmit = async () => {
+    if (!confirmForceSession) return;
+    const session = confirmForceSession;
+    setConfirmForceSession(null);
     try {
       await proctorForceSubmitSession(session.id);
       onToast('ok', `Ujian ${session.studentName} berhasil diakhiri paksa.`);
       await loadData(true);
       if (drawerSession?.id === session.id) await openAuditDrawer(session);
     } catch (err) {
-      onToast('err', formatTaskServiceError(err, 'Gagal mengakhiri paksa ujian.'));
+      onToast('err', formatFriendlyError(err, formatTaskServiceError(err, 'Gagal mengakhiri paksa ujian.')));
     }
   };
 
-  const handleSendNotification = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSendNotification = async () => {
     if (!selectedAsgId || !notifMessage.trim()) return;
+    setConfirmBroadcastOpen(false);
     setNotifSending(true);
     try {
       await proctorSendNotification({
@@ -226,10 +235,20 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
       );
       await loadData(true);
     } catch (err) {
-      onToast('err', formatTaskServiceError(err, 'Gagal mengirim pemberitahuan.'));
+      onToast('err', formatFriendlyError(err, formatTaskServiceError(err, 'Gagal mengirim pemberitahuan.')));
     } finally {
       setNotifSending(false);
     }
+  };
+
+  const handleSendNotification = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAsgId || !notifMessage.trim()) return;
+    if (!notifTargetId) {
+      setConfirmBroadcastOpen(true);
+      return;
+    }
+    void executeSendNotification();
   };
 
   const statusDotAndLabel = useCallback((s: ProctorSessionRow) => {
@@ -259,7 +278,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
   return (
     <section className="space-y-6">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div className="flex flex-col gap-3">
         <div>
           <h2 className="text-lg font-semibold text-[#1F1B16]">Pengawas Live</h2>
           <p className="mt-1 text-sm text-[#6E655A]">
@@ -268,32 +287,46 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedAsgId}
-            onChange={(e) => {
-              setSelectedAsgId(e.target.value);
-              setDrawerSession(null);
-            }}
-            className="rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#1F1B16]"
-          >
-            {assignments.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.title}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col sm:flex-row sm:items-end flex-wrap gap-2.5">
+          <div className="flex-1 min-w-[220px] max-w-md">
+            <label
+              htmlFor="proctor-assignment-select"
+              className="block text-xs font-medium text-[#5A5248] mb-1"
+            >
+              Paket Blok Tes
+            </label>
+            <select
+              id="proctor-assignment-select"
+              aria-label="Pilih paket Blok Tes untuk diawasi"
+              value={selectedAsgId}
+              onChange={(e) => {
+                setSelectedAsgId(e.target.value);
+                setDrawerSession(null);
+              }}
+              className="w-full min-h-[44px] rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#1F1B16]"
+            >
+              {assignments.length === 0 ? (
+                <option value="">Belum ada paket Blok Tes</option>
+              ) : (
+                assignments.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
 
           <button
             type="button"
             onClick={() => setAutoRefresh((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium cursor-pointer ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium cursor-pointer ${
               autoRefresh
                 ? 'border-[#15803D]/30 bg-[#F0FDF4] text-[#166534]'
                 : 'border-[#1F1B16]/15 bg-[#FFFFFF] text-[#5A5248]'
             }`}
           >
-            <Radio className="h-3.5 w-3.5" />
+            <Radio className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{autoRefresh ? 'Auto 8 dtk: Aktif' : 'Auto 8 dtk: Jeda'}</span>
           </button>
 
@@ -301,9 +334,9 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
             type="button"
             onClick={() => void loadData(false)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1F1B16]/15 bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Muat ulang</span>
           </button>
         </div>
@@ -317,27 +350,27 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
         </div>
         <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
           <p className="flex items-center gap-1.5 text-xs text-[#6E655A]">
-            <span className="h-2 w-2 rounded-full bg-[#16A34A]" /> Online
+            <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" /> Online
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#166534]">{kpi.online}</p>
         </div>
         <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
           <p className="flex items-center gap-1.5 text-xs text-[#6E655A]">
-            <span className="h-2 w-2 rounded-full bg-[#9CA3AF]" /> Offline (&gt;30d)
+            <span className="h-2 w-2 rounded-full bg-[#9CA3AF]" aria-hidden="true" /> Offline (&gt;30d)
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#5A5248]">{kpi.offline}</p>
         </div>
         <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
           <p className="flex items-center gap-1.5 text-xs text-[#6E655A]">
-            <span className="h-2 w-2 rounded-full bg-[#DC2626]" /> Peringatan / Kunci
+            <span className="h-2 w-2 rounded-full bg-[#DC2626]" aria-hidden="true" /> Peringatan / Kunci
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#991B1B]">
             {kpi.warning + kpi.locked}
           </p>
         </div>
-        <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
+        <div className="col-span-2 sm:col-span-1 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-4">
           <p className="flex items-center gap-1.5 text-xs text-[#6E655A]">
-            <span className="h-2 w-2 rounded-full bg-[#2563EB]" /> Selesai
+            <span className="h-2 w-2 rounded-full bg-[#2563EB]" aria-hidden="true" /> Selesai
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#1D4ED8]">
             {kpi.submitted}
@@ -347,16 +380,132 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
 
       {/* Monitoring Grid / Table */}
       <div className="rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#1F1B16]/10 bg-[#F6F7F2] px-4 py-2.5 text-xs text-[#5A5248]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F1B16]/10 bg-[#F6F7F2] px-4 py-2.5 text-xs text-[#5A5248]">
           <span className="font-medium">
             Daftar sesi · {selectedAsg?.title ?? 'Blok Tes'}
           </span>
-          <span className="tabular-nums text-[11px] text-[#6E655A]">
+          <span className="tabular-nums text-xs text-[#6E655A]">
             Pembaruan terakhir: {lastUpdated}
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Cards (< md) */}
+        <div className="md:hidden divide-y divide-[#1F1B16]/10">
+          {sessions.length === 0 ? (
+            <p className="px-4 py-8 text-center text-xs text-[#6E655A]">
+              Belum ada siswa yang memulai Blok Tes ini.
+            </p>
+          ) : (
+            sessions.map((s) => {
+              const st = statusDotAndLabel(s);
+              const pct =
+                s.totalQuestions > 0
+                  ? Math.min(100, Math.round((s.answeredCount / s.totalQuestions) * 100))
+                  : 0;
+              const isActive = s.status === 'IN_PROGRESS' || s.status === 'LOCKED';
+              return (
+                <div key={s.id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void openAuditDrawer(s)}
+                      className="text-left cursor-pointer"
+                    >
+                      <p className="font-semibold text-[#1F1B16]">{s.studentName}</p>
+                      <p className="text-xs text-[#6E655A] tabular-nums">
+                        {s.studentClass} · {s.studentNisn}
+                      </p>
+                    </button>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1B16] shrink-0">
+                      <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
+                      {st.label}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-xs text-[#5A5248] tabular-nums">
+                      <span>Progres: Soal No. {s.currentQuestionNo}</span>
+                      <span>
+                        {s.answeredCount}/{s.totalQuestions} terjawab
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEEE8]">
+                      <div
+                        className="h-full bg-[#1F1B16] transition-[width] duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium tabular-nums ${
+                        s.status === 'LOCKED' || s.violationCount >= 3
+                          ? 'bg-[#FEE2E2] text-[#991B1B]'
+                          : s.violationCount > 0
+                            ? 'bg-[#FEF3C7] text-[#92400E]'
+                            : 'bg-[#F0FDF4] text-[#166534]'
+                      }`}
+                    >
+                      {s.violationCount > 0 && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {s.violationCount}/3 pelanggaran
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void openAuditDrawer(s)}
+                        className="min-h-[36px] rounded-lg border border-[#1F1B16]/15 px-2.5 text-xs font-medium text-[#1F1B16] cursor-pointer"
+                      >
+                        Audit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNotifTargetId(s.id)}
+                        aria-label={`Kirim pesan ke ${s.studentName}`}
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#1F1B16]/15 text-[#5A5248] cursor-pointer"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                      </button>
+                      {isActive && s.status === 'IN_PROGRESS' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleLock(s)}
+                          aria-label={`Kunci sesi ${s.studentName}`}
+                          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#B91C1C]/25 bg-[#FEF2F2] text-[#991B1B] cursor-pointer"
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {isActive && s.status === 'LOCKED' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleUnlock(s, { resetStrikes: false })}
+                          aria-label={`Buka kunci sesi ${s.studentName}`}
+                          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#15803D]/25 bg-[#F0FDF4] text-[#166534] cursor-pointer"
+                        >
+                          <Unlock className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {isActive && (
+                        <button
+                          type="button"
+                          onClick={() => handleForceSubmit(s)}
+                          aria-label={`Akhiri paksa sesi ${s.studentName}`}
+                          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#1F1B16]/15 text-[#991B1B] cursor-pointer"
+                        >
+                          <StopCircle className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table (>= md) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#1F1B16]/8 text-[#6E655A]">
               <tr>
@@ -394,19 +543,19 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                           <p className="font-medium text-[#1F1B16] hover:underline">
                             {s.studentName}
                           </p>
-                          <p className="text-[11px] text-[#6E655A] tabular-nums">
+                          <p className="text-xs text-[#6E655A] tabular-nums">
                             {s.studentClass} · {s.studentNisn}
                           </p>
                         </button>
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1B16]">
-                          <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+                          <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
                           {st.label}
                         </span>
                       </td>
                       <td className="px-4 py-3 min-w-[160px]">
-                        <div className="flex items-center justify-between text-[11px] text-[#5A5248] tabular-nums">
+                        <div className="flex items-center justify-between text-xs text-[#5A5248] tabular-nums">
                           <span>No. {s.currentQuestionNo}</span>
                           <span>
                             {s.answeredCount}/{s.totalQuestions}
@@ -422,7 +571,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-0.5">
                           <span
-                            className={`inline-flex w-fit items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+                            className={`inline-flex w-fit items-center gap-1 rounded px-2 py-0.5 text-xs font-medium tabular-nums ${
                               s.status === 'LOCKED' || s.violationCount >= 3
                                 ? 'bg-[#FEE2E2] text-[#991B1B]'
                                 : s.violationCount > 0
@@ -430,11 +579,11 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                                   : 'bg-[#F0FDF4] text-[#166534]'
                             }`}
                           >
-                            {s.violationCount > 0 && <AlertTriangle className="h-3 w-3" />}
+                            {s.violationCount > 0 && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
                             {s.violationCount}/3 pelanggaran
                           </span>
                           {s.lastViolation && (
-                            <span className="text-[10px] text-[#6E655A] truncate max-w-[180px]">
+                            <span className="text-xs text-[#6E655A] truncate max-w-[200px]">
                               {EVENT_LABELS[s.lastViolation.eventType] ?? s.lastViolation.eventType}
                             </span>
                           )}
@@ -446,7 +595,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                             type="button"
                             onClick={() => void openAuditDrawer(s)}
                             title="Detail audit"
-                            className="rounded-lg border border-[#1F1B16]/12 px-2 py-1 text-[11px] font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
+                            className="rounded-lg border border-[#1F1B16]/12 px-2.5 py-1.5 text-xs font-medium text-[#1F1B16] hover:bg-[#ECEEE8] cursor-pointer"
                           >
                             Audit
                           </button>
@@ -454,6 +603,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                             type="button"
                             onClick={() => setNotifTargetId(s.id)}
                             title="Kirim pesan ke siswa"
+                            aria-label={`Kirim pesan ke ${s.studentName}`}
                             className="rounded-lg border border-[#1F1B16]/12 p-1.5 text-[#5A5248] hover:text-[#1F1B16] cursor-pointer"
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
@@ -463,6 +613,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                               type="button"
                               onClick={() => void handleLock(s)}
                               title="Kunci sesi"
+                              aria-label={`Kunci sesi ${s.studentName}`}
                               className="rounded-lg border border-[#B91C1C]/25 bg-[#FEF2F2] p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
                             >
                               <Lock className="h-3.5 w-3.5" />
@@ -473,6 +624,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                               type="button"
                               onClick={() => void handleUnlock(s, { resetStrikes: false })}
                               title="Buka kunci sesi"
+                              aria-label={`Buka kunci sesi ${s.studentName}`}
                               className="rounded-lg border border-[#15803D]/25 bg-[#F0FDF4] p-1.5 text-[#166534] hover:bg-[#DCFCE7] cursor-pointer"
                             >
                               <Unlock className="h-3.5 w-3.5" />
@@ -481,8 +633,9 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                           {isActive && (
                             <button
                               type="button"
-                              onClick={() => void handleForceSubmit(s)}
+                              onClick={() => handleForceSubmit(s)}
                               title="Akhiri paksa"
+                              aria-label={`Akhiri paksa sesi ${s.studentName}`}
                               className="rounded-lg border border-[#1F1B16]/12 p-1.5 text-[#5A5248] hover:text-[#991B1B] cursor-pointer"
                             >
                               <StopCircle className="h-3.5 w-3.5" />
@@ -502,11 +655,11 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
       {/* Notification Composer & History */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <form
-          onSubmit={(e) => void handleSendNotification(e)}
+          onSubmit={handleSendNotification}
           className="lg:col-span-6 rounded-xl border border-[#1F1B16]/10 bg-[#FFFFFF] p-5 space-y-4"
         >
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#1F1B16]" />
+            <Bell className="h-4 w-4 text-[#1F1B16]" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-[#1F1B16]">
               Kirim pemberitahuan ke lembar ujian
             </h3>
@@ -514,11 +667,18 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-[#5A5248] mb-1">Target</label>
+              <label
+                htmlFor="proctor-notif-target"
+                className="block text-xs font-medium text-[#5A5248] mb-1"
+              >
+                Target penerima
+              </label>
               <select
+                id="proctor-notif-target"
+                aria-label="Target penerima pemberitahuan"
                 value={notifTargetId}
                 onChange={(e) => setNotifTargetId(e.target.value)}
-                className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                className="w-full min-h-[44px] rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
               >
                 <option value="">Seluruh peserta (broadcast)</option>
                 {sessions
@@ -531,17 +691,22 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#5A5248] mb-1">
+              <label
+                htmlFor="proctor-notif-type"
+                className="block text-xs font-medium text-[#5A5248] mb-1"
+              >
                 Tingkat pesan
               </label>
               <select
+                id="proctor-notif-type"
+                aria-label="Tingkat pesan pemberitahuan"
                 value={notifType}
                 onChange={(e) => {
                   const val = e.target.value as 'INFO' | 'WARNING' | 'URGENT';
                   setNotifType(val);
                   if (val !== 'INFO') setNotifRequireAck(true);
                 }}
-                className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
+                className="w-full min-h-[44px] rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] px-3 py-2 text-xs"
               >
                 <option value="INFO">Info (banner atas)</option>
                 <option value="WARNING">Peringatan (wajib konfirmasi)</option>
@@ -550,15 +715,24 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
             </div>
           </div>
 
-          <textarea
-            rows={3}
-            required
-            maxLength={500}
-            value={notifMessage}
-            onChange={(e) => setNotifMessage(e.target.value)}
-            placeholder="Contoh: Sisa waktu 10 menit lagi, pastikan seluruh jawaban sudah terisi."
-            className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] p-3 text-xs text-[#1F1B16]"
-          />
+          <div>
+            <label
+              htmlFor="proctor-notif-message"
+              className="block text-xs font-medium text-[#5A5248] mb-1"
+            >
+              Isi pesan
+            </label>
+            <textarea
+              id="proctor-notif-message"
+              rows={3}
+              required
+              maxLength={500}
+              value={notifMessage}
+              onChange={(e) => setNotifMessage(e.target.value)}
+              placeholder="Contoh: Sisa waktu 10 menit lagi, pastikan seluruh jawaban sudah terisi."
+              className="w-full rounded-lg border border-[#1F1B16]/15 bg-[#F6F7F2] p-3 text-xs text-[#1F1B16]"
+            />
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex items-center gap-2 text-xs text-[#5A5248] cursor-pointer">
@@ -574,10 +748,10 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
             <button
               type="submit"
               disabled={notifSending || !notifMessage.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1B16] px-4 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#1F1B16] px-4 py-2 text-xs font-medium text-white hover:bg-[#332E27] disabled:opacity-50 cursor-pointer"
             >
-              <Send className="h-3.5 w-3.5" />
-              <span>{notifSending ? 'Mengirim...' : 'Kirim pesan'}</span>
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{notifSending ? 'Mengirim...' : notifTargetId ? 'Kirim pesan' : 'Broadcast kelas'}</span>
             </button>
           </div>
         </form>
@@ -596,7 +770,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                     <span className="font-medium text-[#1F1B16]">
                       {n.targetStudentName ? `Ke ${n.targetStudentName}` : 'Broadcast kelas'}
                     </span>
-                    <span className="text-[11px] text-[#6E655A] tabular-nums">
+                    <span className="text-xs text-[#6E655A] tabular-nums">
                       {n.type} · dibaca {n.readCount ?? 0}
                     </span>
                   </div>
@@ -672,7 +846,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleForceSubmit(drawerSession)}
+                  onClick={() => handleForceSubmit(drawerSession)}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#991B1B]/30 bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B] cursor-pointer"
                 >
                   <StopCircle className="h-3.5 w-3.5" />
@@ -699,14 +873,14 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                             {EVENT_LABELS[log.eventType] ?? log.eventType}
                           </span>
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            className={`rounded px-2 py-0.5 text-xs font-medium ${
                               SEVERITY_BADGE[log.severity] ?? SEVERITY_BADGE.LOW
                             }`}
                           >
                             {log.severity}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#6E655A] tabular-nums">
+                        <p className="text-xs text-[#6E655A] tabular-nums">
                           {new Date(log.createdAt).toLocaleTimeString('id-ID', {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -727,7 +901,7 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
                     {drawerNotifs.map((n) => (
                       <div key={n.id} className="p-3 text-xs space-y-1">
                         <p className="text-[#1F1B16]">{n.message}</p>
-                        <p className="text-[11px] text-[#6E655A] tabular-nums">
+                        <p className="text-xs text-[#6E655A] tabular-nums">
                           {n.readAt
                             ? `Dibaca pada ${new Date(n.readAt).toLocaleTimeString('id-ID')}`
                             : 'Belum dibaca'}
@@ -741,6 +915,32 @@ export const ProctorDashboardTab: React.FC<ProctorDashboardTabProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmForceSession)}
+        title="Akhiri Paksa Ujian Siswa?"
+        description={
+          confirmForceSession
+            ? `Akhiri paksa ujian ${confirmForceSession.studentName} (${confirmForceSession.studentClass})? Jawaban terakhir akan langsung dinilai dan disimpan.`
+            : ''
+        }
+        confirmLabel="Ya, Akhiri Paksa"
+        cancelLabel="Batal"
+        destructive
+        onConfirm={() => void executeForceSubmit()}
+        onCancel={() => setConfirmForceSession(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmBroadcastOpen}
+        title="Kirim Pesan ke Seluruh Peserta?"
+        description={`Pesan ini akan ditampilkan langsung di layar ujian seluruh peserta aktif pada ${selectedAsg?.title ?? 'Blok Tes ini'}.`}
+        confirmLabel="Ya, Broadcast Sekarang"
+        cancelLabel="Batal"
+        loading={notifSending}
+        onConfirm={() => void executeSendNotification()}
+        onCancel={() => setConfirmBroadcastOpen(false)}
+      />
     </section>
   );
 };

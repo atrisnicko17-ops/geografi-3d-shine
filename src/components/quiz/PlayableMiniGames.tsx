@@ -202,7 +202,7 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
+                className="clay-badge inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white"
                 style={{ backgroundColor: game.accentColor }}
               >
                 {MECHANIC_LABELS[game.mechanic]}
@@ -212,7 +212,7 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
                 {studentClass ? ` · ${studentClass}` : ''}
               </span>
             </div>
-            <p className="truncate text-[11px] sm:text-xs text-[#111827]/65">{game.title}</p>
+            <p className="truncate text-xs text-[#111827]/65">{game.title}</p>
           </div>
         </div>
 
@@ -226,9 +226,9 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#111827]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827]/75 transition hover:bg-[#F7F8FA] hover:text-[#111827]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827]/75 transition hover:bg-[#F7F8FA] hover:text-[#111827] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
           )}
@@ -236,7 +236,7 @@ const MiniGameHud: React.FC<MiniHudProps> = ({
       </div>
 
       <div className="mt-3 flex items-center gap-3">
-        <span className="shrink-0 text-[11px] font-bold text-[#111827]/70 tabular-nums">
+        <span className="shrink-0 text-xs font-bold text-[#111827]/70 tabular-nums">
           {statusLabel}
         </span>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F7F8FA] border border-[#111827]/10">
@@ -472,12 +472,12 @@ const VillageDefenseScene: React.FC<{
           </span>
         </div>
         {feedbackState === 'saved' && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-bold text-[#15803D]">
             <Shield className="h-3.5 w-3.5" /> Perisai Aktif!
           </span>
         )}
         {feedbackState === 'damaged' && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-bold text-[#B91C1C]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-bold text-[#B91C1C]">
             <ShieldAlert className="h-3.5 w-3.5" /> Desa Terdampak
           </span>
         )}
@@ -611,19 +611,29 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
         studentClass={studentClass}
         avatarId={avatarId}
         elapsedMs={elapsedMs}
-        statusLabel={`Gelombang ${index + 1} / ${scenarios.length}`}
+        statusLabel={`Soal ${index + 1}/${scenarios.length} · Gelombang ${index + 1}`}
         progressPct={((index + (isAnswered ? 1 : 0)) / scenarios.length) * 100}
         rightBadge={
-          <span
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums ${
-              timeLeft <= 6
-                ? 'border-[#DC2626]/30 bg-[#FEE2E2] text-[#B91C1C]'
-                : 'border-[#111827]/10 bg-[#F7F8FA] text-[#111827]'
-            }`}
-          >
-            <Clock className="h-3.5 w-3.5" />
-            {timeLeft}d
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 tabular-nums">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              {correctCount}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums ${
+                timeLeft <= 6
+                  ? 'border-[#DC2626]/30 bg-[#FEE2E2] text-[#B91C1C]'
+                  : 'border-[#111827]/10 bg-[#F7F8FA] text-[#111827]'
+              }`}
+            >
+              {timeLeft <= 6 ? (
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {timeLeft}d
+            </span>
+          </div>
         }
         onExit={onExit}
       />
@@ -715,6 +725,8 @@ export const RescueMissionGame: React.FC<PlayableMiniGameProps> = ({
 
         {isAnswered && (
           <div
+            role="status"
+            aria-live="polite"
             className={`rounded-2xl border p-4 space-y-3 ${
               isCorrectCurrent
                 ? 'border-[#16A34A]/35 bg-[#DCFCE7]/55'
@@ -934,7 +946,7 @@ const AtmosphereAscentScene: React.FC<{
 
       {/* Responsive HTML altitude overlay badge (never clips/overflows on mobile/tablet/desktop) */}
       <div className="pointer-events-none absolute top-2.5 right-2.5 max-w-[62%] sm:max-w-[46%] rounded-xl border border-white/25 bg-[#0F172A]/75 px-2.5 py-1.5 backdrop-blur-sm text-right">
-        <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#BAE6FD]">
+        <div className="text-xs font-bold uppercase tracking-wider text-[#BAE6FD]">
           Ketinggian
         </div>
         <div className="text-xs sm:text-sm font-extrabold text-white leading-tight break-words tabular-nums">
@@ -948,7 +960,7 @@ const AtmosphereAscentScene: React.FC<{
           <Wind className="h-3.5 w-3.5 shrink-0" />
           <span className="break-words">{stage.layerLabel}</span>
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF6FC] px-2.5 py-0.5 text-[11px] font-bold text-[#0B6FA4] max-w-full break-words">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF6FC] px-2.5 py-0.5 text-xs font-bold text-[#0B6FA4] max-w-full break-words">
           <Thermometer className="h-3.5 w-3.5 shrink-0" />
           <span className="break-words">Suhu: {stage.tempLabel}</span>
         </span>
@@ -1072,10 +1084,14 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
         studentClass={studentClass}
         avatarId={avatarId}
         elapsedMs={elapsedMs}
-        statusLabel={`Lapisan ${index + 1} / ${stages.length} (${current.altitudeKm} km)`}
+        statusLabel={`Soal ${index + 1}/${stages.length} · ${current.altitudeKm} km`}
         progressPct={((index + (isAnswered ? 1 : 0)) / stages.length) * 100}
         rightBadge={
           <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 tabular-nums">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              {correctCount}
+            </span>
             <span
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums ${
                 timeLeft <= 8
@@ -1083,7 +1099,11 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
                   : 'border-[#111827]/10 bg-[#F7F8FA] text-[#111827]'
               }`}
             >
-              <Clock className="h-3.5 w-3.5" />
+              {timeLeft <= 8 ? (
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               {timeLeft}d
             </span>
             <span className="inline-flex items-center gap-1 rounded-xl border border-[#0B6FA4]/20 bg-[#EDF6FC] px-2.5 py-1.5 text-xs font-bold text-[#0B6FA4] tabular-nums">
@@ -1181,6 +1201,8 @@ export const BalloonAscentGame: React.FC<PlayableMiniGameProps> = ({
 
         {isAnswered && (
           <div
+            role="status"
+            aria-live="polite"
             className={`rounded-2xl border p-4 space-y-3 ${
               isCorrectCurrent
                 ? 'border-[#16A34A]/35 bg-[#DCFCE7]/55'
@@ -1548,8 +1570,8 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
         elapsedMs={elapsedMs}
         statusLabel={
           phase === 'puzzle'
-            ? 'Fase 1: Sambungkan Pipa Akuifer'
-            : `Fase 2: Cek Pemahaman ${qIndex + 1} / ${questions.length}`
+            ? `Soal 1/${totalSteps} · Sambungkan Pipa Akuifer`
+            : `Soal ${qIndex + 2}/${totalSteps} · Cek Pemahaman`
         }
         progressPct={(doneSteps / totalSteps) * 100}
         rightBadge={
@@ -1634,13 +1656,13 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
                     {tile.kind === 'hazard' ? (
                       <div className="flex h-full w-full flex-col items-center justify-center p-1 text-center">
                         <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-[#DC2626]" />
-                        <span className="mt-1 text-[9px] sm:text-[10px] font-extrabold leading-tight text-[#991B1B]">
+                        <span className="mt-1 text-xs font-extrabold leading-tight text-[#991B1B]">
                           {tile.label}
                         </span>
                       </div>
                     ) : tile.kind === 'rock' ? (
                       <div className="flex h-full w-full flex-col items-center justify-center p-1 text-center bg-[#78716C]/25">
-                        <span className="text-[10px] font-extrabold leading-tight text-[#292524]">
+                        <span className="text-xs font-extrabold leading-tight text-[#292524]">
                           {tile.label}
                         </span>
                       </div>
@@ -1648,7 +1670,7 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
                       <>
                         <PipeTileSvg kind={tile.kind} rotation={rot} flooded={flooded} />
                         {tile.label && (
-                          <span className="pointer-events-none absolute bottom-0.5 inset-x-0.5 truncate rounded bg-white/85 px-1 py-0.5 text-center text-[9px] sm:text-[10px] font-bold leading-none text-[#111827]">
+                          <span className="pointer-events-none absolute bottom-0.5 inset-x-0.5 truncate rounded bg-white/90 px-1 py-0.5 text-center text-xs font-bold leading-none text-[#111827]">
                             {tile.label}
                           </span>
                         )}
@@ -1699,6 +1721,8 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
 
           {testedMessage && (
             <div
+              role="status"
+              aria-live="polite"
               className={`rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold ${
                 puzzleSolved
                   ? 'border-[#16A34A]/35 bg-[#DCFCE7] text-[#14532D]'
@@ -1793,6 +1817,8 @@ export const PipeAquiferGame: React.FC<PlayableMiniGameProps> = ({
 
             {selectedOrigIdx !== null && (
               <div
+                role="status"
+                aria-live="polite"
                 className={`rounded-2xl border p-4 space-y-3 ${
                   selectedOrigIdx === currentQuestion.correctIndex
                     ? 'border-[#16A34A]/35 bg-[#DCFCE7]/55'

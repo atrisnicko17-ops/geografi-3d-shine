@@ -53,6 +53,9 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
           </div>
 
           <div className="relative w-full md:w-72 shrink-0">
+            <label htmlFor="reference-search" className="sr-only">
+              Cari referensi web
+            </label>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
             <input
               id="reference-search"
@@ -61,7 +64,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari Cambridge, NASA, BMKG..."
-              className="h-10 w-full rounded-xl border border-[#E4E7EC] bg-white pl-9 pr-3 text-sm text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
+              className="min-h-[44px] w-full rounded-xl border border-[#E4E7EC] bg-white pl-9 pr-3 text-sm text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
             />
           </div>
         </div>
@@ -72,7 +75,8 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
             <button
               type="button"
               onClick={() => setCategoryFilter('semua')}
-              className={`min-h-[36px] rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+              aria-pressed={categoryFilter === 'semua'}
+              className={`min-h-[44px] rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                 categoryFilter === 'semua'
                   ? 'border-[#111827] bg-[#111827] text-[#F7F8FA]'
                   : 'border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827]'
@@ -88,12 +92,13 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
                   key={cat.id}
                   type="button"
                   onClick={() => setCategoryFilter(cat.id)}
+                  aria-pressed={isActive}
                   style={
                     isActive
                       ? { backgroundColor: cat.accentColor, borderColor: cat.accentColor, color: '#FFFFFF' }
                       : undefined
                   }
-                  className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                     isActive
                       ? 'shadow-xs'
                       : 'border-[#E4E7EC] bg-white text-[#4B5563] hover:text-[#111827]'
@@ -110,8 +115,12 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
               );
             })}
           </div>
-          <span className="font-mono-data text-xs text-[#6B7280]">
-            Menampilkan {filteredItems.length} / {EXTERNAL_REFERENCES.length} tautan
+          <span
+            role="status"
+            aria-live="polite"
+            className="font-mono-data text-xs text-[#4B5563]"
+          >
+            Menampilkan {filteredItems.length} dari {EXTERNAL_REFERENCES.length} tautan
           </span>
         </div>
 
@@ -139,7 +148,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
             <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#E4E7EC] bg-white">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                  <tr className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
                     <th scope="col" className="py-3 pl-4 pr-3">Referensi</th>
                     <th scope="col" className="py-3 px-3 w-[160px]">Kategori</th>
                     <th scope="col" className="py-3 px-3 w-[200px]">Penerbit</th>
@@ -168,9 +177,9 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
                             {ref.featured && (
                               <span
                                 style={{ color: catColor, backgroundColor: `${catColor}14` }}
-                                className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                                className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-semibold"
                               >
-                                <Star className="h-2.5 w-2.5 fill-current" />
+                                <Star className="h-3 w-3 fill-current" />
                                 Unggulan
                               </span>
                             )}
@@ -178,14 +187,14 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
                           <p className="mt-1 text-xs leading-relaxed text-[#4B5563]">
                             {ref.summary}
                           </p>
-                          <span className="mt-1 inline-block font-mono-data text-[11px] text-[#6B7280]">
+                          <span className="mt-1 inline-block font-mono-data text-xs text-[#6B7280]">
                             Tipe: {ref.type}
                           </span>
                         </td>
                         <td className="py-3.5 px-3">
                           <span
                             style={{ color: catColor, backgroundColor: `${catColor}14` }}
-                            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold"
                           >
                             <span
                               style={{ backgroundColor: catColor }}
@@ -196,17 +205,17 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
                         </td>
                         <td className="py-3.5 px-3">
                           <p className="text-xs font-semibold text-[#111827]">{ref.sourceOrg}</p>
-                          <p className="mt-0.5 text-[11px] text-[#6B7280]">{ref.region}</p>
+                          <p className="mt-0.5 text-xs text-[#6B7280]">{ref.region}</p>
                         </td>
                         <td className="py-3.5 pl-3 pr-4 text-right">
                           <a
                             href={ref.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F6] transition-colors"
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F6] transition-colors"
                           >
                             <span>Buka</span>
-                            <ExternalLink className="h-3 w-3 shrink-0 text-[#6B7280]" />
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
                           </a>
                         </td>
                       </tr>
@@ -216,54 +225,70 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
               </table>
             </div>
 
-            {/* Mobile Compact Stacked Cards (<md) */}
-            <div className="md:hidden space-y-2.5">
+            {/* Mobile Stacked Cards with Explicit Field Labels (<md) */}
+            <div className="md:hidden space-y-3">
               {filteredItems.map((ref) => {
                 const cat = categoryMap.get(ref.category);
                 const catColor = cat?.accentColor ?? '#0F766E';
                 return (
-                  <a
+                  <article
                     key={ref.id}
-                    href={ref.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block rounded-xl border border-[#E4E7EC] bg-white p-3.5 space-y-2 active:bg-[#F7F8FA]"
+                    className="rounded-xl border border-[#E4E7EC] bg-white p-4 space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        style={{ color: catColor, backgroundColor: `${catColor}14` }}
+                        className="inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold"
+                      >
+                        <span
+                          style={{ backgroundColor: catColor }}
+                          className="h-1.5 w-1.5 rounded-full"
+                        />
+                        {cat?.label ?? ref.category}
+                      </span>
+                      {ref.featured && (
                         <span
                           style={{ color: catColor, backgroundColor: `${catColor}14` }}
-                          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold"
+                          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold"
                         >
-                          <span
-                            style={{ backgroundColor: catColor }}
-                            className="h-1.5 w-1.5 rounded-full"
-                          />
-                          {cat?.label ?? ref.category}
+                          <Star className="h-3 w-3 fill-current" />
+                          Unggulan
                         </span>
-                        {ref.featured && (
-                          <span
-                            style={{ color: catColor, backgroundColor: `${catColor}14` }}
-                            className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                          >
-                            <Star className="h-2.5 w-2.5 fill-current" />
-                            Unggulan
-                          </span>
-                        )}
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-semibold text-[#111827] leading-snug">
+                        {ref.title}
+                      </h4>
+                      <p className="text-xs leading-relaxed text-[#4B5563]">{ref.summary}</p>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-2 rounded-lg bg-[#F7F8FA] p-2.5 text-xs border border-[#E4E7EC]">
+                      <div>
+                        <dt className="text-[#6B7280] font-medium">Penerbit</dt>
+                        <dd className="mt-0.5 font-semibold text-[#111827]">{ref.sourceOrg}</dd>
                       </div>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6B7280] mt-0.5" />
-                    </div>
-                    <h4 className="text-sm font-semibold text-[#111827] leading-snug">
-                      {ref.title}
-                    </h4>
-                    <p className="text-xs leading-relaxed text-[#4B5563]">{ref.summary}</p>
-                    <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-[#E4E7EC] text-[11px] text-[#6B7280]">
-                      <span className="font-medium text-[#111827]">
-                        {ref.sourceOrg} · {ref.region}
-                      </span>
-                      <span className="font-mono-data">{ref.type}</span>
-                    </div>
-                  </a>
+                      <div>
+                        <dt className="text-[#6B7280] font-medium">Wilayah</dt>
+                        <dd className="mt-0.5 font-medium text-[#111827]">{ref.region}</dd>
+                      </div>
+                      <div className="col-span-2 border-t border-[#E4E7EC] pt-1.5 flex items-center justify-between gap-2">
+                        <dt className="text-[#6B7280] font-medium">Tipe sumber</dt>
+                        <dd className="font-mono-data font-medium text-[#111827]">{ref.type}</dd>
+                      </div>
+                    </dl>
+
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3 text-xs font-semibold text-[#111827] hover:bg-[#ECEFF3] transition-colors"
+                    >
+                      <span>Buka Tautan Resmi</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                    </a>
+                  </article>
                 );
               })}
             </div>

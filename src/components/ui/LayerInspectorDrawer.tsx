@@ -4,8 +4,11 @@ import {
   BookOpen,
   BarChart2,
   GraduationCap,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  Layers,
   MapPin,
   CheckCircle2,
   XCircle,
@@ -39,6 +42,7 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
 }) => {
   const [internalTab, setInternalTab] = useState<InspectorTabId>('nyata');
   const [quizChoices, setQuizChoices] = useState<Record<string, number>>({});
+  const [mobileChipsOpen, setMobileChipsOpen] = useState<boolean>(false);
 
   const activeTab = externalTab ?? internalTab;
   const setActiveTab = (next: InspectorTabId) => {
@@ -138,18 +142,32 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <span
               style={{ backgroundColor: accent }}
-              className="h-2 w-2 rounded-full shrink-0"
+              className="h-2.5 w-2.5 rounded-full shrink-0"
             />
-            <span className="font-mono-data text-[11px] text-[#6E655A] shrink-0">
+            <span className="font-mono-data text-xs text-[#6E655A] truncate">
               {currentIndex + 1}/{layers.length} · {selectedLayer.rangeLabel}
             </span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
+              onClick={() => setMobileChipsOpen((v) => !v)}
+              aria-expanded={mobileChipsOpen}
+              className="lg:hidden inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[#1F1B16]/12 bg-[#F7F4EE] px-2.5 text-xs font-medium text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Lapisan</span>
+              {mobileChipsOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => handleStep(-1)}
               aria-label="Lapisan sebelumnya"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#F7F4EE] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#F7F4EE] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -157,52 +175,62 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
               type="button"
               onClick={() => handleStep(1)}
               aria-label="Lapisan berikutnya"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#F7F4EE] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-md border border-[#1F1B16]/12 bg-[#F7F4EE] text-[#1F1B16] hover:bg-[#EAE6DC] cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* Horizontal compact layer chips */}
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {layers.map((layer, idx) => {
-            const active = layer.id === selectedLayer.id;
-            const shortName = layer.name.split('—')[0].split('(')[0].trim();
-            return (
-              <button
-                key={layer.id}
-                type="button"
-                onClick={() => onSelectLayer(layer)}
-                style={
-                  active
-                    ? { backgroundColor: '#1F1B16', borderColor: '#1F1B16', color: '#F7F4EE' }
-                    : undefined
-                }
-                className={`shrink-0 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                  active
-                    ? ''
-                    : 'border-[#1F1B16]/10 bg-[#F7F4EE] text-[#5A5248] hover:text-[#1F1B16]'
-                }`}
-              >
-                <span className="font-mono-data mr-1 opacity-75">{idx + 1}</span>
-                {shortName}
-              </button>
-            );
-          })}
-        </div>
-
         <h2 className="text-base font-semibold leading-snug text-[#1F1B16]">
           {selectedLayer.name}
         </h2>
 
+        {/* Horizontal compact layer chips — always visible on lg+, collapsible sheet on mobile so title + tabs appear early */}
+        <div className={`${mobileChipsOpen ? 'block' : 'hidden'} lg:block relative`}>
+          <div className="flex gap-1.5 overflow-x-auto pb-1 pr-8">
+            {layers.map((layer, idx) => {
+              const active = layer.id === selectedLayer.id;
+              const shortName = layer.name.split('—')[0].split('(')[0].trim();
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectLayer(layer);
+                    setMobileChipsOpen(false);
+                  }}
+                  aria-pressed={active}
+                  style={
+                    active
+                      ? { backgroundColor: '#1F1B16', borderColor: '#1F1B16', color: '#F7F4EE' }
+                      : undefined
+                  }
+                  className={`shrink-0 whitespace-nowrap min-h-[38px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? ''
+                      : 'border-[#1F1B16]/10 bg-[#F7F4EE] text-[#5A5248] hover:text-[#1F1B16]'
+                  }`}
+                >
+                  <span className="font-mono-data mr-1 opacity-75">{idx + 1}</span>
+                  {shortName}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#FFFFFF] to-transparent"
+          />
+        </div>
+
         {/* Segmented Inspector Tabs */}
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#EFECE5] p-1">
+        <div role="tablist" aria-label="Tab informasi lapisan" className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-lg bg-[#EFECE5] p-1">
           {(
             [
               { id: 'nyata', label: 'Nyata', Icon: Camera },
               { id: 'teori', label: 'Teori', Icon: BookOpen },
-              { id: 'data', label: 'Data RI', Icon: BarChart2 },
+              { id: 'data', label: 'Data Indonesia', Icon: BarChart2 },
               { id: 'topik', label: 'Topik', Icon: GraduationCap },
             ] as const
           ).map(({ id, label, Icon }) => {
@@ -211,15 +239,17 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
               <button
                 key={id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(id)}
-                className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#FFFFFF] text-[#1F1B16] shadow-[0_1px_2px_rgba(31,27,22,0.06)]'
                     : 'text-[#5A5248] hover:text-[#1F1B16]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-nowrap">{label}</span>
               </button>
             );
           })}
@@ -287,12 +317,12 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
                   key={i}
                   className="rounded-lg border border-[#1F1B16]/10 bg-[#F7F4EE]/70 p-3"
                 >
-                  <p className="text-[11px] text-[#6E655A]">{m.label}</p>
+                  <p className="text-xs text-[#6E655A]">{m.label}</p>
                   <p className="mt-1 font-mono-data text-sm font-semibold text-[#1F1B16]">
                     {m.value}
                   </p>
                   {m.note && (
-                    <p className="mt-0.5 text-[11px] text-[#5A5248]">{m.note}</p>
+                    <p className="mt-0.5 text-xs text-[#5A5248]">{m.note}</p>
                   )}
                 </div>
               ))}
@@ -321,9 +351,9 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
                   key={topic.id}
                   className="group rounded-lg border border-[#1F1B16]/10 bg-[#F7F4EE]/55 open:bg-[#FFFFFF]"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-[#1F1B16]">
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-[#1F1B16]">
                     <span className="truncate">{topic.title}</span>
-                    <span className="shrink-0 text-[10px] font-normal text-[#6E655A]">
+                    <span className="shrink-0 text-xs font-normal text-[#6E655A]">
                       {topic.badge}
                     </span>
                   </summary>
@@ -337,8 +367,8 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
                         </li>
                       ))}
                     </ul>
-                    <p className="rounded-md bg-[#F7F4EE] px-2.5 py-1.5 text-[11px] text-[#1F1B16]">
-                      <strong>RI:</strong> {topic.indonesiaExample}
+                    <p className="rounded-md bg-[#F7F4EE] px-2.5 py-1.5 text-xs text-[#1F1B16]">
+                      <strong>Indonesia:</strong> {topic.indonesiaExample}
                     </p>
                   </div>
                 </details>
@@ -381,7 +411,7 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
                               onClick={() =>
                                 setQuizChoices((prev) => ({ ...prev, [q.id]: optIdx }))
                               }
-                              className={`w-full rounded-md border px-2.5 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${cls}`}
+                              className={`w-full min-h-[44px] rounded-md border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${cls}`}
                             >
                               {opt}
                             </button>
@@ -389,7 +419,7 @@ export const LayerInspectorDrawer: React.FC<LayerInspectorDrawerProps> = ({
                         })}
                       </div>
                       {answered && (
-                        <div className="flex items-start gap-1.5 text-[11px] text-[#5A5248] pt-1">
+                        <div className="flex items-start gap-1.5 text-xs text-[#5A5248] pt-1">
                           {correct ? (
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#16A34A] mt-0.5" />
                           ) : (

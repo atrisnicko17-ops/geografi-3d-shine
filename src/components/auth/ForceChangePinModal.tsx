@@ -1,7 +1,20 @@
 import React, { useState } from 'react';
-import { KeyRound, LogOut } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogOut } from 'lucide-react';
 import { updateStudentPin } from '../../services/portalService';
 import type { StudentAccountProfile } from '../../types/portal';
+
+function mapFriendlyNetworkError(raw: unknown, fallback: string): string {
+  const text =
+    typeof raw === 'string'
+      ? raw
+      : raw instanceof Error
+        ? raw.message
+        : String(raw ?? '');
+  if (/failed to fetch|networkerror|load failed|network request failed|err_internet_disconnected/i.test(text)) {
+    return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.';
+  }
+  return text.trim() || fallback;
+}
 
 export interface ForceChangePinModalProps {
   studentProfile: StudentAccountProfile;
@@ -17,6 +30,9 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -46,10 +62,12 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
     try {
       const res = await updateStudentPin({ currentPin: cur, newPin: next });
       if (!res.ok) {
-        setErrorMsg(res.error);
+        setErrorMsg(mapFriendlyNetworkError(res.error, 'Gagal memperbarui PIN.'));
         return;
       }
       onPinUpdated();
+    } catch (err) {
+      setErrorMsg(mapFriendlyNetworkError(err, 'Gagal memperbarui PIN.'));
     } finally {
       setBusy(false);
     }
@@ -57,14 +75,22 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
 
   return (
     <div className="min-h-screen w-full bg-[#F7F8FA] text-[#111827] flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[420px] rounded-2xl border border-[#E4E7EC] bg-white p-6 space-y-5">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="force-pin-title"
+        aria-describedby="force-pin-desc"
+        className="w-full max-w-[420px] rounded-2xl border border-[#E4E7EC] bg-white p-6 space-y-5"
+      >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1F3F6] text-[#111827]">
             <KeyRound className="h-5 w-5" strokeWidth={1.6} />
           </span>
           <div>
-            <h1 className="text-base font-semibold text-[#111827]">Ganti PIN awal</h1>
-            <p className="mt-1 text-xs text-[#6B7280] leading-relaxed">
+            <h1 id="force-pin-title" className="text-base font-semibold text-[#111827]">
+              Ganti PIN awal
+            </h1>
+            <p id="force-pin-desc" className="mt-1 text-xs text-[#6B7280] leading-relaxed">
               Halo {studentProfile.fullName}. Buat PIN pribadi baru (4–10 digit angka) sebelum masuk ke portal.
             </p>
           </div>
@@ -78,46 +104,84 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1">
+            <label htmlFor="force-current-pin" className="block text-xs font-medium text-[#374151] mb-1">
               PIN awal saat ini
             </label>
-            <input
-              type="password"
-              inputMode="numeric"
-              required
-              value={currentPin}
-              onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="PIN dari Guru"
-              className="w-full min-h-[42px] rounded-lg border border-[#E4E7EC] px-3 text-sm tabular-nums focus:border-[#111827] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="force-current-pin"
+                type={showCurrent ? 'text' : 'password'}
+                inputMode="numeric"
+                required
+                autoComplete="current-password"
+                value={currentPin}
+                onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="PIN dari Guru"
+                className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] px-3 pr-12 text-sm tabular-nums focus:border-[#111827] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrent((v) => !v)}
+                aria-label={showCurrent ? 'Sembunyikan PIN awal' : 'Lihat PIN awal'}
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-md text-[#6B7280] hover:text-[#111827] cursor-pointer"
+              >
+                {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
+
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1">
+            <label htmlFor="force-new-pin" className="block text-xs font-medium text-[#374151] mb-1">
               PIN baru (4–10 digit)
             </label>
-            <input
-              type="password"
-              inputMode="numeric"
-              required
-              value={newPin}
-              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="Buat PIN baru"
-              className="w-full min-h-[42px] rounded-lg border border-[#E4E7EC] px-3 text-sm tabular-nums focus:border-[#111827] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="force-new-pin"
+                type={showNew ? 'text' : 'password'}
+                inputMode="numeric"
+                required
+                autoComplete="new-password"
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="Buat PIN baru"
+                className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] px-3 pr-12 text-sm tabular-nums focus:border-[#111827] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNew((v) => !v)}
+                aria-label={showNew ? 'Sembunyikan PIN baru' : 'Lihat PIN baru'}
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-md text-[#6B7280] hover:text-[#111827] cursor-pointer"
+              >
+                {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
+
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1">
+            <label htmlFor="force-confirm-pin" className="block text-xs font-medium text-[#374151] mb-1">
               Konfirmasi PIN baru
             </label>
-            <input
-              type="password"
-              inputMode="numeric"
-              required
-              value={confirmPin}
-              onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="Ulangi PIN baru"
-              className="w-full min-h-[42px] rounded-lg border border-[#E4E7EC] px-3 text-sm tabular-nums focus:border-[#111827] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="force-confirm-pin"
+                type={showConfirm ? 'text' : 'password'}
+                inputMode="numeric"
+                required
+                autoComplete="new-password"
+                value={confirmPin}
+                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="Ulangi PIN baru"
+                className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] px-3 pr-12 text-sm tabular-nums focus:border-[#111827] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm((v) => !v)}
+                aria-label={showConfirm ? 'Sembunyikan konfirmasi PIN' : 'Lihat konfirmasi PIN'}
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-md text-[#6B7280] hover:text-[#111827] cursor-pointer"
+              >
+                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           <button
@@ -132,9 +196,9 @@ export const ForceChangePinModal: React.FC<ForceChangePinModalProps> = ({
         <button
           type="button"
           onClick={onLogout}
-          className="flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[#6B7280] hover:bg-[#F7F8FA] hover:text-[#111827] cursor-pointer"
+          className="flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[#6B7280] hover:bg-[#F7F8FA] hover:text-[#111827] cursor-pointer"
         >
-          <LogOut className="h-3.5 w-3.5" />
+          <LogOut className="h-4 w-4" />
           <span>Keluar</span>
         </button>
       </div>

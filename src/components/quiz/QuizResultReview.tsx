@@ -114,7 +114,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    className="clay-badge rounded-full px-2.5 py-0.5 text-xs font-bold"
                     style={{
                       backgroundColor: sphereMeta.softBg,
                       color: sphereMeta.accent,
@@ -124,7 +124,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
                     {sphereMeta.label} · {MECHANIC_LABELS[game.mechanic]}
                   </span>
                   {attempt.studentClass ? (
-                    <span className="rounded-full bg-[#F1F3F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#4B5563]">
+                    <span className="clay-badge rounded-full bg-[#F1F3F6] px-2.5 py-0.5 text-xs font-semibold text-[#4B5563]">
                       {attempt.studentClass}
                     </span>
                   ) : null}
@@ -195,7 +195,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
             <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
                 <Trophy className="h-4 w-4 text-amber-600" />
-                <span>Peringkat Lokal</span>
+                <span>Peringkat Perangkat Ini</span>
               </div>
               <p className="mt-1 text-2xl font-black text-amber-900 font-mono-data">
                 #{rankNumber}
@@ -211,7 +211,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
             <button
               type="button"
               onClick={onPlayAgain}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
               style={{ backgroundColor: game.accentColor }}
             >
               <RotateCcw className="h-4 w-4" />
@@ -220,7 +220,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
             <button
               type="button"
               onClick={onChooseOtherGame}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl border border-[#111827]/18 bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#111827]/18 bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
             >
               <Grid2x2 className="h-4 w-4" />
               <span>Pilih Game Lain</span>
@@ -228,7 +228,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
             <button
               type="button"
               onClick={onBackToMenu}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-transparent bg-[#F1F3F6] px-4 py-2.5 text-sm font-semibold text-[#4B5563] hover:text-[#111827] cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-transparent bg-[#F1F3F6] px-4 py-2.5 text-sm font-semibold text-[#4B5563] hover:text-[#111827] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Kembali ke Kuis</span>
@@ -241,13 +241,15 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
       <section className="rounded-3xl border border-[#111827]/12 bg-white p-4 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-amber-600" />
+            <span className="clay-icon inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Trophy className="h-4 w-4" />
+            </span>
             <h3 className="text-base sm:text-lg font-bold text-[#111827]">
-              Papan Peringkat Game Ini
+              Papan Peringkat Perangkat Ini
             </h3>
           </div>
           <span className="text-xs font-medium text-[#6B7280]">
-            Diurutkan: Benar Terbanyak → Waktu Tercepat
+            Benar Terbanyak → Waktu Tercepat · Rekor disimpan di perangkat ini
           </span>
         </div>
 
@@ -296,19 +298,19 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
                       </span>
                       {isCurrent ? (
                         <span
-                          className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                          className="clay-badge rounded-full px-2 py-0.5 text-xs font-bold text-white"
                           style={{ backgroundColor: game.accentColor }}
                         >
                           Kamu
                         </span>
                       ) : null}
                       {row.studentClass ? (
-                        <span className="text-[11px] text-[#6B7280]">
+                        <span className="text-xs text-[#6B7280]">
                           ({row.studentClass})
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-[11px] text-[#6B7280]">
+                    <p className="text-xs text-[#6B7280]">
                       Skor {row.scorePercent}%
                     </p>
                   </div>
@@ -352,7 +354,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
                   key={chip.id}
                   type="button"
                   onClick={() => setFilter(chip.id)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'text-white shadow-sm'
                       : 'bg-[#F1F3F6] text-[#4B5563] hover:text-[#111827]'
@@ -388,7 +390,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
                     {item.prompt}
                   </p>
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       item.isCorrect
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-rose-100 text-rose-800'
@@ -396,12 +398,12 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
                   >
                     {item.isCorrect ? (
                       <>
-                        <CheckCircle2 className="h-3 w-3" />
+                        <CheckCircle2 className="h-3.5 w-3.5" />
                         Benar
                       </>
                     ) : (
                       <>
-                        <XCircle className="h-3 w-3" />
+                        <XCircle className="h-3.5 w-3.5" />
                         Salah
                       </>
                     )}
@@ -410,7 +412,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
 
                 <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
                   <div className="rounded-xl bg-white/85 border border-black/8 px-3 py-2">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                       Jawaban Kamu
                     </span>
                     <span
@@ -422,7 +424,7 @@ export const QuizResultReview: React.FC<QuizResultReviewProps> = ({
                     </span>
                   </div>
                   <div className="rounded-xl bg-white/85 border border-black/8 px-3 py-2">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                       Kunci Jawaban
                     </span>
                     <span className="font-semibold text-emerald-900">

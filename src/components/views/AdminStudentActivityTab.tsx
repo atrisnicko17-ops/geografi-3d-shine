@@ -128,19 +128,21 @@ export const AdminStudentActivityTab: React.FC = () => {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5 no-print">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="h-3.5 w-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-3.5 w-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             type="search"
+            aria-label="Cari nama atau NISN siswa"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau NISN"
-            className="w-full min-h-[38px] rounded-lg border border-[#E4E7EC] bg-white pl-9 pr-3 text-xs focus:border-[#111827] focus:outline-none"
+            className="w-full min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white pl-9 pr-3 text-xs focus:border-[#111827] focus:outline-none"
           />
         </div>
         <select
+          aria-label="Filter berdasarkan kelas"
           value={classFilter}
           onChange={(e) => setClassFilter(e.target.value)}
-          className="min-h-[38px] rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs"
+          className="min-h-[44px] rounded-lg border border-[#E4E7EC] bg-white px-3 text-xs"
         >
           <option value="all">Semua kelas</option>
           {classOptions.map((c) => (
@@ -151,8 +153,76 @@ export const AdminStudentActivityTab: React.FC = () => {
         </select>
       </div>
 
-      {/* Summary Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#E4E7EC] bg-white">
+      {/* Mobile Stacked Cards (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {loading ? (
+          <div className="rounded-xl border border-[#E4E7EC] bg-white p-6 text-center text-xs text-[#6B7280]">
+            Memuat data aktivitas...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border border-[#E4E7EC] bg-white p-6 text-center text-xs text-[#6B7280]">
+            Belum ada data siswa yang cocok.
+          </div>
+        ) : (
+          filtered.map((r) => (
+            <div key={r.nisn} className="rounded-xl border border-[#E4E7EC] bg-white p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {r.photo_data_url ? (
+                    <img
+                      src={r.photo_data_url}
+                      alt={r.full_name}
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 rounded-md object-cover border border-[#E4E7EC] shrink-0"
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#F1F3F6] text-[#6B7280] shrink-0">
+                      <User className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#111827] truncate">{r.full_name}</p>
+                    <p className="text-xs text-[#6B7280] tabular-nums">
+                      {r.class_name} · {r.nisn}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedNisn(r.nisn)}
+                  className="shrink-0 min-h-[36px] rounded-md border border-[#E4E7EC] bg-white px-3 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                >
+                  Lihat
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#F1F3F6] text-xs tabular-nums">
+                <div>
+                  <span className="text-[#6B7280]">Video: </span>
+                  <span className="font-medium text-[#111827]">{r.videoCount} ({fmtDuration(r.totalWatchSec)})</span>
+                </div>
+                <div>
+                  <span className="text-[#6B7280]">Materi: </span>
+                  <span className="font-medium text-[#111827]">{r.materialCount} ({r.avgMatPct}%)</span>
+                </div>
+                <div>
+                  <span className="text-[#6B7280]">Kuis: </span>
+                  <span className="font-medium text-[#111827]">
+                    {r.quizCount}{r.avgQuiz !== null ? ` (${r.avgQuiz}%)` : ''}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#6B7280]">Blok Tes: </span>
+                  <span className="font-medium text-[#111827]">{r.examCount}</span>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Summary Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4E7EC] bg-white">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[#E4E7EC] bg-[#F7F8FA] text-[#6B7280]">
             <tr>
@@ -194,12 +264,12 @@ export const AdminStudentActivityTab: React.FC = () => {
                         />
                       ) : (
                         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#F1F3F6] text-[#6B7280]">
-                          <User className="h-3.5 w-3.5" />
+                          <User className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}
                       <div>
                         <p className="font-medium text-[#111827]">{r.full_name}</p>
-                        <p className="text-[11px] text-[#6B7280] tabular-nums">{r.nisn}</p>
+                        <p className="text-xs text-[#6B7280] tabular-nums">{r.nisn}</p>
                       </div>
                     </div>
                   </td>
@@ -220,7 +290,7 @@ export const AdminStudentActivityTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedNisn(r.nisn)}
-                      className="rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1 text-[11px] font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                      className="rounded-md border border-[#E4E7EC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
                     >
                       Lihat
                     </button>
@@ -279,7 +349,7 @@ export const AdminStudentActivityTab: React.FC = () => {
                         <p className="truncate text-xs font-medium text-[#111827]">
                           {act.item_title}
                         </p>
-                        <p className="text-[11px] tabular-nums" style={{ color: meta.ink }}>
+                        <p className="text-xs tabular-nums" style={{ color: meta.ink }}>
                           {meta.shortName} ·{' '}
                           {act.activity_type === 'video'
                             ? `${fmtDuration(act.watched_seconds)} / ${fmtDuration(act.duration_seconds)}`

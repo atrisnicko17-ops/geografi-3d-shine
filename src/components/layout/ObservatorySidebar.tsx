@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -197,6 +197,8 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
   onLogout,
 }) => {
   const [expandedSubject, setExpandedSubject] = useState<SubjectId | null>(activeSubject);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  const mobileCloseBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const isSubjectView =
@@ -210,18 +212,55 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
     }
   }, [activeSubject, activeView]);
 
-  // Lock page background scroll whenever mobile drawer is open
+  // Lock page background scroll, handle Escape & focus management whenever mobile drawer is open
   useEffect(() => {
     if (!mobileOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      mobileCloseBtnRef.current?.focus();
+    }, 0);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseMobile();
+        return;
+      }
+      if (e.key === 'Tab' && mobileDrawerRef.current) {
+        const focusables = Array.from(
+          mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !mobileDrawerRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !mobileDrawerRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
+      previouslyFocused?.focus?.();
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, onCloseMobile]);
 
   const isItemActive = (item: SubjectChildItem): boolean => {
     if (activeView !== item.view) return false;
@@ -268,7 +307,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                 <span className="block truncate text-[14px] font-semibold leading-tight text-[#111827]">
                   AntroGeoPKN10
                 </span>
-                <span className="block truncate text-[11px] leading-tight text-[#6B7280]">
+                <span className="block truncate text-xs leading-tight text-[#6B7280]">
                   Kelas X · Shine High School
                 </span>
               </span>
@@ -277,10 +316,11 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
 
           {isMobileDrawer ? (
             <button
+              ref={mobileCloseBtnRef}
               type="button"
               onClick={onCloseMobile}
               aria-label="Tutup menu"
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-[#4B5563] hover:bg-white hover:text-[#111827] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-[#4B5563] hover:bg-white hover:text-[#111827] cursor-pointer"
             >
               <X className="h-5 w-5" strokeWidth={1.6} />
             </button>
@@ -290,7 +330,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
               onClick={onToggleCollapse}
               aria-label={isCompact ? 'Perluas sidebar' : 'Kecilkan sidebar'}
               title={isCompact ? 'Perluas sidebar' : 'Kecilkan sidebar'}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-white hover:text-[#111827] transition-colors cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-[#6B7280] hover:bg-white hover:text-[#111827] transition-colors cursor-pointer"
             >
               {isCompact ? (
                 <PanelLeftOpen className="h-4 w-4" strokeWidth={1.6} />
@@ -315,7 +355,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
               }}
               aria-current={activeView === 'beranda' ? 'page' : undefined}
               title={isCompact ? 'Beranda' : undefined}
-              className={`flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[36px] ${
+              className={`flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[44px] ${
                 isCompact ? 'justify-center px-0' : 'gap-2.5 px-2.5'
               } ${
                 activeView === 'beranda'
@@ -335,7 +375,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
               }}
               aria-current={activeView === 'jadwal' ? 'page' : undefined}
               title={isCompact ? 'Jadwal' : undefined}
-              className={`flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[36px] ${
+              className={`flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[44px] ${
                 isCompact ? 'justify-center px-0' : 'gap-2.5 px-2.5'
               } ${
                 activeView === 'jadwal'
@@ -355,7 +395,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
               }}
               aria-current={activeView === 'kalender' ? 'page' : undefined}
               title={isCompact ? 'Kalender' : undefined}
-              className={`flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[36px] ${
+              className={`flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[44px] ${
                 isCompact ? 'justify-center px-0' : 'gap-2.5 px-2.5'
               } ${
                 activeView === 'kalender'
@@ -376,7 +416,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                 }}
                 aria-current={activeView === 'pengaturan' ? 'page' : undefined}
                 title={isCompact ? 'Pengaturan Portal' : undefined}
-                className={`mt-1 flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[36px] ${
+                className={`mt-1 flex w-full items-center rounded-lg text-[13px] transition-colors cursor-pointer min-h-[44px] ${
                   isCompact ? 'justify-center px-0' : 'gap-2.5 px-2.5'
                 } ${
                   activeView === 'pengaturan'
@@ -393,7 +433,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
           {/* 3-Subject Accordions with distinct color markers */}
           <div className="space-y-1.5">
             {!isCompact && (
-              <p className="px-2.5 text-[11px] font-medium text-[#6B7280]">
+              <p className="px-2.5 text-xs font-medium text-[#6B7280]">
                 Mata pelajaran
               </p>
             )}
@@ -420,7 +460,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                           }
                         : undefined
                     }
-                    className={`flex w-full items-center rounded-lg border text-left transition-colors cursor-pointer min-h-[40px] ${
+                    className={`flex w-full items-center rounded-lg border text-left transition-colors cursor-pointer min-h-[44px] ${
                       isCompact ? 'justify-center px-0' : 'gap-2.5 px-2.5 py-1.5'
                     } ${
                       hasActiveChild || isExpanded
@@ -441,7 +481,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                           <span className="block truncate text-[13px] leading-tight">
                             {group.label}
                           </span>
-                          <span className="block truncate text-[11px] font-normal text-[#6B7280]">
+                          <span className="block truncate text-xs font-normal text-[#6B7280]">
                             {group.chapters}
                           </span>
                         </span>
@@ -476,17 +516,17 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                                   ? { color: meta.ink, backgroundColor: meta.softBg }
                                   : undefined
                               }
-                              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12.5px] transition-colors cursor-pointer min-h-[34px] ${
+                              className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[13px] transition-colors cursor-pointer min-h-[44px] ${
                                 active
                                   ? 'font-medium'
                                   : 'text-[#4B5563] hover:bg-white/80 hover:text-[#111827]'
                               }`}
                             >
-                              <ItemIcon className="h-3.5 w-3.5 shrink-0 opacity-80" strokeWidth={1.6} />
+                              <ItemIcon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.6} />
                               <span className="flex-1 truncate text-left">{item.label}</span>
                               {item.isTaskLink && (
                                 <span
-                                  className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium tabular-nums ${
                                     isTaskPortalOpen
                                       ? 'bg-emerald-50 text-emerald-700'
                                       : 'bg-[#E4E7EC]/70 text-[#6B7280]'
@@ -494,18 +534,18 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                                 >
                                   {isTaskPortalOpen ? (
                                     <>
-                                      <Unlock className="h-2.5 w-2.5" />
+                                      <Unlock className="h-3 w-3" />
                                       <span>{openTaskCount}</span>
                                     </>
                                   ) : (
-                                    <Lock className="h-2.5 w-2.5" />
+                                    <Lock className="h-3 w-3" />
                                   )}
                                 </span>
                               )}
                             </button>
 
                             {active && item.subTabs && (
-                              <div className="ml-5 flex flex-wrap gap-1 pb-1">
+                              <div className="ml-4 flex flex-wrap gap-1.5 pb-1">
                                 {item.subTabs.map((tab) => {
                                   const tabActive = activeSubId === tab.id;
                                   return (
@@ -521,7 +561,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                                           ? { backgroundColor: meta.accent, color: '#FFFFFF' }
                                           : undefined
                                       }
-                                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                                      className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                                         tabActive
                                           ? ''
                                           : 'bg-white text-[#4B5563] border border-[#E4E7EC] hover:text-[#111827]'
@@ -560,7 +600,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                   <span className="block truncate text-xs font-medium leading-tight text-[#111827]">
                     Akun Guru
                   </span>
-                  <span className="block truncate text-[11px] leading-tight text-[#6B7280]">
+                  <span className="block truncate text-xs leading-tight text-[#6B7280]">
                     {teacherEmail ?? 'Admin'}
                   </span>
                 </span>
@@ -605,7 +645,7 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
                   <span className="block truncate text-xs font-medium leading-tight">
                     {studentProfile.fullName}
                   </span>
-                  <span className="block truncate text-[11px] leading-tight text-[#6B7280] tabular-nums">
+                  <span className="block truncate text-xs leading-tight text-[#6B7280] tabular-nums">
                     {studentProfile.nisn} · {studentProfile.className}
                   </span>
                 </span>
@@ -620,11 +660,11 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
               onLogout();
             }}
             title={isCompact ? 'Keluar' : undefined}
-            className={`flex w-full items-center rounded-lg text-[12px] font-medium text-[#6B7280] hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer min-h-[34px] ${
+            className={`flex w-full items-center rounded-lg text-xs font-medium text-[#6B7280] hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer min-h-[44px] ${
               isCompact ? 'justify-center px-0' : 'gap-2 px-2.5'
             }`}
           >
-            <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+            <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.6} />
             {!isCompact && <span className="truncate">Keluar</span>}
           </button>
         </div>
@@ -649,7 +689,13 @@ export const ObservatorySidebar: React.FC<ObservatorySidebarProps> = ({
             className="fixed inset-0 bg-[#111827]/40 touch-none"
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-[276px] max-w-[85vw] shadow-lg overscroll-contain">
+          <aside
+            ref={mobileDrawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu navigasi"
+            className="relative z-10 h-full w-[280px] max-w-[85vw] shadow-lg overscroll-contain"
+          >
             {renderSidebarContent(true)}
           </aside>
         </div>

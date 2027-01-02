@@ -31,6 +31,7 @@ import {
   type ProgressStatus,
   type SubjectId,
 } from '../../types/portal';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 export interface AdminCalendarProgressTabProps {
   onToast: (msg: string, tone?: 'success' | 'error' | 'info') => void;
@@ -56,6 +57,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
   const [bulkBusy, setBulkBusy] = useState(false);
   const [generatedCreds, setGeneratedCreds] = useState<BulkStudentCredential[]>([]);
   const [lastResetNote, setLastResetNote] = useState<{ nisn: string; name: string; pin: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ nisn: string; name: string } | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -206,8 +208,14 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
     }
   };
 
-  const handleDeleteStudent = async (nisn: string, name: string) => {
-    if (!window.confirm(`Hapus akun siswa ${name} (${nisn})?`)) return;
+  const handleDeleteStudent = (nisn: string, name: string) => {
+    setDeleteTarget({ nisn, name });
+  };
+
+  const executeDeleteStudent = async () => {
+    if (!deleteTarget) return;
+    const { nisn, name } = deleteTarget;
+    setDeleteTarget(null);
     const ok = await adminDeleteStudent(nisn);
     if (ok) {
       setStudents((prev) => prev.filter((s) => s.nisn !== nisn));
@@ -411,9 +419,9 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
               <button
                 type="button"
                 onClick={() => void handleDeleteEvent(ev.id)}
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 cursor-pointer"
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Hapus
               </button>
             </div>
@@ -429,7 +437,7 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
             <h4 className="text-sm font-semibold text-[#111827]">
               3. Kelola Akun Siswa ({students.length})
             </h4>
-            <p className="text-[11px] text-[#6B7280]">
+            <p className="text-xs text-[#6B7280]">
               Impor NISN, Nama, dan Kelas; PIN 6 digit awal dibuat acak dan siswa wajib menggantinya saat login pertama.
             </p>
           </div>
@@ -560,26 +568,26 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
                         <button
                           type="button"
                           onClick={() => void handleResetPin(st.nisn, st.full_name, false)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#111827]/14 bg-[#F7F8FA] px-2 py-1 text-[11px] font-semibold text-[#111827] cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[#111827]/14 bg-[#F7F8FA] px-2.5 py-1 text-xs font-semibold text-[#111827] cursor-pointer"
                         >
-                          <KeyRound className="h-3 w-3" />
+                          <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                           Set
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleResetPin(st.nisn, st.full_name, true)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#111827] px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-md bg-[#111827] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer"
                         >
-                          <Shuffle className="h-3 w-3" />
+                          <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
                           Acak
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleDeleteStudent(st.nisn, st.full_name)}
+                          onClick={() => handleDeleteStudent(st.nisn, st.full_name)}
                           aria-label={`Hapus ${st.full_name}`}
-                          className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 cursor-pointer"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </td>
@@ -590,6 +598,21 @@ export const AdminCalendarProgressTab: React.FC<AdminCalendarProgressTabProps> =
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Akun Siswa?"
+        description={
+          deleteTarget
+            ? `Hapus akun siswa ${deleteTarget.name} (NISN ${deleteTarget.nisn})? Tindakan ini tidak dapat dibatalkan.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Akun"
+        cancelLabel="Batal"
+        destructive
+        onConfirm={() => void executeDeleteStudent()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 };

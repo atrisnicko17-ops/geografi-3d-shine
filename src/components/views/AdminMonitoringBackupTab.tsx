@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   CheckCircle2,
   Database,
@@ -7,6 +8,7 @@ import {
   HardDrive,
   Mail,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -14,6 +16,7 @@ import {
   adminGetMonitoring,
   type AdminMonitoringSnapshot,
 } from '../../services/portalService';
+import { formatFriendlyError } from '../../lib/errorMessages';
 
 export const LAST_BACKUP_STORAGE_KEY = 'antrogeopkn10_last_backup_at';
 export const BACKUP_INTERVAL_DAYS = 14;
@@ -63,14 +66,22 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
 }) => {
   const [data, setData] = useState<AdminMonitoringSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [reminder, setReminder] = useState(() => getBackupReminderState());
 
   const loadMonitoring = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const snap = await adminGetMonitoring();
+      if (!snap) {
+        setLoadError('Data monitoring tidak tersedia saat ini. Periksa koneksi lalu coba lagi.');
+      }
       setData(snap);
+    } catch (err) {
+      setLoadError(formatFriendlyError(err, 'Gagal memuat data monitoring sistem.'));
+      setData(null);
     } finally {
       setLoading(false);
     }
@@ -131,51 +142,109 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
         </button>
       </div>
 
+      {/* Error State */}
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-900"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-rose-700 shrink-0" aria-hidden="true" />
+            <span>{loadError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadMonitoring()}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-rose-700 px-3 text-xs font-medium text-white hover:bg-rose-800 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Coba lagi</span>
+          </button>
+        </div>
+      )}
+
       {/* Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-[#E4E7EC] bg-white p-4">
           <p className="text-xs text-[#6B7280]">Akun siswa</p>
-          <p className="mt-1.5 text-xl font-semibold tabular-nums text-[#111827]">
-            {data?.counts.students ?? '—'}
-          </p>
+          {loading ? (
+            <div className="mt-2 h-7 w-16 animate-pulse rounded bg-[#E4E7EC]" />
+          ) : data ? (
+            <p className="mt-1.5 text-xl font-semibold tabular-nums text-[#111827]">
+              {data.counts.students}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-rose-700">Gagal dimuat</p>
+          )}
         </div>
         <div className="rounded-xl border border-[#E4E7EC] bg-white p-4">
           <p className="text-xs text-[#6B7280]">Log aktivitas belajar</p>
-          <p className="mt-1.5 text-xl font-semibold tabular-nums text-[#111827]">
-            {data?.counts.activities ?? '—'}
-          </p>
+          {loading ? (
+            <div className="mt-2 h-7 w-16 animate-pulse rounded bg-[#E4E7EC]" />
+          ) : data ? (
+            <p className="mt-1.5 text-xl font-semibold tabular-nums text-[#111827]">
+              {data.counts.activities}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-rose-700">Gagal dimuat</p>
+          )}
         </div>
         <div className="rounded-xl border border-[#E4E7EC] bg-white p-4">
           <p className="text-xs text-[#6B7280]">Riwayat kuis</p>
-          <p className="mt-1.5 text-xl font-semibold tabular-nums text-[#111827]">
-            {data?.counts.quizAttempts ?? '—'}
-          </p>
+          {loading ? (
+            <div className="mt-2 h-7 w-16 animate-pulse rounded bg-[#E4E7EC]" />
+          ) : data ? (
+            <p className="mt-1.5 text-xl font-semibold tabular-nums text-[#111827]">
+              {data.counts.quizAttempts}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-rose-700">Gagal dimuat</p>
+          )}
         </div>
         <div className="rounded-xl border border-[#E4E7EC] bg-white p-4">
           <p className="text-xs text-[#6B7280]">Error 24 jam</p>
-          <p
-            className={`mt-1.5 text-xl font-semibold tabular-nums ${
-              (data?.counts.errorLogs24h ?? 0) > 0 ? 'text-rose-700' : 'text-emerald-700'
-            }`}
-          >
-            {data?.counts.errorLogs24h ?? '—'}
-          </p>
+          {loading ? (
+            <div className="mt-2 h-7 w-16 animate-pulse rounded bg-[#E4E7EC]" />
+          ) : data ? (
+            <p
+              className={`mt-1.5 inline-flex items-center gap-1.5 text-xl font-semibold tabular-nums ${
+                data.counts.errorLogs24h > 0 ? 'text-rose-700' : 'text-emerald-700'
+              }`}
+            >
+              {data.counts.errorLogs24h > 0 ? (
+                <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{data.counts.errorLogs24h}</span>
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-rose-700">Gagal dimuat</p>
+          )}
         </div>
       </div>
 
       {/* Protection & Storage Status */}
       <section className="rounded-2xl border border-[#E4E7EC] bg-white p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="flex items-start gap-3">
-          <ShieldCheck className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+          {data?.features.turnstileEnabled ? (
+            <ShieldCheck className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ShieldAlert className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+          )}
           <div>
             <p className="text-xs font-semibold text-[#111827]">Verifikasi Anti-Bot</p>
             <p className="text-xs text-[#6B7280]">
-              {data?.features.turnstileEnabled ? 'Aktif pada login Siswa & Guru' : 'Belum aktif'}
+              {loading
+                ? 'Memeriksa status...'
+                : data?.features.turnstileEnabled
+                  ? 'Aktif pada login Siswa & Guru'
+                  : 'Belum aktif'}
             </p>
           </div>
         </div>
         <div className="flex items-start gap-3">
-          <Database className="h-4 w-4 text-[#111827] mt-0.5 shrink-0" />
+          <Database className="h-4 w-4 text-[#111827] mt-0.5 shrink-0" aria-hidden="true" />
           <div>
             <p className="text-xs font-semibold text-[#111827]">Batas Salah Login</p>
             <p className="text-xs text-[#6B7280]">
@@ -184,11 +253,19 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
           </div>
         </div>
         <div className="flex items-start gap-3">
-          <HardDrive className="h-4 w-4 text-[#6B7280] mt-0.5 shrink-0" />
+          {data?.features.r2Enabled ? (
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <HardDrive className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+          )}
           <div>
             <p className="text-xs font-semibold text-[#111827]">Penyimpanan Video</p>
             <p className="text-xs text-[#6B7280]">
-              {data?.features.r2Enabled ? 'Bucket R2 aktif' : 'Mode CDN cadangan (R2 siap dihubungkan)'}
+              {loading
+                ? 'Memeriksa penyimpanan...'
+                : data?.features.r2Enabled
+                  ? 'Bucket R2 aktif'
+                  : 'Mode CDN cadangan (R2 siap dihubungkan)'}
             </p>
           </div>
         </div>
@@ -281,7 +358,7 @@ export const AdminMonitoringBackupTab: React.FC<AdminMonitoringBackupTabProps> =
                   </p>
                   <p className="text-[#6B7280] break-words">{err.message}</p>
                 </div>
-                <span className="shrink-0 tabular-nums text-[11px] text-[#6B7280]">
+                <span className="shrink-0 tabular-nums text-xs text-[#6B7280]">
                   {new Date(err.created_at).toLocaleString('id-ID')}
                 </span>
               </div>

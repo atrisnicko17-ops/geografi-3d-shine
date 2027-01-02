@@ -6,7 +6,9 @@ import {
   ChevronUp,
   Download,
   ExternalLink,
+  ListTree,
   Minus,
+  Network,
   Plus,
   RotateCcw,
   Scale,
@@ -316,7 +318,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
         {/* Badges row */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`font-mono-data rounded px-2 py-0.5 text-[10px] font-semibold ${
+            className={`font-mono-data rounded px-2 py-0.5 text-xs font-semibold ${
               isKotama ? 'bg-[#E4EFF1] text-[#0D5E63]' : 'bg-[#F1F3F6] text-[#524B42]'
             }`}
           >
@@ -324,7 +326,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
           </span>
           <span
             style={{ color: meta.color, backgroundColor: meta.bg }}
-            className="rounded px-2 py-0.5 text-[10px] font-semibold"
+            className="rounded px-2 py-0.5 text-xs font-semibold"
           >
             {meta.label}
           </span>
@@ -335,7 +337,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
           <h4 className="text-sm sm:text-[15px] font-semibold text-[#111827] leading-snug">
             {node.agencyName}
           </h4>
-          <p className="mt-0.5 text-[11px] text-[#6B7280]">{node.parentBody}</p>
+          <p className="mt-0.5 text-xs text-[#6B7280]">{node.parentBody}</p>
         </div>
 
         {/* Leader name & title — NEVER truncated */}
@@ -345,12 +347,12 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
             {node.leaderName ? (
               <>
                 <span className="font-semibold text-[#111827]">{node.leaderName}</span>
-                <span className="block text-[11px] text-[#6B7280]">{node.leaderTitle}</span>
+                <span className="block text-xs text-[#6B7280]">{node.leaderTitle}</span>
               </>
             ) : (
               <>
                 <span className="font-medium text-[#4B5563]">{node.leaderTitle}</span>
-                <span className="block text-[11px] text-[#7D7469] italic">
+                <span className="block text-xs text-[#6B7280] italic">
                   Unit struktural di bawah kementerian
                 </span>
               </>
@@ -364,7 +366,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({ node }) => {
 
       {/* Footer official link */}
       <div className="flex items-center justify-between gap-2 border-t border-[#111827]/8 pt-2.5 text-xs">
-        <span className="font-mono-data text-[11px] text-[#6B7280] break-all">
+        <span className="font-mono-data text-xs text-[#6B7280] break-all">
           {node.portalLabel}
         </span>
         <a
@@ -387,6 +389,9 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
   const [subTab, setSubTab] = useState<InstitutionSubTab>(initialTab);
   const [sphereFilter, setSphereFilter] = useState<'semua' | AgencySphere>('semua');
   const [openGroup, setOpenGroup] = useState<'lpnk' | 'kementerian' | 'kotama' | null>(null);
+  const [chartViewMode, setChartViewMode] = useState<'bagan' | 'daftar'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'daftar' : 'bagan'
+  );
   const [zoom, setZoom] = useState<number>(1);
   const [exportState, setExportState] = useState<'idle' | 'saving' | 'done'>('idle');
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -581,87 +586,300 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
           <div className="space-y-8">
             {/* TOP SECTION: Interactive SVG Organizational Chart */}
             <section className="space-y-3">
-              {/* Toolbar: Zoom Controls + Download PNG */}
+              {/* Toolbar: Mode Bagan/Daftar Toggle + Zoom Controls + Download PNG */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
                     Bagan Struktur Organisasi Interaktif
                   </h3>
                   <p className="text-xs text-[#6B7280]">
-                    Klik kotak lembaga langsung di bagan untuk membuka situs resminya.
+                    {chartViewMode === 'bagan'
+                      ? 'Klik kotak lembaga langsung di bagan untuk membuka situs resminya.'
+                      : 'Tampilan daftar hierarki ramah layar kecil — tap lembaga untuk membuka portal resminya.'}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Zoom controls */}
+                  {/* Mode Bagan vs Mode Daftar Toggle */}
                   <div
                     role="group"
-                    aria-label="Kontrol perbesaran bagan"
-                    className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] p-0.5"
+                    aria-label="Pilih mode tampilan struktur"
+                    className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#F1F3F6] p-0.5"
                   >
                     <button
                       type="button"
-                      onClick={handleZoomOut}
-                      disabled={zoom <= ZOOM_MIN}
-                      aria-label="Perkecil bagan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      onClick={() => setChartViewMode('bagan')}
+                      aria-pressed={chartViewMode === 'bagan'}
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                        chartViewMode === 'bagan'
+                          ? 'bg-[#FFFFFF] text-[#166534] shadow-xs'
+                          : 'text-[#4B5563] hover:text-[#111827]'
+                      }`}
                     >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="font-mono-data min-w-[48px] text-center text-[11px] font-semibold text-[#111827]">
-                      {Math.round(zoom * 100)}%
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleZoomIn}
-                      disabled={zoom >= ZOOM_MAX}
-                      aria-label="Perbesar bagan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Network className="h-3.5 w-3.5" />
+                      <span>Mode Bagan</span>
                     </button>
                     <button
                       type="button"
-                      onClick={handleZoomReset}
-                      title="Reset ukuran ke 100%"
-                      className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-md border-l border-[#111827]/10 px-2 text-[11px] font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
+                      onClick={() => setChartViewMode('daftar')}
+                      aria-pressed={chartViewMode === 'daftar'}
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                        chartViewMode === 'daftar'
+                          ? 'bg-[#FFFFFF] text-[#166534] shadow-xs'
+                          : 'text-[#4B5563] hover:text-[#111827]'
+                      }`}
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      <span>Reset</span>
+                      <ListTree className="h-3.5 w-3.5" />
+                      <span>Mode Daftar</span>
                     </button>
                   </div>
 
-                  {/* Export PNG button */}
-                  <button
-                    type="button"
-                    onClick={handleExportPng}
-                    disabled={exportState === 'saving'}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#166534] px-3 text-xs font-semibold text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#14532D] active:scale-95 cursor-pointer disabled:opacity-60"
-                  >
-                    {exportState === 'done' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        <span>PNG tersimpan</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-3.5 w-3.5" />
-                        <span>
-                          {exportState === 'saving' ? 'Membuat PNG…' : 'Unduh Gambar PNG'}
+                  {chartViewMode === 'bagan' && (
+                    <>
+                      {/* Zoom controls */}
+                      <div
+                        role="group"
+                        aria-label="Kontrol perbesaran bagan"
+                        className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] p-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={handleZoomOut}
+                          disabled={zoom <= ZOOM_MIN}
+                          aria-label="Perkecil bagan"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="font-mono-data min-w-[48px] text-center text-xs font-semibold text-[#111827]">
+                          {Math.round(zoom * 100)}%
                         </span>
-                      </>
-                    )}
-                  </button>
+                        <button
+                          type="button"
+                          onClick={handleZoomIn}
+                          disabled={zoom >= ZOOM_MAX}
+                          aria-label="Perbesar bagan"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleZoomReset}
+                          title="Reset ukuran ke 100%"
+                          className="ml-0.5 inline-flex h-10 items-center gap-1 rounded-md border-l border-[#111827]/10 px-2.5 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+
+                      {/* Export PNG button */}
+                      <button
+                        type="button"
+                        onClick={handleExportPng}
+                        disabled={exportState === 'saving'}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#166534] px-3.5 text-xs font-semibold text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#14532D] active:scale-95 cursor-pointer disabled:opacity-60"
+                      >
+                        {exportState === 'done' ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            <span>PNG tersimpan</span>
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-3.5 w-3.5" />
+                            <span>
+                              {exportState === 'saving' ? 'Membuat PNG…' : 'Unduh Gambar PNG'}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Mobile-only swipe/zoom hint */}
-              <p className="sm:hidden text-[11px] text-[#6B7280] leading-snug">
-                Geser bagan ke kanan/kiri atau gunakan tombol + / − untuk memperbesar.
-              </p>
+              {chartViewMode === 'daftar' ? (
+                <div className="rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-4 sm:p-5 space-y-5">
+                  <div className="rounded-xl border-2 border-[#166534] bg-[#ECF7F0] p-3.5">
+                    <p className="font-mono-data text-xs font-bold text-[#166534]">
+                      PIMPINAN PEMERINTAHAN REPUBLIK INDONESIA
+                    </p>
+                    <p className="mt-0.5 text-base font-bold text-[#111827]">
+                      Presiden RI · Kabinet Merah Putih
+                    </p>
+                    <p className="text-xs text-[#4B5563]">
+                      Membawahi Kementerian Teknis (5) &amp; LPNK Geosfer (4)
+                    </p>
+                  </div>
 
-              {/* Scrollable Bordered Viewer (prevents page-level horizontal overflow on mobile/tablet) */}
-              <div className="w-full overflow-x-auto rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-2 sm:p-4 shadow-sm">
+                  {/* Outline 1: Kementerian Teknis */}
+                  <div className="space-y-2.5">
+                    <h4 className="font-mono-data text-xs font-bold uppercase tracking-wide text-[#166534]">
+                      1. Jalur Kementerian Teknis (Menteri → Eselon I → Unit Teknis)
+                    </h4>
+                    <ol className="space-y-2.5 border-l-2 border-[#111827]/20 pl-3.5">
+                      {MINISTERIAL_ORG_TREE.map((min) => {
+                        const eselon1 = min.children?.[0];
+                        const unitTeknis = eselon1?.children?.[0];
+                        const minMatches =
+                          nodeMatchesFilter(min, sphereFilter) ||
+                          (eselon1 ? nodeMatchesFilter(eselon1, sphereFilter) : false) ||
+                          (unitTeknis ? nodeMatchesFilter(unitTeknis, sphereFilter) : false);
+                        if (!minMatches) return null;
+                        const minMeta = SPHERE_META[min.sphere];
+                        return (
+                          <li key={`outline-${min.id}`} className="rounded-xl border border-[#111827]/10 bg-white p-3.5 space-y-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <span
+                                  style={{ color: minMeta.color, backgroundColor: minMeta.bg }}
+                                  className="inline-block rounded px-2 py-0.5 text-xs font-semibold mb-1"
+                                >
+                                  {min.roleTitle} · {minMeta.label}
+                                </span>
+                                <p className="text-sm font-semibold text-[#111827]">{min.agencyName}</p>
+                                <p className="text-xs text-[#4B5563]">
+                                  {min.leaderName ? `${min.leaderName} (${min.leaderTitle})` : min.leaderTitle}
+                                </p>
+                              </div>
+                              <a
+                                href={min.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-[#E4E7EC] px-2.5 text-xs font-semibold text-[#166534] hover:bg-[#F7F8FA]"
+                              >
+                                <span>Portal</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </div>
+                            {eselon1 && (
+                              <div className="border-l-2 border-[#111827]/15 pl-3 space-y-2">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-[#111827]">
+                                      ↳ {eselon1.agencyName}
+                                    </p>
+                                    <p className="text-xs text-[#6B7280]">
+                                      {eselon1.leaderName || eselon1.leaderTitle}
+                                    </p>
+                                  </div>
+                                  <a
+                                    href={eselon1.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="shrink-0 text-xs font-semibold text-[#166534] hover:underline"
+                                  >
+                                    Situs ↗
+                                  </a>
+                                </div>
+                                {unitTeknis && (
+                                  <div className="border-l-2 border-[#111827]/12 pl-3 flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-semibold text-[#111827]">
+                                        ↳ {unitTeknis.agencyName}
+                                      </p>
+                                      <p className="text-xs text-[#6B7280]">
+                                        {unitTeknis.leaderName || unitTeknis.leaderTitle}
+                                      </p>
+                                    </div>
+                                    <a
+                                      href={unitTeknis.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="shrink-0 text-xs font-semibold text-[#166534] hover:underline"
+                                    >
+                                      Situs ↗
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+
+                  {/* Outline 2: LPNK Geosfer */}
+                  {visibleLpnkNodes.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h4 className="font-mono-data text-xs font-bold uppercase tracking-wide text-[#166534]">
+                        2. LPNK Geosfer (Langsung di Bawah Presiden RI)
+                      </h4>
+                      <ul className="space-y-2 border-l-2 border-[#111827]/20 pl-3.5">
+                        {visibleLpnkNodes.map((lpnk) => {
+                          const m = SPHERE_META[lpnk.sphere];
+                          return (
+                            <li key={`outline-lpnk-${lpnk.id}`} className="rounded-xl border border-[#111827]/10 bg-white p-3 flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <span
+                                  style={{ color: m.color, backgroundColor: m.bg }}
+                                  className="inline-block rounded px-2 py-0.5 text-xs font-semibold mb-1"
+                                >
+                                  {lpnk.roleTitle} · {m.label}
+                                </span>
+                                <p className="text-sm font-semibold text-[#111827]">{lpnk.agencyName}</p>
+                                <p className="text-xs text-[#4B5563]">
+                                  {lpnk.leaderName ? `${lpnk.leaderName} (${lpnk.leaderTitle})` : lpnk.leaderTitle}
+                                </p>
+                              </div>
+                              <a
+                                href={lpnk.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-[#E4E7EC] px-2.5 text-xs font-semibold text-[#166534] hover:bg-[#F7F8FA]"
+                              >
+                                <span>Portal</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Outline 3: Kotama TNI AL */}
+                  {visibleKotamaNodes.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h4 className="font-mono-data text-xs font-bold uppercase tracking-wide text-[#0D5E63]">
+                        3. Kotama TNI AL · Jalur Kemenhan RI (Koordinasi Lintas Sektor)
+                      </h4>
+                      <ul className="space-y-2 border-l-2 border-dashed border-[#0D7A6F]/50 pl-3.5">
+                        {visibleKotamaNodes.map((k) => (
+                          <li key={`outline-kotama-${k.id}`} className="rounded-xl border border-dashed border-[#0D7A6F]/45 bg-white p-3 flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#111827]">{k.agencyName}</p>
+                              <p className="text-xs text-[#4B5563]">
+                                {k.leaderName ? `${k.leaderName} (${k.leaderTitle})` : k.leaderTitle}
+                              </p>
+                            </div>
+                            <a
+                              href={k.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-[#E4E7EC] px-2.5 text-xs font-semibold text-[#0D5E63] hover:bg-[#F7F8FA]"
+                            >
+                              <span>Portal</span>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Mobile-only swipe/zoom hint */}
+                  <p className="sm:hidden text-xs text-[#6B7280] leading-snug">
+                    Geser bagan ke kanan/kiri, gunakan tombol + / −, atau beralih ke Mode Daftar.
+                  </p>
+
+                  {/* Scrollable Bordered Viewer (prevents page-level horizontal overflow on mobile/tablet) */}
+                  <div className="w-full overflow-x-auto rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-2 sm:p-4 shadow-sm">
                 <div
                   style={{
                     width: zoom === 1 ? '100%' : `${Math.round(zoom * 100)}%`,
@@ -1174,9 +1392,9 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               {/* Compact readable HTML legend below SVG (especially helpful on mobile screens) */}
               <div
                 aria-label="Legenda jenis garis bagan struktur organisasi"
-                className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-5 sm:gap-y-2 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-[11px] text-[#4B5563]"
+                className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-5 sm:gap-y-2 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#4B5563]"
               >
-                <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wide text-[#111827]">
+                <span className="font-mono-data text-xs font-semibold uppercase tracking-wide text-[#111827]">
                   Jenis garis:
                 </span>
                 <div className="flex items-center gap-2">
@@ -1204,6 +1422,8 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                   </span>
                 </div>
               </div>
+                </>
+              )}
             </section>
 
             {/* BOTTOM SECTION: Horizontal Collapsible Dropdown Bar + Detail Cards */}
@@ -1213,7 +1433,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                   <h3 className="text-sm font-semibold text-[#111827]">
                     Detail Lembaga &amp; Pimpinan per Kelompok
                   </h3>
-                  <span className="text-[11px] text-[#6B7280]">
+                  <span className="text-xs text-[#6B7280]">
                     Pilih salah satu kelompok untuk membuka kartu rincian
                   </span>
                 </div>
@@ -1261,7 +1481,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                         >
                           <span>{group.label}</span>
                           <span
-                            className={`font-mono-data rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                            className={`font-mono-data rounded-md px-1.5 py-0.5 text-xs font-semibold ${
                               isOpen
                                 ? 'bg-[#166534] text-[#FFFFFF]'
                                 : 'bg-[#F1F3F6] text-[#4B5563]'
@@ -1289,7 +1509,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     <h4 className="text-sm font-semibold text-[#111827]">
                       LPNK Geosfer (Langsung di bawah Presiden RI)
                     </h4>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {visibleLpnkNodes.length} lembaga
                     </span>
                   </div>
@@ -1310,7 +1530,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     <h4 className="text-sm font-semibold text-[#111827]">
                       Kementerian Teknis, Eselon I &amp; Unit Teknis
                     </h4>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {visibleMinistryNodes.length} instansi
                     </span>
                   </div>
@@ -1331,7 +1551,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     <h4 className="text-sm font-semibold text-[#111827]">
                       Kotama TNI AL (Jalur Kementerian Pertahanan)
                     </h4>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {visibleKotamaNodes.length} satuan
                     </span>
                   </div>
@@ -1344,7 +1564,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
               )}
             </section>
 
-            <p className="text-[11px] text-[#6B7280] border-t border-[#111827]/10 pt-3">
+            <p className="text-xs text-[#6B7280] border-t border-[#111827]/10 pt-3">
               Catatan: Nama pejabat mencerminkan susunan Kabinet Merah Putih hasil pembaruan resmi hingga tahun 2026. Untuk unit Eselon I yang tidak menampilkan nama individu, jabatan struktural ditampilkan terpisah dari uraian tugas.
             </p>
           </div>
@@ -1374,7 +1594,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                             color: SPHERE_META[sp].color,
                             backgroundColor: SPHERE_META[sp].bg,
                           }}
-                          className="rounded px-2 py-0.5 text-[10px] font-medium"
+                          className="rounded px-2 py-0.5 text-xs font-medium"
                         >
                           {SPHERE_META[sp].label}
                         </span>
@@ -1427,7 +1647,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       <span className="font-mono-data text-xs font-semibold text-[#111827] bg-[#F1F3F6] rounded-md px-2 py-0.5">
                         {ag.acronym}
                       </span>
-                      <span className="text-[11px] text-[#6B7280]">{ag.parentBody}</span>
+                      <span className="text-xs text-[#6B7280]">{ag.parentBody}</span>
                     </div>
                     <ExternalLink className="h-4 w-4 shrink-0 text-[#6B7280] group-hover:text-[#111827]" />
                   </div>
@@ -1440,7 +1660,7 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                       {ag.leaderName ? (
                         <>
                           <strong className="font-semibold">{ag.leaderName}</strong>
-                          <span className="block text-[11px] text-[#6B7280]">
+                          <span className="block text-xs text-[#6B7280]">
                             {ag.leaderTitle}
                           </span>
                         </>
@@ -1454,14 +1674,14 @@ export const InstitutionsView: React.FC<InstitutionsViewProps> = ({
                     {ag.keyOutputs.map((out) => (
                       <span
                         key={out}
-                        className="rounded-md bg-[#F7F8FA] px-2 py-0.5 text-[11px] text-[#4B5563]"
+                        className="rounded-md bg-[#F7F8FA] px-2 py-0.5 text-xs text-[#4B5563]"
                       >
                         {out}
                       </span>
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/8 pt-2.5 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/8 pt-2.5 text-xs">
                   <div className="flex flex-wrap gap-1">
                     {ag.spheres.map((sp) => (
                       <span

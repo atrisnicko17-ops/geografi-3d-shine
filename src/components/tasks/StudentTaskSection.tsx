@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  Circle,
   Clock,
   Compass,
   FileText,
@@ -13,6 +16,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  Smartphone,
   Unlock,
   Waves,
   Wind,
@@ -25,6 +29,7 @@ import type {
   SubjectId,
 } from '../../types/portal';
 import { fetchStudentMe } from '../../services/portalService';
+import { formatFriendlyError } from '../../lib/errorMessages';
 import {
   ackExamNotification,
   fetchPortalStatus,
@@ -335,6 +340,8 @@ export function StudentTaskSection({
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>('');
+  const [mobileShowDetail, setMobileShowDetail] = useState<boolean>(false);
+  const [rulesAccepted, setRulesAccepted] = useState<boolean>(false);
   const [questionsByAssignment, setQuestionsByAssignment] = useState<
     Record<string, TaskQuestionItem[]>
   >({});
@@ -418,7 +425,7 @@ export function StudentTaskSection({
       });
     } catch (err) {
       setPortalLoadError(
-        err instanceof Error ? err.message : 'Gagal menyinkronkan status portal tugas.'
+        formatFriendlyError(err, 'Gagal menyinkronkan status portal tugas.')
       );
     } finally {
       setIsLoadingPortal(false);
@@ -565,18 +572,18 @@ export function StudentTaskSection({
 
     return [
       {
-        label: 'Video bab ditonton ≥ 80%',
-        current: `${maxVideoPct}%`,
+        label: `Tonton video bab (minimal 80%) — ${maxVideoPct}%`,
+        pct: Math.min(100, Math.round((maxVideoPct / 80) * 100)),
         done: maxVideoPct >= 80,
       },
       {
-        label: 'Materi bab dibaca ≥ 70%',
-        current: `${maxMatPct}%`,
+        label: `Baca materi bab (minimal 70%) — ${maxMatPct}%`,
+        pct: Math.min(100, Math.round((maxMatPct / 70) * 100)),
         done: maxMatPct >= 70,
       },
       {
-        label: 'Kuis bab diselesaikan ≥ 2×',
-        current: `${quizCount}×`,
+        label: `Selesaikan kuis bab (minimal 2×) — ${quizCount}×`,
+        pct: Math.min(100, Math.round((quizCount / 2) * 100)),
         done: quizCount >= 2,
       },
     ];
@@ -588,37 +595,58 @@ export function StudentTaskSection({
     return (
       <div
         className={`rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] ${
-          compact ? 'p-3.5' : 'p-4'
-        } space-y-2.5`}
+          compact ? 'p-4' : 'p-4 sm:p-5'
+        } space-y-3`}
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-[#111827]">Checklist Persiapan Blok Tes</p>
-          <span className="rounded-md bg-white border border-[#E4E7EC] px-2 py-0.5 text-[11px] font-medium text-[#4B5563] tabular-nums">
+          <p className="text-xs sm:text-sm font-semibold text-[#111827]">
+            Checklist Persiapan Blok Tes
+          </p>
+          <span className="rounded-md bg-white border border-[#E4E7EC] px-2.5 py-0.5 text-xs font-medium text-[#4B5563] tabular-nums">
             {doneCount}/3 siap
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <ul className="space-y-2.5">
           {readinessChecks.map((item) => (
-            <div
+            <li
               key={item.label}
-              className={`rounded-lg border px-2.5 py-2 text-xs flex items-center justify-between gap-2 ${
+              className={`rounded-lg border px-3 py-2.5 space-y-1.5 ${
                 item.done
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-[#E4E7EC] bg-white text-[#4B5563]'
+                  : 'border-[#E4E7EC] bg-white text-[#374151]'
               }`}
             >
-              <span className="inline-flex items-center gap-1.5 min-w-0">
-                <CheckCircle2
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    item.done ? 'text-emerald-600' : 'text-[#9CA3AF]'
+              <div className="flex items-start gap-2 text-xs leading-relaxed">
+                {item.done ? (
+                  <CheckCircle2
+                    className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Circle
+                    className="h-4 w-4 shrink-0 mt-0.5 text-[#9CA3AF]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="font-medium">{item.label}</span>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuenow={item.pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E7EC]"
+              >
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    item.done ? 'bg-emerald-600' : 'bg-[#0F766E]'
                   }`}
+                  style={{ width: `${item.pct}%` }}
                 />
-                <span className="truncate">{item.label}</span>
-              </span>
-              <span className="shrink-0 font-semibold tabular-nums">{item.current}</span>
-            </div>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     );
   };
@@ -748,7 +776,7 @@ export function StudentTaskSection({
       }
     } catch (err) {
       setTokenError(
-        err instanceof Error ? err.message : 'Gagal memulai sesi Blok Tes. Periksa data & token.'
+        formatFriendlyError(err, 'Gagal memulai sesi Blok Tes. Periksa data & token.')
       );
     } finally {
       setUnlockingToken(false);
@@ -1019,7 +1047,7 @@ export function StudentTaskSection({
       }
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : 'Terjadi kendala saat mengirim jawaban.'
+        formatFriendlyError(err, 'Terjadi kendala saat mengirim jawaban.')
       );
     } finally {
       setIsSubmitting(false);
@@ -1061,8 +1089,8 @@ export function StudentTaskSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              className={`inline-flex items-center gap-2 min-h-[38px] px-3 rounded-lg border text-xs font-medium ${
+            <span
+              className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-lg border text-xs font-medium select-none ${
                 openAssignmentsCount > 0
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   : 'bg-[#F1F3F6] border-[#E4E7EC] text-[#4B5563]'
@@ -1070,37 +1098,37 @@ export function StudentTaskSection({
             >
               {openAssignmentsCount > 0 ? (
                 <>
-                  <Unlock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <Unlock className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{openAssignmentsCount} paket dibuka</span>
                 </>
               ) : (
                 <>
-                  <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Terkunci</span>
+                  <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Terkunci — menunggu guru</span>
                 </>
               )}
-            </div>
+            </span>
 
             <button
               type="button"
               onClick={() => void loadPortalSnapshot()}
               disabled={isLoadingPortal}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-white hover:bg-[#F7F8FA] border border-[#E4E7EC] text-xs font-medium text-[#111827] transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-white hover:bg-[#F7F8FA] border border-[#E4E7EC] text-xs font-medium text-[#111827] transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${isLoadingPortal ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 ${isLoadingPortal ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              <span>Muat ulang</span>
+              <span>Muat ulang status</span>
             </button>
 
             {onOpenAdminPanel && (
               <button
                 type="button"
                 onClick={onOpenAdminPanel}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#111827] hover:bg-[#1F2937] text-xs font-medium text-white transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-[#111827] hover:bg-[#1F2937] text-xs font-medium text-white transition-colors cursor-pointer"
               >
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 <span>Pengaturan</span>
               </button>
             )}
@@ -1121,10 +1149,24 @@ export function StudentTaskSection({
         {portalLoadError && (
           <div
             role="alert"
-            className="rounded-xl bg-rose-50 border border-rose-200 p-4 flex items-start gap-3 text-xs sm:text-sm text-rose-800"
+            className="rounded-xl bg-rose-50 border border-rose-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-rose-800"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{portalLoadError}</span>
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{portalLoadError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadPortalSnapshot()}
+              disabled={isLoadingPortal}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoadingPortal ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>Coba lagi</span>
+            </button>
           </div>
         )}
 
@@ -1133,7 +1175,9 @@ export function StudentTaskSection({
           <div
             role="tablist"
             aria-label="Daftar paket Blok Tes"
-            className="lg:col-span-5 space-y-2.5"
+            className={`lg:col-span-5 space-y-2.5 ${
+              mobileShowDetail || isExamLockdownActive ? 'hidden lg:block' : 'block'
+            }`}
           >
             {displayAssignments.map((assignment) => {
               const theme = SPHERE_THEMES[assignment.sphere] ?? SPHERE_THEMES.evaluasi;
@@ -1150,6 +1194,8 @@ export function StudentTaskSection({
                   aria-selected={isSelected}
                   onClick={() => {
                     setSelectedAssignmentId(assignment.id);
+                    setMobileShowDetail(true);
+                    setRulesAccepted(false);
                     setSubmitError(null);
                   }}
                   style={{
@@ -1163,25 +1209,25 @@ export function StudentTaskSection({
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-medium ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder}`}
                     >
                       {renderSphereIcon(assignment.sphere)}
                       <span>{theme.chapterLabel}</span>
                     </span>
 
                     {hasSubmitted ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-700">
-                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Terkirim</span>
                       </span>
                     ) : isAccessible ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-700">
-                        <Unlock className="w-3 h-3" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
+                        <Unlock className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Dibuka</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F1F3F6] border border-[#E4E7EC] text-[11px] font-medium text-[#6B7280]">
-                        <Lock className="w-3 h-3" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#F1F3F6] border border-[#E4E7EC] text-xs font-medium text-[#6B7280]">
+                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Terkunci</span>
                       </span>
                     )}
@@ -1194,7 +1240,7 @@ export function StudentTaskSection({
                     {assignment.subtitle}
                   </p>
 
-                  <div className="mt-3 pt-2.5 border-t border-[#F1F3F6] flex items-center gap-4 text-[11px] text-[#6B7280] tabular-nums">
+                  <div className="mt-3 pt-2.5 border-t border-[#F1F3F6] flex items-center gap-4 text-xs text-[#6B7280] tabular-nums">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{assignment.estimatedMinutes} menit</span>
@@ -1210,7 +1256,23 @@ export function StudentTaskSection({
           </div>
 
           {/* Panel Detail Paket Terpilih */}
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden">
+          <div
+            className={`lg:col-span-7 rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden ${
+              mobileShowDetail || isExamLockdownActive ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {!isExamLockdownActive && (
+              <div className="lg:hidden border-b border-[#E4E7EC] bg-[#F7F8FA] px-4 py-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileShowDetail(false)}
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-xs font-semibold text-[#111827] hover:text-[#0F766E] cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  <span>Kembali ke daftar</span>
+                </button>
+              </div>
+            )}
             {selectedAssignment ? (
               <>
                 <div
@@ -1219,7 +1281,7 @@ export function StudentTaskSection({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[11px] font-medium ${selectedTheme.badgeBg} ${selectedTheme.badgeText} ${selectedTheme.badgeBorder}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-medium ${selectedTheme.badgeBg} ${selectedTheme.badgeText} ${selectedTheme.badgeBorder}`}
                     >
                       {renderSphereIcon(selectedAssignment.sphere)}
                       <span>{selectedTheme.chapterLabel}</span>
@@ -1270,7 +1332,7 @@ export function StudentTaskSection({
                             className="flex items-start gap-2.5 text-xs sm:text-sm text-[#4B5563] leading-relaxed"
                           >
                             <span
-                              className="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums border"
+                              className="w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums border"
                               style={{
                                 borderColor: selectedTheme.accentHex,
                                 color: selectedTheme.accentHex,
@@ -1290,7 +1352,7 @@ export function StudentTaskSection({
                         <button
                           type="button"
                           onClick={() => onJumpToSubjectMaterial?.('antropologi')}
-                          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                         >
                           <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>Buka Materi Antropologi</span>
@@ -1299,7 +1361,7 @@ export function StudentTaskSection({
                         <button
                           type="button"
                           onClick={() => onJumpToSubjectMaterial?.('pkn')}
-                          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#BE123C] hover:bg-[#9F1239] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#BE123C] hover:bg-[#9F1239] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                         >
                           <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>Buka Materi Pendidikan Pancasila</span>
@@ -1312,7 +1374,7 @@ export function StudentTaskSection({
                               handleJumpExplore(selectedTheme.targetSphere);
                             }
                           }}
-                          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer"
                         >
                           <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>Buka Materi 3D {selectedTheme.targetSphere}</span>
@@ -1322,7 +1384,7 @@ export function StudentTaskSection({
                           <button
                             type="button"
                             onClick={() => handleJumpExplore('litosfer')}
-                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
                           >
                             <Mountain className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Litosfer</span>
@@ -1330,7 +1392,7 @@ export function StudentTaskSection({
                           <button
                             type="button"
                             onClick={() => handleJumpExplore('atmosfer')}
-                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
                           >
                             <Wind className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Atmosfer</span>
@@ -1338,7 +1400,7 @@ export function StudentTaskSection({
                           <button
                             type="button"
                             onClick={() => handleJumpExplore('hidrosfer')}
-                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-lg bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#99F6E4] text-[#115E59] font-medium text-xs cursor-pointer"
                           >
                             <Waves className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Hidrosfer</span>
@@ -1444,20 +1506,67 @@ export function StudentTaskSection({
                     </div>
                   </div>
                 ) : !activeSession ? (
-                  /* KONDISI 2B: IDENTITAS + TOKEN (MULAI SESI SERVER SINGLE-DEVICE) */
+                  /* KONDISI 2B: ATURAN PRA-UJIAN, PERSETUJUAN, IDENTITAS & TOKEN */
                   <form
                     onSubmit={(e) => void handleStartExamSession(e)}
-                    className="p-6 sm:p-8 max-w-xl mx-auto space-y-5"
+                    className="p-5 sm:p-7 max-w-xl mx-auto space-y-5 bg-[#0A1420] text-[#EEF5FA]"
                   >
                     <div className="flex items-center gap-2.5 text-[#38BDF8]">
-                      <Lock className="w-5 h-5" />
+                      <ShieldCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <h4 className="font-display text-lg font-semibold text-[#EEF5FA]">
-                        Mulai Sesi {selectedAssignment.title}
+                        Aturan &amp; Persetujuan Blok Tes
                       </h4>
                     </div>
 
-                    <div className="rounded-xl border border-[#1F537D] bg-[#0B2236] p-3.5 text-xs text-[#BAE6FD] leading-relaxed">
-                      <strong>SOP Ujian:</strong> Aktifkan mode <strong>Jangan Ganggu (Do Not Disturb)</strong> di HP sebelum mulai. Jawaban tersimpan otomatis, urutan soal &amp; opsi A–E diacak unik per siswa, dan 3× pelanggaran akan mengunci sesi hingga dibuka oleh Guru.
+                    {/* Ringkasan Durasi, Skor & Jumlah Soal */}
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="rounded-xl border border-[#1F537D] bg-[#0B2236] p-3.5 space-y-1">
+                        <p className="text-[#9EB5C9] inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                          <span>Durasi Ujian</span>
+                        </p>
+                        <p className="text-sm font-semibold text-[#EEF5FA] tabular-nums">
+                          {selectedAssignment.estimatedMinutes} menit (timer server)
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#1F537D] bg-[#0B2236] p-3.5 space-y-1">
+                        <p className="text-[#9EB5C9] inline-flex items-center gap-1.5">
+                          <Award className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                          <span>Paket &amp; Bobot</span>
+                        </p>
+                        <p className="text-sm font-semibold text-[#EEF5FA] tabular-nums">
+                          {selectedAssignment.totalPoints} poin · soal diacak unik
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Aturan 3x Pelanggaran & Catatan Perangkat */}
+                    <div className="rounded-xl border border-[#1F537D] bg-[#0B2236] p-4 space-y-3 text-xs sm:text-sm text-[#BAE6FD] leading-relaxed">
+                      <div className="flex items-start gap-2.5">
+                        <AlertTriangle
+                          className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <p>
+                          <strong className="text-[#EEF5FA]">Aturan 3× Pelanggaran:</strong> Pindah
+                          tab, keluar layar penuh, atau layar terbelah dicatat otomatis. Mencapai{' '}
+                          <strong className="text-[#FDE68A]">3× pelanggaran</strong> akan mengunci
+                          sesi hingga dibuka kembali oleh Guru pengawas.
+                        </p>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <Smartphone
+                          className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <p>
+                          <strong className="text-[#EEF5FA]">Catatan Perangkat:</strong> Di{' '}
+                          <strong>Android Chrome &amp; Laptop</strong>, mode layar penuh wajib aktif.
+                          Di <strong>iPhone Safari</strong>, layar penuh tidak dipaksa — tetap
+                          aktifkan mode <strong>Jangan Ganggu (Do Not Disturb)</strong> agar
+                          notifikasi tidak mengganggu ujian.
+                        </p>
+                      </div>
                     </div>
 
                     {renderReadinessCard(true)}
@@ -1466,7 +1575,7 @@ export function StudentTaskSection({
                       <div className="sm:col-span-2">
                         <label
                           htmlFor="pre-fullname-input"
-                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                          className="block text-xs font-medium text-[#C4D6E5] mb-1.5"
                         >
                           Nama Lengkap Siswa
                         </label>
@@ -1485,7 +1594,7 @@ export function StudentTaskSection({
                       <div>
                         <label
                           htmlFor="pre-class-input"
-                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                          className="block text-xs font-medium text-[#C4D6E5] mb-1.5"
                         >
                           Kelas
                         </label>
@@ -1496,7 +1605,7 @@ export function StudentTaskSection({
                           maxLength={24}
                           value={studentClass}
                           onChange={(e) => setStudentClass(e.target.value)}
-                          placeholder="Contoh: X-1"
+                          placeholder="Contoh: H-X"
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#09131D] border border-[#24405E] text-sm text-[#EEF5FA] focus:border-[#38BDF8] focus:outline-none"
                         />
                         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1505,7 +1614,7 @@ export function StudentTaskSection({
                               key={cls}
                               type="button"
                               onClick={() => setStudentClass(cls)}
-                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer ${
+                              className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                                 studentClass === cls
                                   ? 'bg-[#17324D] border-[#38BDF8] text-[#EEF5FA]'
                                   : 'bg-[#0E1A26] border-[#1D334A] text-[#9EB5C9]'
@@ -1520,7 +1629,7 @@ export function StudentTaskSection({
                       <div>
                         <label
                           htmlFor="pre-nisn-input"
-                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                          className="block text-xs font-medium text-[#C4D6E5] mb-1.5"
                         >
                           NISN / No. Induk (4–15 digit)
                         </label>
@@ -1543,7 +1652,7 @@ export function StudentTaskSection({
                       <div>
                         <label
                           htmlFor="pre-date-input"
-                          className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                          className="block text-xs font-medium text-[#C4D6E5] mb-1.5"
                         >
                           Tanggal Ujian
                         </label>
@@ -1561,7 +1670,7 @@ export function StudentTaskSection({
                         <div>
                           <label
                             htmlFor="pre-token-input"
-                            className="block text-xs font-medium text-[#9EB5C9] mb-1.5"
+                            className="block text-xs font-medium text-[#C4D6E5] mb-1.5"
                           >
                             Token / Sandi Blok Tes
                           </label>
@@ -1579,23 +1688,43 @@ export function StudentTaskSection({
                       )}
                     </div>
 
+                    {/* Persetujuan Aturan */}
+                    <label className="flex items-start gap-3 rounded-xl border border-[#24405E] bg-[#09131D] p-3.5 text-xs sm:text-sm text-[#E0F2FE] cursor-pointer min-h-[44px]">
+                      <input
+                        type="checkbox"
+                        checked={rulesAccepted}
+                        onChange={(e) => setRulesAccepted(e.target.checked)}
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#38BDF8] cursor-pointer"
+                      />
+                      <span className="leading-relaxed">
+                        Saya telah membaca seluruh aturan ujian, memahami batas 3× pelanggaran, dan
+                        siap mengerjakan Blok Tes secara jujur.
+                      </span>
+                    </label>
+
                     {tokenError && (
-                      <p className="rounded-xl border border-[#BE123C]/50 bg-[#4C0519]/40 px-3 py-2 text-xs text-[#FECDD3]">
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-[#BE123C]/50 bg-[#4C0519]/40 px-3.5 py-2.5 text-xs sm:text-sm text-[#FECDD3]"
+                      >
                         {tokenError}
-                      </p>
+                      </div>
                     )}
 
                     <button
                       type="submit"
                       disabled={
                         unlockingToken ||
+                        !rulesAccepted ||
                         studentName.trim().length < 2 ||
                         !/^\d{4,15}$/.test(studentNisn.trim()) ||
                         (Boolean(selectedAssignment.requiresToken) && tokenInput.trim().length < 4)
                       }
                       className="w-full min-h-[48px] rounded-xl bg-[#38BDF8] hover:bg-[#7DD3FC] disabled:opacity-50 text-[#04131E] font-semibold text-sm transition-colors cursor-pointer"
                     >
-                      {unlockingToken ? 'Memulai sesi ujian...' : 'Mulai Blok Tes (Layar Penuh)'}
+                      {unlockingToken
+                        ? 'Memulai sesi ujian...'
+                        : 'Saya Setuju & Mulai Blok Tes'}
                     </button>
                   </form>
                 ) : (
@@ -1608,49 +1737,16 @@ export function StudentTaskSection({
                     lockedReason={activeSession.lockedReason}
                     violationCount={activeSession.violationCount}
                     notifications={examNotifications}
+                    remainingSeconds={examRemainingSec}
+                    autoSaveStatus={autoSaveStatus}
                     onReportViolation={handleReportViolation}
                     onAckNotification={handleAckNotification}
                     onFullscreenChange={setIsFullscreenFlag}
                   >
                   <form
                     onSubmit={(e) => void handleSubmitAssignment(e)}
-                    className="p-6 sm:p-7 space-y-7 select-none"
+                    className="p-6 sm:p-7 space-y-7 select-none bg-[#0A1420] text-[#EEF5FA]"
                   >
-                    {/* Batas Waktu Ujian Otoritatif Server & Status Keamanan */}
-                    {examRemainingSec !== null && (
-                      <div
-                        className={`sticky top-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold backdrop-blur-md ${
-                          examRemainingSec === 0
-                            ? 'border-[#BE123C] bg-[#4C0519]/90 text-[#FECDD3]'
-                            : examRemainingSec <= 300
-                            ? 'border-[#F59E0B] bg-[#451A03]/90 text-[#FDE68A]'
-                            : 'border-[#1F537D] bg-[#0B2236]/90 text-[#BAE6FD]'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Clock className="h-4 w-4" />
-                          {examRemainingSec === 0
-                            ? 'Waktu ujian telah habis — sesi segera dikirim.'
-                            : 'Sisa waktu server'}
-                          <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] tabular-nums">
-                            Strike {activeSession.violationCount}/3
-                          </span>
-                          <span className="hidden sm:inline text-[10px] font-normal opacity-80">
-                            {autoSaveStatus === 'saving'
-                              ? 'Menyimpan...'
-                              : autoSaveStatus === 'saved'
-                                ? 'Tersimpan'
-                                : autoSaveStatus === 'offline'
-                                  ? 'Cadangan lokal'
-                                  : ''}
-                          </span>
-                        </span>
-                        <span className="font-mono text-sm tabular-nums">
-                          {String(Math.floor(examRemainingSec / 60)).padStart(2, '0')}:
-                          {String(examRemainingSec % 60).padStart(2, '0')}
-                        </span>
-                      </div>
-                    )}
                     {/* Catatan / Instruksi Guru */}
                     {selectedAssignment.teacherNote && (
                       <div className="rounded-xl bg-[#0B2236] border border-[#1F537D] p-4 flex items-start gap-3">

@@ -6,7 +6,9 @@ import {
   ChevronUp,
   Download,
   ExternalLink,
+  ListTree,
   Minus,
+  Network,
   Plus,
   RotateCcw,
   Scale,
@@ -311,7 +313,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({
         {/* Badges row */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`font-mono-data rounded px-2 py-0.5 text-[10px] font-semibold ${
+            className={`font-mono-data rounded px-2 py-0.5 text-xs font-semibold ${
               isIndependent
                 ? 'bg-[#F3EEFE] text-[#5B21B6]'
                 : 'bg-[#F1F3F6] text-[#524B42]'
@@ -321,7 +323,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({
           </span>
           <span
             style={{ color: domainMeta.color, backgroundColor: domainMeta.bg }}
-            className="rounded px-2 py-0.5 text-[10px] font-semibold"
+            className="rounded px-2 py-0.5 text-xs font-semibold"
           >
             {domainMeta.label}
           </span>
@@ -332,7 +334,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({
           <h4 className="text-sm sm:text-[15px] font-semibold text-[#111827] leading-snug">
             {node.agencyName}
           </h4>
-          <p className="mt-0.5 text-[11px] text-[#6B7280]">{node.parentBody}</p>
+          <p className="mt-0.5 text-xs text-[#6B7280]">{node.parentBody}</p>
         </div>
 
         {/* Leader name & title — NEVER truncated */}
@@ -345,12 +347,12 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({
             {node.leaderName ? (
               <>
                 <span className="font-semibold text-[#111827]">{node.leaderName}</span>
-                <span className="block text-[11px] text-[#6B7280]">{node.leaderTitle}</span>
+                <span className="block text-xs text-[#6B7280]">{node.leaderTitle}</span>
               </>
             ) : (
               <>
                 <span className="font-medium text-[#4B5563]">{node.leaderTitle}</span>
-                <span className="block text-[11px] text-[#7D7469] italic">
+                <span className="block text-xs text-[#6B7280] italic">
                   Unit struktural di bawah kementerian
                 </span>
               </>
@@ -364,7 +366,7 @@ const InstitutionCard: React.FC<InstitutionCardProps> = ({
 
       {/* Footer official link */}
       <div className="flex items-center justify-between gap-2 border-t border-[#111827]/8 pt-2.5 text-xs">
-        <span className="font-mono-data text-[11px] text-[#6B7280] break-all">
+        <span className="font-mono-data text-xs text-[#6B7280] break-all">
           {node.portalLabel}
         </span>
         <a
@@ -390,6 +392,9 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
   const [subTab, setSubTab] = useState<SocialInstitutionSubTab>(initialTab);
   const [domainFilter, setDomainFilter] = useState<'semua' | SocialDomainId>('semua');
   const [openGroup, setOpenGroup] = useState<'state' | 'ministry' | 'independent' | null>(null);
+  const [chartViewMode, setChartViewMode] = useState<'bagan' | 'daftar'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'daftar' : 'bagan'
+  );
   const [zoom, setZoom] = useState<number>(1);
   const [exportState, setExportState] = useState<'idle' | 'saving' | 'done'>('idle');
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -644,88 +649,301 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
         {subTab === 'struktur' && (
           <div className="space-y-8">
             <section className="space-y-3">
-              {/* Toolbar: Zoom Controls + Download PNG */}
+              {/* Toolbar: Mode Bagan/Daftar Toggle + Zoom Controls + Download PNG */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm sm:text-base font-semibold text-[#111827]">
                     Bagan Struktur Organisasi Interaktif
                   </h3>
                   <p className="text-xs text-[#6B7280]">
-                    Klik kotak lembaga langsung di bagan untuk membuka situs resminya.
+                    {chartViewMode === 'bagan'
+                      ? 'Klik kotak lembaga langsung di bagan untuk membuka situs resminya.'
+                      : 'Tampilan daftar hierarki ramah layar kecil — tap lembaga untuk membuka portal resminya.'}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Zoom controls */}
+                  {/* Mode Bagan vs Mode Daftar Toggle */}
                   <div
                     role="group"
-                    aria-label="Kontrol perbesaran bagan"
-                    className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] p-0.5"
+                    aria-label="Pilih mode tampilan struktur"
+                    className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#F1F3F6] p-0.5"
                   >
                     <button
                       type="button"
-                      onClick={handleZoomOut}
-                      disabled={zoom <= ZOOM_MIN}
-                      aria-label="Perkecil bagan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      onClick={() => setChartViewMode('bagan')}
+                      aria-pressed={chartViewMode === 'bagan'}
+                      style={chartViewMode === 'bagan' ? { color: dataset.accentColor } : undefined}
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                        chartViewMode === 'bagan'
+                          ? 'bg-[#FFFFFF] shadow-xs'
+                          : 'text-[#4B5563] hover:text-[#111827]'
+                      }`}
                     >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="font-mono-data min-w-[48px] text-center text-[11px] font-semibold text-[#111827]">
-                      {Math.round(zoom * 100)}%
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleZoomIn}
-                      disabled={zoom >= ZOOM_MAX}
-                      aria-label="Perbesar bagan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Network className="h-3.5 w-3.5" />
+                      <span>Mode Bagan</span>
                     </button>
                     <button
                       type="button"
-                      onClick={handleZoomReset}
-                      title="Reset ukuran ke 100%"
-                      className="ml-0.5 inline-flex h-8 items-center gap-1 rounded-md border-l border-[#111827]/10 px-2 text-[11px] font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
+                      onClick={() => setChartViewMode('daftar')}
+                      aria-pressed={chartViewMode === 'daftar'}
+                      style={chartViewMode === 'daftar' ? { color: dataset.accentColor } : undefined}
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                        chartViewMode === 'daftar'
+                          ? 'bg-[#FFFFFF] shadow-xs'
+                          : 'text-[#4B5563] hover:text-[#111827]'
+                      }`}
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      <span>Reset</span>
+                      <ListTree className="h-3.5 w-3.5" />
+                      <span>Mode Daftar</span>
                     </button>
                   </div>
 
-                  {/* Export PNG button */}
-                  <button
-                    type="button"
-                    onClick={handleExportPng}
-                    disabled={exportState === 'saving'}
-                    style={{ backgroundColor: dataset.accentColor }}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[#FFFFFF] shadow-sm transition-opacity hover:opacity-90 active:scale-95 cursor-pointer disabled:opacity-60"
-                  >
-                    {exportState === 'done' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        <span>PNG tersimpan</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-3.5 w-3.5" />
-                        <span>
-                          {exportState === 'saving' ? 'Membuat PNG…' : 'Unduh Bagan PNG'}
+                  {chartViewMode === 'bagan' && (
+                    <>
+                      {/* Zoom controls */}
+                      <div
+                        role="group"
+                        aria-label="Kontrol perbesaran bagan"
+                        className="inline-flex items-center rounded-lg border border-[#111827]/12 bg-[#FFFFFF] p-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={handleZoomOut}
+                          disabled={zoom <= ZOOM_MIN}
+                          aria-label="Perkecil bagan"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="font-mono-data min-w-[48px] text-center text-xs font-semibold text-[#111827]">
+                          {Math.round(zoom * 100)}%
                         </span>
-                      </>
-                    )}
-                  </button>
+                        <button
+                          type="button"
+                          onClick={handleZoomIn}
+                          disabled={zoom >= ZOOM_MAX}
+                          aria-label="Perbesar bagan"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#111827] hover:bg-[#F1F3F6] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleZoomReset}
+                          title="Reset ukuran ke 100%"
+                          className="ml-0.5 inline-flex h-10 items-center gap-1 rounded-md border-l border-[#111827]/10 px-2.5 text-xs font-medium text-[#4B5563] hover:bg-[#F1F3F6] hover:text-[#111827] cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+
+                      {/* Export PNG button */}
+                      <button
+                        type="button"
+                        onClick={handleExportPng}
+                        disabled={exportState === 'saving'}
+                        style={{ backgroundColor: dataset.accentColor }}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-[#FFFFFF] shadow-sm transition-opacity hover:opacity-90 active:scale-95 cursor-pointer disabled:opacity-60"
+                      >
+                        {exportState === 'done' ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            <span>PNG tersimpan</span>
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-3.5 w-3.5" />
+                            <span>
+                              {exportState === 'saving' ? 'Membuat PNG…' : 'Unduh Bagan PNG'}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Mobile-only swipe/zoom hint */}
-              <p className="sm:hidden text-[11px] text-[#6B7280] leading-snug">
-                Geser bagan ke kanan/kiri atau gunakan tombol + / − untuk memperbesar.
-              </p>
+              {chartViewMode === 'daftar' ? (
+                <div className="rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-4 sm:p-5 space-y-5">
+                  {visibleStateNodes.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h4
+                        style={{ color: dataset.accentColor }}
+                        className="font-mono-data text-xs font-bold uppercase tracking-wide"
+                      >
+                        Lembaga Negara Sejajar (Trias Politika · UUD NRI 1945)
+                      </h4>
+                      <ul className="space-y-2 border-l-2 border-[#111827]/20 pl-3.5">
+                        {visibleStateNodes.map((node) => {
+                          const dm = getDomainMeta(node.domain);
+                          return (
+                            <li
+                              key={`outline-state-${node.id}`}
+                              className="rounded-xl border border-[#111827]/10 bg-white p-3.5 flex items-start justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span
+                                  style={{ color: dm.color, backgroundColor: dm.bg }}
+                                  className="inline-block rounded px-2 py-0.5 text-xs font-semibold mb-1"
+                                >
+                                  {node.roleTitle} · {dm.shortLabel}
+                                </span>
+                                <p className="text-sm font-semibold text-[#111827]">{node.agencyName}</p>
+                                <p className="text-xs text-[#4B5563]">
+                                  {node.leaderName ? `${node.leaderName} (${node.leaderTitle})` : node.leaderTitle}
+                                </p>
+                              </div>
+                              <a
+                                href={node.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: dataset.accentColor }}
+                                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-[#E4E7EC] px-2.5 text-xs font-semibold hover:bg-[#F7F8FA]"
+                              >
+                                <span>Portal</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
 
-              {/* Scrollable Bordered Viewer */}
-              <div className="w-full overflow-x-auto rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-2 sm:p-4 shadow-sm">
+                  {/* Ministerial / Executive Outline */}
+                  <div className="space-y-2.5">
+                    <h4
+                      style={{ color: dataset.accentColor }}
+                      className="font-mono-data text-xs font-bold uppercase tracking-wide"
+                    >
+                      {subjectId === 'pkn'
+                        ? 'Jalur Eksekutif & Sishankamrata (Di Bawah Presiden RI)'
+                        : 'Jalur Kementerian Teknis & Unit Eselon I (Di Bawah Presiden RI)'}
+                    </h4>
+                    <ol className="space-y-2.5 border-l-2 border-[#111827]/20 pl-3.5">
+                      {dataset.ministerialTree.map((min) => {
+                        const child = min.children?.[0];
+                        const matches =
+                          nodeMatchesFilter(min, domainFilter) ||
+                          (child ? nodeMatchesFilter(child, domainFilter) : false);
+                        if (!matches) return null;
+                        const dm = getDomainMeta(min.domain);
+                        return (
+                          <li
+                            key={`outline-min-${min.id}`}
+                            className="rounded-xl border border-[#111827]/10 bg-white p-3.5 space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <span
+                                  style={{ color: dm.color, backgroundColor: dm.bg }}
+                                  className="inline-block rounded px-2 py-0.5 text-xs font-semibold mb-1"
+                                >
+                                  {min.roleTitle} · {dm.shortLabel}
+                                </span>
+                                <p className="text-sm font-semibold text-[#111827]">{min.agencyName}</p>
+                                <p className="text-xs text-[#4B5563]">
+                                  {min.leaderName ? `${min.leaderName} (${min.leaderTitle})` : min.leaderTitle}
+                                </p>
+                              </div>
+                              <a
+                                href={min.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: dataset.accentColor }}
+                                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-[#E4E7EC] px-2.5 text-xs font-semibold hover:bg-[#F7F8FA]"
+                              >
+                                <span>Portal</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </div>
+                            {child && (
+                              <div className="border-l-2 border-[#111827]/15 pl-3 flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-[#111827]">
+                                    ↳ {child.agencyName}
+                                  </p>
+                                  <p className="text-xs text-[#6B7280]">
+                                    {child.leaderName || child.leaderTitle}
+                                  </p>
+                                </div>
+                                <a
+                                  href={child.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ color: dataset.accentColor }}
+                                  className="shrink-0 text-xs font-semibold hover:underline"
+                                >
+                                  Situs ↗
+                                </a>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+
+                  {/* Independent / LPNK Outline */}
+                  {visibleIndependentNodes.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h4
+                        style={{ color: dataset.accentColor }}
+                        className="font-mono-data text-xs font-bold uppercase tracking-wide"
+                      >
+                        {subjectId === 'pkn'
+                          ? 'Pembinaan Ideologi & Pengawasan Independen'
+                          : 'LPNK & Lembaga Independen / Yudikatif'}
+                      </h4>
+                      <ul className="space-y-2 border-l-2 border-dashed border-[#7C3AED]/45 pl-3.5">
+                        {visibleIndependentNodes.map((node) => {
+                          const dm = getDomainMeta(node.domain);
+                          return (
+                            <li
+                              key={`outline-ind-${node.id}`}
+                              className="rounded-xl border border-dashed border-[#111827]/20 bg-white p-3.5 flex items-start justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span
+                                  style={{ color: dm.color, backgroundColor: dm.bg }}
+                                  className="inline-block rounded px-2 py-0.5 text-xs font-semibold mb-1"
+                                >
+                                  {node.roleTitle} · {dm.shortLabel}
+                                </span>
+                                <p className="text-sm font-semibold text-[#111827]">{node.agencyName}</p>
+                                <p className="text-xs text-[#4B5563]">
+                                  {node.leaderName ? `${node.leaderName} (${node.leaderTitle})` : node.leaderTitle}
+                                </p>
+                              </div>
+                              <a
+                                href={node.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: dataset.accentColor }}
+                                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-[#E4E7EC] px-2.5 text-xs font-semibold hover:bg-[#F7F8FA]"
+                              >
+                                <span>Portal</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Mobile-only swipe/zoom hint */}
+                  <p className="sm:hidden text-xs text-[#6B7280] leading-snug">
+                    Geser bagan ke kanan/kiri, gunakan tombol + / −, atau beralih ke Mode Daftar.
+                  </p>
+
+                  {/* Scrollable Bordered Viewer */}
+                  <div className="w-full overflow-x-auto rounded-2xl border border-[#111827]/12 bg-[#FBFCF8] p-2 sm:p-4 shadow-sm">
                 <div
                   style={{
                     width: zoom === 1 ? '100%' : `${Math.round(zoom * 100)}%`,
@@ -1580,9 +1798,9 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
               {/* Compact readable HTML legend below SVG (helpful on mobile screens) */}
               <div
                 aria-label="Legenda jenis garis bagan struktur organisasi"
-                className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-5 sm:gap-y-2 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-[11px] text-[#4B5563]"
+                className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-5 sm:gap-y-2 rounded-xl border border-[#111827]/10 bg-[#FFFFFF] px-3.5 py-2.5 text-xs text-[#4B5563]"
               >
-                <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wide text-[#111827]">
+                <span className="font-mono-data text-xs font-semibold uppercase tracking-wide text-[#111827]">
                   Jenis garis:
                 </span>
                 <div className="flex items-center gap-2">
@@ -1624,6 +1842,8 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                   </span>
                 </div>
               </div>
+                </>
+              )}
             </section>
 
             {/* BOTTOM SECTION: Horizontal Collapsible Dropdown Bar + Detail Cards */}
@@ -1633,7 +1853,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                   <h3 className="text-sm font-semibold text-[#111827]">
                     Detail Lembaga &amp; Pimpinan per Kelompok
                   </h3>
-                  <span className="text-[11px] text-[#6B7280]">
+                  <span className="text-xs text-[#6B7280]">
                     Pilih salah satu kelompok untuk membuka kartu rincian
                   </span>
                 </div>
@@ -1698,7 +1918,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                                 ? { backgroundColor: dataset.accentColor, color: '#FFFFFF' }
                                 : undefined
                             }
-                            className={`font-mono-data rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                            className={`font-mono-data rounded-md px-1.5 py-0.5 text-xs font-semibold ${
                               isOpen ? '' : 'bg-[#F1F3F6] text-[#4B5563]'
                             }`}
                           >
@@ -1724,7 +1944,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                     <h4 className="text-sm font-semibold text-[#111827]">
                       Lembaga Negara Sejajar (Trias Politika · UUD NRI 1945)
                     </h4>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {visibleStateNodes.length} lembaga
                     </span>
                   </div>
@@ -1752,7 +1972,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                         ? 'Kementerian, Eselon I & Pertahanan-Keamanan (Di Bawah Presiden RI)'
                         : 'Kementerian Teknis & Unit Eselon I / Pusat'}
                     </h4>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {visibleMinistryNodes.length} instansi
                     </span>
                   </div>
@@ -1780,7 +2000,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                         ? 'Lembaga Pembinaan Ideologi & Pengawasan Independen'
                         : 'LPNK & Lembaga Independen / Yudikatif'}
                     </h4>
-                    <span className="font-mono-data text-[11px] text-[#6B7280]">
+                    <span className="font-mono-data text-xs text-[#6B7280]">
                       {visibleIndependentNodes.length} lembaga
                     </span>
                   </div>
@@ -1798,7 +2018,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
               )}
             </section>
 
-            <p className="text-[11px] text-[#6B7280] border-t border-[#111827]/10 pt-3">
+            <p className="text-xs text-[#6B7280] border-t border-[#111827]/10 pt-3">
               {dataset.footnote}
             </p>
           </div>
@@ -1833,7 +2053,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                           <span
                             key={domId}
                             style={{ color: dm.color, backgroundColor: dm.bg }}
-                            className="rounded px-2 py-0.5 text-[10px] font-medium"
+                            className="rounded px-2 py-0.5 text-xs font-medium"
                           >
                             {dm.shortLabel}
                           </span>
@@ -1888,7 +2108,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                       <span className="font-mono-data text-xs font-semibold text-[#111827] bg-[#F1F3F6] rounded-md px-2 py-0.5">
                         {ag.acronym}
                       </span>
-                      <span className="text-[11px] text-[#6B7280]">{ag.parentBody}</span>
+                      <span className="text-xs text-[#6B7280]">{ag.parentBody}</span>
                     </div>
                     <ExternalLink className="h-4 w-4 shrink-0 text-[#6B7280] group-hover:text-[#111827]" />
                   </div>
@@ -1904,7 +2124,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                       {ag.leaderName ? (
                         <>
                           <strong className="font-semibold">{ag.leaderName}</strong>
-                          <span className="block text-[11px] text-[#6B7280]">
+                          <span className="block text-xs text-[#6B7280]">
                             {ag.leaderTitle}
                           </span>
                         </>
@@ -1920,7 +2140,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                     {ag.keyOutputs.map((out) => (
                       <span
                         key={out}
-                        className="rounded-md bg-[#F7F8FA] px-2 py-0.5 text-[11px] text-[#4B5563]"
+                        className="rounded-md bg-[#F7F8FA] px-2 py-0.5 text-xs text-[#4B5563]"
                       >
                         {out}
                       </span>
@@ -1935,7 +2155,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                         <span
                           key={domId}
                           style={{ color: dm.color, backgroundColor: dm.bg }}
-                          className="rounded px-1.5 py-0.5 text-[10px] font-medium"
+                          className="rounded px-1.5 py-0.5 text-xs font-medium"
                         >
                           {dm.shortLabel}
                         </span>
@@ -1944,7 +2164,7 @@ export const SocialInstitutionsView: React.FC<SocialInstitutionsViewProps> = ({
                   </div>
                   <span
                     style={{ color: dataset.accentColor }}
-                    className="font-mono-data text-[11px] font-medium"
+                    className="font-mono-data text-xs font-medium"
                   >
                     {ag.portalLabel}
                   </span>
